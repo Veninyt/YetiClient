@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YetiClient",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.",
   "icons": {
     "16": "icons/icon16.png",

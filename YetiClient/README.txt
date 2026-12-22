@@ -1,4 +1,4 @@
-YetiClient 1.5.1
+YetiClient 1.6.0
 A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.
 
 How to install (Chrome, Edge, Brave or Opera)
@@ -14,7 +14,7 @@ Right Shift opens the menu. There's also a Yeti button on Miniblox's main menu.
 Keys
 - F4 starts and stops a recording, F7 pauses it, F6 saves a clip, Shift+F4 opens your replays
 - J opens the map, K adds a waypoint
-- Hold Left Shift over a shulker box
+- Hold Left Shift over a shulker box or backpack
 - Hold Caps Lock to talk, or T to whisper. Comma mutes you, period deafens you, I opens the menu
 - H turns hitboxes on and off
 - Hold Z for freelook (or press it once, there is a switch for that)
