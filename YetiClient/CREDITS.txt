@@ -1,4 +1,4 @@
-YetiClient is made by ShinyYeti.
+YetiClient is made by Venin.
 
 # Emotes
 - Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app

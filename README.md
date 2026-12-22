@@ -1,6 +1,6 @@
 # YetiClient
 
-A free client for [Miniblox](https://miniblox.io), made by ShinyYeti. It has replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.
+A free client for [Miniblox](https://miniblox.io), made by Venin. It has replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.
 
 ## Install
 
@@ -24,7 +24,7 @@ Ask on the [Discord](https://discord.gg/WgjUGPK3Gj).
 
 ## Rules
 
-Copyright (c) 2026 ShinyYeti. All rights reserved. You can use YetiClient for free, but don't sell it, upload it somewhere else or publish a changed copy.
+Copyright (c) 2026 Venin. All rights reserved. You can use YetiClient for free, but don't sell it, upload it somewhere else or publish a changed copy.
 
 - [Terms](YetiClient/TERMS.txt)
 - [Privacy Policy](YetiClient/PRIVACY.txt)

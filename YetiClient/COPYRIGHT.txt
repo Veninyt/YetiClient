@@ -1,4 +1,4 @@
-Copyright (c) 2026 ShinyYeti. All rights reserved.
+Copyright (c) 2026 Venin. All rights reserved.
 
 This covers YetiClient and the smaller Yeti extensions: the code, the menus, the Yeti, and the capes, hats and backgrounds in the Yeti groups.
 
@@ -7,9 +7,9 @@ This covers YetiClient and the smaller Yeti extensions: the code, the menus, the
 - upload it somewhere else, or publish a changed copy
 - use its code or art in your own project
 - take out the credits or this notice, or say that you made it
-Ask ShinyYeti on the Discord: https://discord.gg/WgjUGPK3Gj
+Ask Venin on the Discord: https://discord.gg/WgjUGPK3Gj
 
-# What doesn't belong to ShinyYeti
+# What doesn't belong to Venin
 Some art and animations come from other people, and some of it is free for everybody. They are all listed under Credits. Nothing on this page changes their licences.
 Miniblox, its textures, sounds and characters belong to Miniblox Inc. The client doesn't come with any of them, it only shows what the game has loaded already.
 Resource packs, songs and player skins belong to the people who made them.
