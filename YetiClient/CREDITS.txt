@@ -21,6 +21,7 @@ YetiClient is made by Venin.
 # Resource packs and music
 - Resource packs come from Modrinth and belong to their authors: https://modrinth.com
 - Spotify links play in Spotify's own player: https://open.spotify.com
+- YouTube Music links play in YouTube's own player: https://music.youtube.com
 
 # Ideas
 These Minecraft mods gave ideas for YetiClient. None of their code is in it.
@@ -28,6 +29,7 @@ These Minecraft mods gave ideas for YetiClient. None of their code is in it.
 - Flashback and ReplayMod
 - Xaero's World Map
 - Shulker Box Tooltip
+- Distant Horizons
 - Simple Voice Chat
 
 # The game

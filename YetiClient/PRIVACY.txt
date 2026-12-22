@@ -1,6 +1,6 @@
-Last changed on December 21, 2026
+Last changed on December 22, 2026
 
-There are no accounts, no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.
+There are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.
 
 # Stays on your computer
 Your settings, statistics, maps, waypoints, replays, songs and pictures are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.
@@ -8,12 +8,26 @@ Your settings, statistics, maps, waypoints, replays, songs and pictures are save
 # Yeti Online
 This only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:
 - your player name, the way other players see it
-- the id of the world you are in
+- the id of the world you are in, and which game or planet it belongs to
 - which cape, hat and name style you wear, and when you start or stop an emote
 - a random key your browser made up, so nobody else can use your name at the same time
-Other YetiClient players in the same world get your name and what you wear. Nobody gets the key. A cape made from your own picture is never sent.
-The server keeps this in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. It keeps no log. To stop spam it counts requests for each IP address and forgets the count every minute.
+Other YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture is never sent.
+Who is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.
 You can turn this off with the Yeti Online mod.
+
+# News, events and ratings
+- News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.
+- Events: if you are in a world while an event runs, you get its emote or badge color. The server saves your player name, what you got and which event it was from, so you still have it next time.
+- Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.
+
+# Reports
+If you report a player, the server saves their name, yours, the reason, what you wrote and where it happened. Only Venin can read reports. The player isn't told who reported them. Reports are deleted after 60 days.
+
+# Bans and IP addresses
+Every site you visit sees your IP address, and so does the Yeti server. It never saves the address itself. It turns it into a scrambled code that can't be read back without a secret key, and uses that code for two things:
+- Counting requests, to stop spam. Forgotten after a minute, or after a day at most for things like reports.
+- Bans. For up to a day, the server remembers in its memory which name, browser key and connection belong together, all of them scrambled except the name. Only when somebody is banned or reported is that saved with the ban or the report.
+A ban is saved with the player name, the reason, when it ends and those codes. It is deleted 30 days after it ended, or right away when it is taken back.
 
 # Voice chat
 Voice chat is off until you turn it on. While it is on, it sends these to a relay:
@@ -22,19 +36,25 @@ Voice chat is off until you turn it on. While it is on, it sends these to a rela
 - a code made from the id of your world
 - the name and password of a voice group, if you use one
 - a random key your browser made up
-The relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner.
+The relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.
+
+# Music
+- Spotify links play in Spotify's own player, with Spotify's cookies.
+- If you sign in to your Spotify account, you do that on Spotify's own page. YetiClient never sees your password. The sign-in is saved in your browser and only goes to Spotify, never to the Yeti server. Sign out on the Music page to delete it. You can also take it back in your Spotify account under Manage apps.
+- YouTube Music links play in YouTube's own player, with YouTube's cookies. YouTube's terms and Google's privacy policy count for it: https://www.youtube.com/t/terms and https://policies.google.com/privacy
+Nothing from Spotify or YouTube is loaded before you use it.
 
 # Other sites the client talks to
 - GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.
 - Modrinth (modrinth.com): when you open Resource Packs. It gets what you search for.
-- Spotify (spotify.com): only when you play a Spotify link. The player is Spotify's own, with Spotify's cookies.
-The Yeti server runs at Render (render.com) and the voice relay at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.
+The Yeti server runs at Render (render.com). What it has to remember, and the voice relay, are at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.
 
 # Children
 If you are under 13, a parent or guardian has to agree before you use the online parts, and voice chat is not for you yet. Parents can ask on the Discord what is stored about their child and have it deleted.
 
 # Your rights
-The online parts only use your data because you agreed. You can take that back at any time on this page or by turning the mods off. You can ask what is stored about you and have it deleted. If you live in the EU or the UK you can also complain to your data protection office.
+The online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.
+You can ask what is stored about you and have it deleted. Rewards, ratings and reports go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.
 
 # Who is responsible
 Venin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj

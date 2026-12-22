@@ -1,9 +1,9 @@
-Last changed on December 21, 2026
+Last changed on December 22, 2026
 
 YetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.
 
 # Not an official Miniblox thing
-YetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, Modrinth, Discord, GitHub or Google. Their names belong to them.
+YetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub or Google. Their names belong to them.
 Miniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula
 
 # Your age
@@ -14,10 +14,28 @@ If you are under 13, ask a parent or guardian to read this and agree for you bef
 - If a planet or an event doesn't allow mods, turn the client off there. What happens on your Miniblox account is up to you.
 - Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.
 - No harassment, threats, hate or sexual content in voice chat.
-People who do this anyway can be kept out of the online parts.
+- Only rate places you really played, and only report things that really happened.
+
+# Reports and bans
+You can report a player in the menu. Venin reads every report, nothing is banned automatically.
+Somebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.
+A ban never touches the rest of YetiClient, your files or your Miniblox account.
+
+# What Venin can do from the server
+So there are no surprises, this is all of it:
+- post news and send a short message to everybody in a world
+- run events, and give or take back event emotes and badge colors
+- read reports, ban players from the online parts and see who is online
+- delete ratings that aren't real
+- turn a mod off for everybody, for example when a Miniblox update broke it. You see a message with the reason, and it comes back by itself
+What the server can't do: run code on your computer, see your screen, your chat, your files or your passwords, or change your settings in any other way. If you turn Yeti Online off, none of this reaches you.
+
+# Events and badges
+Event emotes and badge colors are a thank you for being there. They are free, they aren't worth money and you can't sell or trade them. They can be taken back if somebody cheated to get them.
 
 # Your own things
 Songs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.
+For Spotify and YouTube Music, their own terms count. Signing in to Spotify needs Spotify Premium and your own free Spotify app.
 
 # What you may do with YetiClient
 - Use it for free, on as many computers as you like.
