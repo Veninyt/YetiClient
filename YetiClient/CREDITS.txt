@@ -20,6 +20,7 @@ YetiClient is made by Venin.
 
 # Resource packs and music
 - Resource packs come from Modrinth and belong to their authors: https://modrinth.com
+- The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it
 - Spotify links play in Spotify's own player: https://open.spotify.com
 - YouTube Music links play in YouTube's own player: https://music.youtube.com
 

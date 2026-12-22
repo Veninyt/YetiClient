@@ -1,9 +1,9 @@
 {
- "version": "1.8.0",
+ "version": "1.9.0",
  "files": {
   "bridge.js": "0ec0d3d362acf6a3daeeaf37bbf5f4505ff0be4d4e2d7330847b9e00522c2b71",
   "COPYRIGHT.txt": "e70823111ef0275eeda095aa1025267d69de7719c81f3b1c0e3c1f63cf32f3d6",
-  "CREDITS.txt": "f3fb5bfd0cb4335a1284b840d06cfeb51143cf65369b6c1db61db165af65edde",
+  "CREDITS.txt": "562ec102ee6cd1f8edfd828e94dd47be80fc828e1bb9f0138fed26077e76d65e",
   "icons/icon128.png": "34d1407ace4edc7004281db025fd3096b8ed75046b0f3359978245704ff2577d",
   "icons/icon16.png": "e0f39e090cc4279cf2c950c96f2f88396814d9e2d39615b59eea31ba107566f1",
   "icons/icon32.png": "858ed832c13e5091ce7df2bd38601730e621469967ff689eddb8fb05384758a0",
@@ -35,11 +35,11 @@
   "licences/effect-icons/8.png": "b31d62a11e218cd9fdfbe93377fd8838f6f959d11a551f171ba60a9c0a0399dc",
   "licences/effect-icons/9.png": "66d481079513e7afb4ec20c0d9955063b3af0190bdb631439013f7d258bebb95",
   "licences/effect-icons/LICENCE.txt": "680522a715e90963a50d3b5f70640168965524826b36fa6f4a97d5144ab80200",
-  "manifest.json": "78370bd691c86621e24fb3c42e924aa40e8e29ca5839ded547083a2781d8bf71",
+  "manifest.json": "471f7f7485cdae6512665e4b1f2c5cba3352ed9dff6eddbbb0418dd0ee956af4",
   "PRIVACY.txt": "f2857d96560e59c4fa19b80cc91c53abd8e4a6bb82b7a6b8587b5dac1ab4ee35",
-  "README.txt": "6d1794b587422926878d1f015c25595cc66bac97a865684df9d3d28aef21986f",
+  "README.txt": "ca5680dc50eaf7d4bb3d77cab422d320f184c672553a556e3682bbbbb23c0a29",
   "TERMS.txt": "68c09d3494eced20a0507bd14c951e35fe2ba7c8256f34744589dbd649228667",
   "worker.js": "f3ad4fb208aecde46a50df069cece60a23847072a55189c1cc2e09d24fffd7ef",
-  "yeti.js": "ecc6ee0d4fd0befaca57de6c5e82eafecfcb3f56d4f86756659e523c21c921b9"
+  "yeti.js": "acf99bec8d86793d70962b45705b1ce2663521ea35c0f9d0a7bae9e6af16ddf6"
  }
 }
