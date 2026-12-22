@@ -1,0 +1,4 @@
+These icons are from VoxeLibre (https://github.com/VoxeLibre/VoxeLibre), based on the Pixel Perfection texture pack by XSSheep.
+They are licensed under Creative Commons Attribution-ShareAlike 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+The pictures are unchanged, only their file names are different: the number is the one Miniblox uses for the effect.
+You may copy, share and change them, also for money, as long as you name the authors and keep this licence.

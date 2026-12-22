@@ -1,0 +1,34 @@
+YetiClient is made by ShinyYeti.
+
+# Emotes
+- Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app
+- Carnegie Mellon University: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- Bruce Hahne turned the Carnegie Mellon recordings into BVH files: https://github.com/una-dinosauria/cmu-mocap
+
+# Effect icons
+- VoxeLibre, based on Pixel Perfection by XSSheep: https://github.com/VoxeLibre/VoxeLibre
+- Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+- The pictures are unchanged. You can use them too, under the same licence. They are in the folder "licences" of the extension.
+
+# Capes
+- Art Institute of Chicago, CC0: https://www.artic.edu/open-access
+- Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org
+- NASA, JPL-Caltech and the Hubble and Webb telescopes (ESA, CSA, STScI): https://images.nasa.gov. NASA has nothing to do with YetiClient.
+- Pixel art by ansimuz, MatiasVME, Shepardskin, zwonky and Screaming Brain Studios, CC0: https://opengameart.org
+- Kenney, CC0: https://kenney.nl
+- Flags from Flagpedia, public domain: https://flagpedia.net
+
+# Resource packs and music
+- Resource packs come from Modrinth and belong to their authors: https://modrinth.com
+- Spotify links play in Spotify's own player: https://open.spotify.com
+
+# Ideas
+These Minecraft mods gave ideas for YetiClient. None of their code is in it.
+- FireClient
+- Flashback and ReplayMod
+- Xaero's World Map
+- Shulker Box Tooltip
+- Simple Voice Chat
+
+# The game
+Miniblox is made by Miniblox Inc.: https://miniblox.io

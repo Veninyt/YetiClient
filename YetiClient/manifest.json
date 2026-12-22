@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "YetiClient",
+  "version": "1.5.0",
+  "description": "A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://miniblox.io/*",
+        "https://*.miniblox.io/*"
+      ],
+      "js": [
+        "yeti.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://miniblox.io/*",
+        "https://*.miniblox.io/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  }
+}

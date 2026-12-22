@@ -1,0 +1,38 @@
+Last changed on December 21, 2026
+
+YetiClient is a free browser extension for Miniblox, made by ShinyYeti. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.
+
+# Not an official Miniblox thing
+YetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, Modrinth, Discord, GitHub or Google. Their names belong to them.
+Miniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula
+
+# Your age
+If you are under 13, ask a parent or guardian to read this and agree for you before you use the online parts. Voice chat is only for people who are 13 or older.
+
+# Play fair
+- Don't use YetiClient to cheat, to bully people or to break Miniblox's rules.
+- If a planet or an event doesn't allow mods, turn the client off there. What happens on your Miniblox account is up to you.
+- Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.
+- No harassment, threats, hate or sexual content in voice chat.
+People who do this anyway can be kept out of the online parts.
+
+# Your own things
+Songs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.
+
+# What you may do with YetiClient
+- Use it for free, on as many computers as you like.
+- Make videos, streams and screenshots with it, also ones that earn money.
+- Share the link to it.
+Without permission from ShinyYeti you may not sell it, upload it somewhere else, publish a changed copy of it, take out the credits or say that you made it. This doesn't take away rights the law gives you, and it doesn't cover the parts made by other people. Those have their own licences, see Credits.
+
+# Updates
+YetiClient looks for new versions on GitHub. If you let it into its folder, it can also install them. Both can be turned off on the GitHub page.
+
+# No promises
+YetiClient is free and you get it as it is, without a warranty. A Miniblox update can break it at any time, and the online parts can change or stop. As far as the law allows, ShinyYeti is not responsible for damage from using it, like lost replays or trouble with your account. Where the law doesn't allow a limit like that, there is none.
+
+# If this changes
+When something important changes in these terms or in the Privacy Policy, the client asks you again.
+
+# Questions
+Ask on the Discord: https://discord.gg/WgjUGPK3Gj

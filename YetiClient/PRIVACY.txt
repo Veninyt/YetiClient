@@ -1,0 +1,40 @@
+Last changed on December 21, 2026
+
+There are no accounts, no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.
+
+# Stays on your computer
+Your settings, statistics, maps, waypoints, replays, songs and pictures are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.
+
+# Yeti Online
+This only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:
+- your player name, the way other players see it
+- the id of the world you are in
+- which cape, hat and name style you wear, and when you start or stop an emote
+- a random key your browser made up, so nobody else can use your name at the same time
+Other YetiClient players in the same world get your name and what you wear. Nobody gets the key. A cape made from your own picture is never sent.
+The server keeps this in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. It keeps no log. To stop spam it counts requests for each IP address and forgets the count every minute.
+You can turn this off with the Yeti Online mod.
+
+# Voice chat
+Voice chat is off until you turn it on. While it is on, it sends these to a relay:
+- your voice, while you are talking
+- your player name, where you are and which players are near you
+- a code made from the id of your world
+- the name and password of a voice group, if you use one
+- a random key your browser made up
+The relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner.
+
+# Other sites the client talks to
+- GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.
+- Modrinth (modrinth.com): when you open Resource Packs. It gets what you search for.
+- Spotify (spotify.com): only when you play a Spotify link. The player is Spotify's own, with Spotify's cookies.
+The Yeti server runs at Render (render.com) and the voice relay at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.
+
+# Children
+If you are under 13, a parent or guardian has to agree before you use the online parts, and voice chat is not for you yet. Parents can ask on the Discord what is stored about their child and have it deleted.
+
+# Your rights
+The online parts only use your data because you agreed. You can take that back at any time on this page or by turning the mods off. You can ask what is stored about you and have it deleted. If you live in the EU or the UK you can also complain to your data protection office.
+
+# Who is responsible
+ShinyYeti. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj
