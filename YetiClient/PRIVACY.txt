@@ -17,7 +17,7 @@ You can turn this off with the Yeti Online mod.
 
 # News, events and ratings
 - News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.
-- Events: if you are in a world while an event runs, you get its emote or badge color. The server saves your player name, what you got and which event it was from, so you still have it next time.
+- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners.
 - Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.
 
 # Reports
