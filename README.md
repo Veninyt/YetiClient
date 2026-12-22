@@ -12,7 +12,6 @@ Works in Chrome, Edge, Brave and Opera.
 4. Press Load unpacked and pick the YetiClient folder.
 5. Reload Miniblox. Right Shift opens the menu.
 
-If you only want one part of it, like the replays or the world map, the release has those as separate extensions.
 
 ## Update
 
