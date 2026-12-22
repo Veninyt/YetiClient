@@ -1,5 +1,5 @@
 {
- "version": "1.9.1",
+ "version": "1.10.0",
  "files": {
   "bridge.js": "0ec0d3d362acf6a3daeeaf37bbf5f4505ff0be4d4e2d7330847b9e00522c2b71",
   "COPYRIGHT.txt": "e70823111ef0275eeda095aa1025267d69de7719c81f3b1c0e3c1f63cf32f3d6",
@@ -35,11 +35,11 @@
   "licences/effect-icons/8.png": "b31d62a11e218cd9fdfbe93377fd8838f6f959d11a551f171ba60a9c0a0399dc",
   "licences/effect-icons/9.png": "66d481079513e7afb4ec20c0d9955063b3af0190bdb631439013f7d258bebb95",
   "licences/effect-icons/LICENCE.txt": "680522a715e90963a50d3b5f70640168965524826b36fa6f4a97d5144ab80200",
-  "manifest.json": "91567f85ee866248b1c1d4536ed276a0bed31f92d65434afca5f0b873bc892c2",
+  "manifest.json": "1331a7200660a6b827681b606c24e877c75edce79c49e5d2638263e4fcfb621d",
   "PRIVACY.txt": "f2857d96560e59c4fa19b80cc91c53abd8e4a6bb82b7a6b8587b5dac1ab4ee35",
-  "README.txt": "935ac71151aa1cb46e5abbb8dd95b7c37e050f7a4aea65f02fb45659bf9d4e6a",
+  "README.txt": "a345dd2d8e0c87f6807eb01c0b260a65d6e7b98bc9698dfb43be8754e12ff1d9",
   "TERMS.txt": "68c09d3494eced20a0507bd14c951e35fe2ba7c8256f34744589dbd649228667",
   "worker.js": "f3ad4fb208aecde46a50df069cece60a23847072a55189c1cc2e09d24fffd7ef",
-  "yeti.js": "34f80e9bddf4bff2d3c56016e3e6e464302202acec467706dcf4507297be3976"
+  "yeti.js": "9df723a3acaa1f9013b13c09c9d01d3c0c51f149831fcb13afd2be5df5dd53e9"
  }
 }
