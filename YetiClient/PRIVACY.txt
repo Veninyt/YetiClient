@@ -5,6 +5,10 @@ There are no ads and no tracking in YetiClient, and nothing about you is sold. M
 # Stays on your computer
 Your settings, statistics, maps, waypoints, replays, songs and pictures are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.
 
+# When you agree
+If you agree to the terms and to this page, the Yeti server saves your player name, which version you agreed to and when. If you take it back, your client sends one last message and the server saves that time too. Only Venin can see this list. A scrambled copy of the random key from your browser is kept with it, so nobody else can take it back for you.
+This is sent the first time you are in a world after agreeing, also when only voice chat is on. Saying no is not sent anywhere. The entry is deleted a year after you took it back, or sooner if you ask.
+
 # Yeti Online
 This only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:
 - your player name, the way other players see it
@@ -17,7 +21,8 @@ You can turn this off with the Yeti Online mod.
 
 # News, events and ratings
 - News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.
-- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners.
+- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners. What you got is also remembered in your browser, so it works with Yeti Online off or during a ban. Then only you see it.
+- Looking for prizes: with Yeti Online off, there is a button that asks the server once what you won. That sends your player name and the key from your browser.
 - Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.
 
 # Reports
@@ -54,7 +59,7 @@ If you are under 13, a parent or guardian has to agree before you use the online
 
 # Your rights
 The online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.
-You can ask what is stored about you and have it deleted. Rewards, ratings and reports go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.
+You can ask what is stored about you and have it deleted. Rewards, ratings, reports and the note that you agreed go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.
 
 # Who is responsible
 Venin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj

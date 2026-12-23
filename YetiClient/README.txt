@@ -1,4 +1,4 @@
-YetiClient 1.10.0
+YetiClient 1.11.0
 A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.
 
 How to install (Chrome, Edge, Brave or Opera)
@@ -20,6 +20,7 @@ Keys
 - Hold Z for freelook (or press it once, there is a switch for that)
 - Your sprint key turns sprinting off and on
 - O opens the emote wheel
+- Hold F3 and press F4 to change your game mode, where you may do that
 - L puts your coordinates in chat, Y says gg
 
 Every key can be changed in the menu under Keybinds. Press Esc while setting one to leave it empty. /yeti help in chat lists the commands.
