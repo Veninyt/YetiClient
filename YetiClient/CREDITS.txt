@@ -11,7 +11,22 @@ YetiClient is made by Venin.
 - The pictures are unchanged. You can use them too, under the same licence. They are in the folder "licences" of the extension.
 
 # Skins
-- Blocky Characters by Kenney, CC0: https://kenney.nl/assets/blocky-characters
+- kokumei on Planet Minecraft, free to use with credit: https://www.planetminecraft.com/member/kokumei/
+- That is every skin except Crimson. They are the skins from these pages, unchanged:
+- Spider Zip: https://www.planetminecraft.com/skin/y2k-6098110/
+- Rugby Stripes: https://www.planetminecraft.com/skin/y2k-6092235/
+- Bunny Knit: https://www.planetminecraft.com/skin/bunny-6100850/
+- Purple Star: https://www.planetminecraft.com/skin/plaids-5933540/
+- Ginger Cardigan: https://www.planetminecraft.com/skin/aesthetic-6099136/
+- Skull Tee: https://www.planetminecraft.com/skin/skull-5863453/
+- Bones Zip: https://www.planetminecraft.com/skin/skeleton-5863460/
+- Tech Fleece: https://www.planetminecraft.com/skin/tech-fleece-5878714/
+- Star Belt: https://www.planetminecraft.com/skin/star-5878733/
+- Green Stripes: https://www.planetminecraft.com/skin/uwuu3/
+- White Hair: https://www.planetminecraft.com/skin/e-girl-5929294/
+- Green Jacket: https://www.planetminecraft.com/skin/grunge-5928255/
+- Camo Pants: https://www.planetminecraft.com/skin/e-girl-5881938/
+- Graphic Tee: https://www.planetminecraft.com/skin/plaids-5863534/
 - Crimson: the name in the picture is discra. Venin added it.
 
 # Capes
