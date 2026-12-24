@@ -10,6 +10,10 @@ YetiClient is made by Venin.
 - Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
 - The pictures are unchanged. You can use them too, under the same licence. They are in the folder "licences" of the extension.
 
+# Skins
+- Blocky Characters by Kenney, CC0: https://kenney.nl/assets/blocky-characters
+- Crimson: the name in the picture is discra. Venin added it.
+
 # Capes
 - Art Institute of Chicago, CC0: https://www.artic.edu/open-access
 - Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org

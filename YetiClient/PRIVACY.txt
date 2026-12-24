@@ -1,4 +1,4 @@
-Last changed on December 23, 2026
+Last changed on December 24, 2026
 
 There are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.
 
@@ -13,9 +13,9 @@ This is sent the first time you are in a world after agreeing, also when only vo
 This only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:
 - your player name, the way other players see it
 - the id of the world you are in, and which game or planet it belongs to
-- which cape, hat and name style you wear, how big the cape and the hat are, and when you start or stop an emote
+- which skin, cape, hat and name style from the Cosmetics page you wear, how big the cape and the hat are, and when you start or stop an emote
 - a random key your browser made up, so nobody else can use your name at the same time
-Other YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture is never sent.
+Other YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is never sent.
 Who is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.
 You can turn this off with the Yeti Online mod.
 

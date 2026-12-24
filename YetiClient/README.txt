@@ -1,5 +1,5 @@
-YetiClient 1.13.1
-A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, capes, hats, emotes and more FPS.
+YetiClient 1.14.0
+A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, skins, capes, hats, emotes and more FPS.
 
 How to install (Chrome, Edge, Brave or Opera)
 1. Unzip this somewhere it can stay. The browser loads it from that folder.
