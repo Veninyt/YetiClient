@@ -1,11 +1,15 @@
-// Passes update.js's two questions on to the worker, a page can't talk to an extension by itself
+// Passes questions from update.js and accounts.js on to the worker, a page can't talk to an extension by itself
 (() => {
+    const html = document.documentElement;
     // the Chrome Web Store updates its extensions on its own
-    document.documentElement.dataset.yetiFrom = 'update_url' in chrome.runtime.getManifest() ? 'store' : 'folder';
+    html.dataset.yetiFrom = 'update_url' in chrome.runtime.getManifest() ? 'store' : 'folder';
+    if (location.hostname === 'miniblox.io') html.dataset.yetiAccounts = '1';
     window.addEventListener('message', e => {
         const m = e.data;
-        if (e.source !== window || !m || typeof m.yetiAsk !== 'string' || (m.what !== 'check' && m.what !== 'reload')) return;
-        const answer = data => window.postMessage({ yetiAnswer: m.yetiAsk, data: String(data || '') }, location.origin);
-        try { chrome.runtime.sendMessage(m.what, r => { void chrome.runtime.lastError; answer(r); }); } catch (err) { answer(''); }
+        if (e.source !== window || !m || typeof m.yetiAsk !== 'string') return;
+        const what = m.what === 'check' || m.what === 'reload' ? m.what : m.what && typeof m.what.accounts === 'string' ? m.what : null;
+        if (!what) return;
+        const answer = data => window.postMessage({ yetiAnswer: m.yetiAsk, data: data || '' }, location.origin);
+        try { chrome.runtime.sendMessage(what, r => { void chrome.runtime.lastError; answer(r); }); } catch (err) { answer(''); }
     });
 })();

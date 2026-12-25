@@ -15,10 +15,11 @@ If you are under 13, ask a parent or guardian to read this and agree for you bef
 - Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.
 - No harassment, threats, hate or sexual content in voice chat.
 - Only rate places you really played, and only report things that really happened.
+- Don't spam players with kits or group invites, and don't put anything rude into a kit's name.
 
 # Reports and bans
 You can report a player in the menu. Venin reads every report, and a report alone never bans anybody.
-Somebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.
+Somebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports, suggestions, sending kits and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.
 Voice chat has an auto mod. It runs on your own computer and listens for slurs while you talk. Normal swearing is fine. The first three times you get a warning and are muted for 5 minutes, and after that voice chat is off for you for a week. Warnings are forgotten after 30 days without a new one. Don't change the client to get around it. It can make mistakes: if it got you wrong, say so on the Discord, and Venin takes it back.
 A ban never touches the rest of YetiClient, your files or your Miniblox account.
 
@@ -26,7 +27,8 @@ A ban never touches the rest of YetiClient, your files or your Miniblox account.
 So there are no surprises, this is all of it:
 - post news and send a short message to everybody in a world
 - run events, and give or take back what you get from them
-- read reports, ban players from the online parts and see who is online
+- read reports, bug reports and suggestions, and answer suggestions
+- ban players from the online parts and see who is online
 - see who agreed to these terms, and when somebody took it back
 - delete ratings that aren't real
 - turn a mod off for everybody, for example when a Miniblox update broke it. You see a message with the reason, and it comes back by itself
@@ -38,6 +40,7 @@ If you have Yeti Online off or you are banned from it, you can still use what yo
 
 # Your own things
 Songs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.
+If you send a suggestion, Venin may use the idea in YetiClient for free. There is no promise that it gets made.
 For Spotify and YouTube Music, their own terms count. Signing in to Spotify needs Spotify Premium and your own free Spotify app.
 
 # What you may do with YetiClient
