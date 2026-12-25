@@ -43,6 +43,11 @@ YetiClient is made by Venin.
 - Spotify links play in Spotify's own player: https://open.spotify.com
 - YouTube Music links play in YouTube's own player: https://music.youtube.com
 
+# Auto mod in voice chat
+- Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine
+- The files are from onnx-community: https://huggingface.co/onnx-community/moonshine-tiny-ONNX
+- ONNX Runtime by Microsoft runs it, MIT licence: https://github.com/microsoft/onnxruntime
+
 # Ideas
 These Minecraft mods gave ideas for YetiClient. None of their code is in it.
 - FireClient

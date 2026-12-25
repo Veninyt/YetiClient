@@ -1,4 +1,4 @@
-Last changed on December 22, 2026
+Last changed on December 25, 2026
 
 YetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.
 
@@ -17,8 +17,9 @@ If you are under 13, ask a parent or guardian to read this and agree for you bef
 - Only rate places you really played, and only report things that really happened.
 
 # Reports and bans
-You can report a player in the menu. Venin reads every report, nothing is banned automatically.
+You can report a player in the menu. Venin reads every report, and a report alone never bans anybody.
 Somebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.
+Voice chat has an auto mod. It runs on your own computer and listens for slurs while you talk. Normal swearing is fine. The first three times you get a warning and are muted for 5 minutes, and after that voice chat is off for you for a week. Warnings are forgotten after 30 days without a new one. Don't change the client to get around it. It can make mistakes: if it got you wrong, say so on the Discord, and Venin takes it back.
 A ban never touches the rest of YetiClient, your files or your Miniblox account.
 
 # What Venin can do from the server

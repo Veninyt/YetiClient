@@ -1,9 +1,9 @@
-Last changed on December 24, 2026
+Last changed on December 25, 2026
 
 There are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.
 
 # Stays on your computer
-Your settings, statistics, maps, waypoints, replays, songs and pictures are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.
+Your settings, statistics, maps, waypoints, replays, songs, pictures and resource packs are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.
 
 # When you agree
 If you agree to the terms and to this page, the Yeti server saves your player name, which version you agreed to and when. If you take it back, your client sends one last message and the server saves that time too. Only Venin can see this list. A scrambled copy of the random key from your browser is kept with it, so nobody else can take it back for you.
@@ -41,7 +41,12 @@ Voice chat is off until you turn it on. While it is on, it sends these to a rela
 - a code made from the id of your world
 - the name and password of a voice group, if you use one
 - a random key your browser made up
-The relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.
+The relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key, and which world you were in last, so a ban can reach you right away. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.
+
+# The auto mod in voice chat
+While you talk in voice chat, a small speech model in your own browser listens for slurs. It only listens to you, not to the others. Nothing you say is saved or sent for this, not as sound and not as text.
+If it hears a slur, your browser tells the relay that there was one, but not what was said. Then this is saved: your player name, the scrambled copy of your voice key, how many warnings you have, when the last one was, and when a mute or a ban ends. Venin can see that list and take a warning back. An entry is deleted 30 days after the last warning or after the ban ended.
+The speech model is about 24 MB. Your browser downloads it from GitHub the first time you talk to somebody, and keeps it.
 
 # Music
 - Spotify links play in Spotify's own player, with Spotify's cookies.
