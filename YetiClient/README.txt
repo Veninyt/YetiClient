@@ -1,10 +1,10 @@
-YetiClient 1.17.0
+YetiClient 1.18.0
 A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, skins, capes, hats, emotes and more FPS.
 
 How to install (Chrome, Edge, Brave or Opera)
-1. Unzip this somewhere it can stay. The browser loads it from that folder.
+1. Unzip this somewhere it can stay. The browser loads it from that folder. On a Mac, double click the zip.
 2. Go to chrome://extensions and turn on Developer mode in the top right.
-3. Press Load unpacked and pick this folder.
+3. Press Load unpacked and pick this folder, the one with manifest.json in it. Click it once, then press Select.
 4. Reload Miniblox.
 
 Updating: open the menu, go to GitHub and press Update. The first time you pick this folder. Or do it by hand: replace the files in the folder, press the reload arrow on chrome://extensions, then reload Miniblox.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YetiClient
 // @namespace    https://github.com/Veninyt/YetiClient
-// @version      1.17.0
+// @version      1.18.0
 // @description  A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, skins, capes, hats, emotes and more FPS.
 // @author       Venin
 // @match        https://miniblox.io/*

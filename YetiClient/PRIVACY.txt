@@ -60,7 +60,8 @@ The speech model is about 24 MB. Your browser downloads it from GitHub the first
 - Spotify links play in Spotify's own player, with Spotify's cookies.
 - If you sign in to your Spotify account, you do that on Spotify's own page. YetiClient never sees your password. The sign-in is saved in your browser and only goes to Spotify, never to the Yeti server. Sign out on the Music page to delete it. You can also take it back in your Spotify account under Manage apps.
 - YouTube Music links play in YouTube's own player, with YouTube's cookies. YouTube's terms and Google's privacy policy count for it: https://www.youtube.com/t/terms and https://policies.google.com/privacy
-Nothing from Spotify or YouTube is loaded before you use it.
+- Lyrics come from LRCLIB (lrclib.net). While the lyrics page or the Lyrics mod is on, the client sends it the name, artist and length of the song you play, or what you type into its search. Nothing else about you goes along, but like every site it sees your IP address.
+Nothing from Spotify, YouTube or LRCLIB is loaded before you use it.
 
 # Other sites the client talks to
 - GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.

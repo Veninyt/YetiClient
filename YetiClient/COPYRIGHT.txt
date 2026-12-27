@@ -2,11 +2,15 @@ Copyright (c) 2026 Venin. All rights reserved.
 
 This covers YetiClient and the smaller Yeti extensions: the code, the menus, the Yeti, and the capes, hats and backgrounds in the Yeti groups.
 
+# The source code
+You can read all of it on GitHub, build it yourself and change it for yourself: https://github.com/Veninyt/YetiClient
+Being able to read it doesn't make it free to take. The file LICENSE there has all the rules.
+
 # You need permission to
 - sell any of it
 - upload it somewhere else, or publish a changed copy
 - use its code or art in your own project
-- take out the credits or this notice, or say that you made it
+- take out the credits, this notice or the marks in the code, or say that you made it
 Ask Venin on the Discord: https://discord.gg/WgjUGPK3Gj
 
 # What doesn't belong to Venin

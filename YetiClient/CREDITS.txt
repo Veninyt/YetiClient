@@ -42,6 +42,7 @@ YetiClient is made by Venin.
 - The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it
 - Spotify links play in Spotify's own player: https://open.spotify.com
 - YouTube Music links play in YouTube's own player: https://music.youtube.com
+- Lyrics come from LRCLIB, where people add them for everyone. The words belong to whoever wrote them: https://lrclib.net
 
 # Auto mod in voice chat
 - Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine

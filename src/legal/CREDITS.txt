@@ -1,0 +1,62 @@
+YetiClient is made by Venin.
+
+# Emotes
+- Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app
+- Carnegie Mellon University: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- Bruce Hahne turned the Carnegie Mellon recordings into BVH files: https://github.com/una-dinosauria/cmu-mocap
+
+# Effect icons
+- VoxeLibre, based on Pixel Perfection by XSSheep: https://github.com/VoxeLibre/VoxeLibre
+- Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+- The pictures are unchanged. You can use them too, under the same licence. They are in the folder "licences" of the extension.
+
+# Skins
+- kokumei on Planet Minecraft, free to use with credit: https://www.planetminecraft.com/member/kokumei/
+- That is every skin except Crimson. They are the skins from these pages, unchanged:
+- Spider Zip: https://www.planetminecraft.com/skin/y2k-6098110/
+- Rugby Stripes: https://www.planetminecraft.com/skin/y2k-6092235/
+- Bunny Knit: https://www.planetminecraft.com/skin/bunny-6100850/
+- Purple Star: https://www.planetminecraft.com/skin/plaids-5933540/
+- Ginger Cardigan: https://www.planetminecraft.com/skin/aesthetic-6099136/
+- Skull Tee: https://www.planetminecraft.com/skin/skull-5863453/
+- Bones Zip: https://www.planetminecraft.com/skin/skeleton-5863460/
+- Tech Fleece: https://www.planetminecraft.com/skin/tech-fleece-5878714/
+- Star Belt: https://www.planetminecraft.com/skin/star-5878733/
+- Green Stripes: https://www.planetminecraft.com/skin/uwuu3/
+- White Hair: https://www.planetminecraft.com/skin/e-girl-5929294/
+- Green Jacket: https://www.planetminecraft.com/skin/grunge-5928255/
+- Camo Pants: https://www.planetminecraft.com/skin/e-girl-5881938/
+- Graphic Tee: https://www.planetminecraft.com/skin/plaids-5863534/
+- Crimson: the name in the picture is discra. Venin added it.
+
+# Capes
+- Art Institute of Chicago, CC0: https://www.artic.edu/open-access
+- Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org
+- NASA, JPL-Caltech and the Hubble and Webb telescopes (ESA, CSA, STScI): https://images.nasa.gov. NASA has nothing to do with YetiClient.
+- Pixel art by ansimuz, MatiasVME, Shepardskin, zwonky and Screaming Brain Studios, CC0: https://opengameart.org
+- Kenney, CC0: https://kenney.nl
+- Flags from Flagpedia, public domain: https://flagpedia.net
+
+# Resource packs and music
+- Resource packs come from Modrinth and belong to their authors: https://modrinth.com
+- The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it
+- Spotify links play in Spotify's own player: https://open.spotify.com
+- YouTube Music links play in YouTube's own player: https://music.youtube.com
+- Lyrics come from LRCLIB, where people add them for everyone. The words belong to whoever wrote them: https://lrclib.net
+
+# Auto mod in voice chat
+- Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine
+- The files are from onnx-community: https://huggingface.co/onnx-community/moonshine-tiny-ONNX
+- ONNX Runtime by Microsoft runs it, MIT licence: https://github.com/microsoft/onnxruntime
+
+# Ideas
+These Minecraft mods gave ideas for YetiClient. None of their code is in it.
+- FireClient
+- Flashback and ReplayMod
+- Xaero's World Map
+- Shulker Box Tooltip
+- Distant Horizons
+- Simple Voice Chat
+
+# The game
+Miniblox is made by Miniblox Inc.: https://miniblox.io

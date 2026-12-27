@@ -16,13 +16,13 @@ A free client for [Miniblox](https://miniblox.io), made by Venin. It has replays
 
 ![The newest release with YetiClient.zip under Assets](pictures/download.jpg)
 
-**2. Unzip it.** On Windows, right click the file and pick Extract All. On a Mac, double click it. Put the folder somewhere it can stay, like Documents. The browser loads YetiClient from there every time, so don't delete it.
+**2. Unzip it.** On Windows, right click the file and pick Extract All. On a Mac, double click it in Downloads. You get a folder called YetiClient. Put that folder somewhere it can stay, like Documents. The browser loads YetiClient from there every time, so don't delete it.
 
 **3. Open the extensions page.** Type `chrome://extensions` into the address bar and press Enter. Turn on Developer mode in the top right.
 
 ![The extensions page with Developer mode turned on](pictures/extensions.jpg)
 
-**4. Press Load unpacked** and pick the YetiClient folder, the one with `manifest.json` in it. YetiClient shows up in the list.
+**4. Press Load unpacked** and pick the YetiClient folder, the one with `manifest.json` in it. Click it once so it's marked, then press Select. YetiClient shows up in the list.
 
 ![YetiClient in the list of extensions](pictures/loaded.jpg)
 
@@ -55,15 +55,29 @@ Voice chat needs Safari 26 or newer. The account switcher only works in the exte
 
 ## It doesn't work?
 
-- **Load unpacked says the manifest file is missing.** You picked the wrong folder. Go one folder deeper, to the one with `manifest.json` in it.
+- **Load unpacked says the manifest file is missing.** You picked the folder around it, or one that's empty. Open the folder you picked and look for `manifest.json`. If you see another YetiClient folder instead, pick that one. If you only see a zip file, unzip it first.
 - **There is no Yeti button.** Reload Miniblox with Ctrl + F5. If it's still not there, look at the extensions page if YetiClient is turned on.
 - **It was gone after a restart.** The folder was moved or deleted. Put it back or load it again from the new place.
 - **Voice chat hears nothing.** Click the icon next to the address bar and allow the microphone for miniblox.io.
 - **Something else.** Tell us in the menu under Report, or ask on the [Discord](https://discord.gg/WgjUGPK3Gj).
 
+## Source code
+
+Everything YetiClient does is in [src](src). To build it yourself you need [Node.js](https://nodejs.org), then run this in the folder:
+
+```
+node tools/build.js --plain
+```
+
+The extension is in `dist/YetiClient` after that. The one in the releases is the same code, only shortened and scrambled.
+
+Found a bug or made something better? Open an issue or send a pull request.
+
+Every release says the SHA-256 of its zip, and [SHA256SUMS](SHA256SUMS) has the other files. If yours is different, it's not from here.
+
 ## Rules
 
-Copyright (c) 2026 Venin. All rights reserved. You can use YetiClient for free, but don't sell it, upload it somewhere else or publish a changed copy.
+Copyright (c) 2026 Venin. All rights reserved. You can use YetiClient for free, read the code and change it for yourself. Don't sell it, upload it somewhere else, publish a changed copy or put parts of it in your own client. [LICENSE](LICENSE) has all of it.
 
 - [Terms](YetiClient/TERMS.txt)
 - [Privacy Policy](YetiClient/PRIVACY.txt)

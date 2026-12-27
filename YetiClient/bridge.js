@@ -1,3 +1,4 @@
+// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
 // Passes questions from update.js and accounts.js on to the worker, a page can't talk to an extension by itself
 (() => {
     const html = document.documentElement;
