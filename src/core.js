@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // YetiClient core: settings, mods, keybinds, menu, HUD and chat commands.
 // The client and the single-mod extensions all ship it. Whichever loads first puts it on window.__YETI__ and the rest add their mods to that.
 (function () {
@@ -15,7 +21,7 @@
         return;
     }
 
-    const VERSION = '1.18.0';
+    const VERSION = '1.18.1', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
     // the last things that went wrong, for a bug report. They stay on this page until somebody sends one
@@ -242,6 +248,8 @@
             return _threeP;
         }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // item icons
     // The game's own icon pipeline, the same one every inventory slot uses (<GuiItemStack>):
@@ -505,6 +513,8 @@
         cancel() { const b = this.binding; this.binding = null; if (b) b.done(null); }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // mods
     const mods = new Map();
     const CATS = [
@@ -655,6 +665,7 @@
 
     // css
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 #yeti-root{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font-family:'Miniblox-Regular',sans-serif;color:#fff;letter-spacing:1.088px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #yeti-root *,#yeti-root *::before,#yeti-root *::after,.yt-tabpanel *{box-sizing:border-box}
 .yt-back{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);pointer-events:auto;padding:0 27.2px;animation:yt-in .09s ease-out}
@@ -668,6 +679,8 @@
 .yt-side button:hover{background:rgba(255,255,255,.06)}
 .yt-side button:hover,.yt-side button.on{color:#fff}
 .yt-side button.on{background:rgba(20,184,166,.32);border-color:rgba(255,255,255,.16)}
+.yt-side .yt-own{height:auto;margin-top:auto;padding:12px 9px 4px;font-size:11px;letter-spacing:.7px;opacity:.55}
+.yt-side .yt-own:hover{background:none;opacity:.9}
 .yt-side .yt-sep{height:2px;margin:6px 4px;flex:none;background:rgba(255,255,255,.09)}
 .yt-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .yt-head{padding:13.6px 47.6px 17px 13.6px;display:flex;align-items:center;gap:10px}
@@ -784,6 +797,7 @@ select.yt-in option{background:#14151f;color:#fff}
 .yt-tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
 .yt-tabs button.on{background:rgba(20,184,166,.35);border-color:rgba(255,255,255,.26);color:#fff}
 `;
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     let root = null;
     function ensureRoot() {
         if (root && root.isConnected) return root;
@@ -977,6 +991,8 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // menu
     const pages = [];   // {id, label, icon, color, order, render(el, ui), show?()}
     const Menu = {
@@ -1030,6 +1046,9 @@ select.yt-in option{background:#14151f;color:#fff}
                 b.onclick = () => { this.page = p; this.mod = null; this.q = ''; this.render(); };
                 side.appendChild(b);
             }
+            const own = h('<button type="button" class="yt-own">&copy; 2026 Venin</button>');
+            own.onclick = () => { if (Y.legal) Y.legal.open('COPYRIGHT'); else window.open(LICENCE, '_blank', 'noopener'); };
+            side.appendChild(own);
             const p = this.q.trim() ? { id: '', label: 'Search', render: searchPage } : this.page || vis[0];
             const head = this.el.querySelector('.yt-head'), old = head.querySelector('.yt-backb');
             if (old) old.remove();
@@ -1144,9 +1163,11 @@ select.yt-in option{background:#14151f;color:#fff}
                 { label: 'Paste', onClick: async () => { try { const d = JSON.parse(await navigator.clipboard.readText()); if (!d || typeof d !== 'object' || !d.on) throw 0; localStorage.setItem(SKEY, JSON.stringify(d)); location.reload(); } catch (e) { toast('Copy your settings on the other computer first'); } } }]));
             s.rows.appendChild(UI.buttonsRow('Reset everything', '', [{ label: 'Reset', kind: 'bad', onClick: () => { if (confirm('Reset every ' + Y.brand + ' setting and keybind?')) { localStorage.removeItem(SKEY); location.reload(); } } }]));
             el.appendChild(s);
-            el.appendChild(h(`<p class="yt-foot">${esc(Y.brand)} ${VERSION}. &copy; 2026 Venin. Not affiliated with Miniblox.</p>`));
+            el.appendChild(h(`<p class="yt-foot">${esc(Y.brand)} ${VERSION}. ${COPYRIGHT.replace('(c)', '&copy;')} Not affiliated with Miniblox.</p>`));
         }
     });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // game settings-modal tabs
     const tabs = [];   // {id, label, icon, color, render(el)}
@@ -1321,6 +1342,8 @@ select.yt-in option{background:#14151f;color:#fff}
             }
         }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // hud
     const huds = [];   // {id, mod, anchor:'tl'|'tr'|'bl'|'br'|'tc'|'bc'|'mr', order, every (ms between redraws, 100 if left out), render() -> html|null, bg?}
@@ -1520,6 +1543,8 @@ select.yt-in option{background:#14151f;color:#fff}
     };
     const Cmd = { add(name, fn, help) { cmds.set(String(name).toLowerCase(), { fn, help }); }, list: () => [...cmds.entries()] };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // heartbeat
     let lastWorld = null, lastInWorld = false;
     function tick() {
@@ -1556,7 +1581,7 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // api
     const Y = {
-        version: VERSION, troubles, bundles: new Map(), brand: 'YetiClient',
+        version: VERSION, copyright: COPYRIGHT, licence: LICENCE, troubles, bundles: new Map(), brand: 'YetiClient',
         clamp, esc, strip, allStyles, fmt, mask: s => s, learnName() {}, h, num, now, LOG, WARN, keyId, keyLabel,
         store: Store, events: Events, on: (e, f) => Events.on(e, f), emit: (e, a, b) => Events.emit(e, a, b),
         game: () => Bridge.find(), inWorld: () => Bridge.inWorld(), playing: () => Bridge.playing(), typing: () => Bridge.typing(),
@@ -1608,5 +1633,5 @@ select.yt-in option{background:#14151f;color:#fff}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
     setInterval(() => { try { tick(); } catch (e) { WARN('tick', e); } }, 500);
     requestAnimationFrame(frame);
-    LOG('core ' + VERSION + ' ready');
+    LOG(`${Y.brand} ${VERSION}. ${COPYRIGHT}\nYou can read this code, but copying it needs permission: ${LICENCE}`);
 })();

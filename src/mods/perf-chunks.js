@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Everything about how far you see: Farther Render, Chunk Loading and Distant Land.
 (function () {
     'use strict';
@@ -39,7 +45,14 @@
         const cm = G().chunkManager;
         if (!cm || cm.__ytKeep || typeof cm.isWithinRenderDistanceXZ !== 'function') return;
         const within = cm.isWithinRenderDistanceXZ, same = cm.handlePacketChunkUnchanged, apply = cm.applyChunkData;
-        cm.isWithinRenderDistanceXZ = function (x, z, c, r) { return within.call(this, x, z, c, farther._on && r > SENT && r === rd() ? SENT : r); };
+        // Only ask for what the server really sends. It counts from where you are, and with Chunk Loading the middle can be
+        // somewhere else. Chunks it never answers for would keep the others waiting.
+        cm.isWithinRenderDistanceXZ = function (x, z, c, r) {
+            if (r !== rd() || !farther._on && !loading._on) return within.call(this, x, z, c, r);
+            if (!within.call(this, x, z, c, Math.min(r, SENT))) return false;
+            const p = loading._on && P(); if (!p) return true;
+            return within.call(this, x, z, { x: Math.floor(p.pos.x) >> 4, z: Math.floor(p.pos.z) >> 4 }, SENT);
+        };
         cm.applyChunkData = function (e) { const r = apply.apply(this, arguments); if (farther._on) { const ch = G().world.getChunkByID(e.x, e.z); if (ch) ch.__ytCame = ch.modCount; } return r; };
         cm.handlePacketChunkUnchanged = function (e) {
             const w = G().world;
@@ -61,6 +74,30 @@
         }
         if (old.size > 3284) old.clear();
     }
+    // Miniblox only drops one chunk at a time. That's too slow for a bigger circle when you fly: twice as many as needed
+    // stayed loaded, and those cost FPS and memory.
+    const FAST = 8;
+    function tidy() {
+        const cm = G().chunkManager, cp = G().world.chunkProvider; if (!cm || typeof cm.unloadsPerTick !== 'number' || !cp.getLoadedChunkCount) return;
+        const many = (farther._on || loading._on) && cp.getLoadedChunkCount() > 3.3 * (rd() + 2) ** 2;
+        if (many) cm.unloadsPerTick = FAST; else if (cm.unloadsPerTick === FAST) cm.unloadsPerTick = 1;
+    }
+    // When the browser runs low on memory, Miniblox sets the render distance to 3 and loads everything again. It never puts
+    // it back, so that happens here once there is room. The second time it stays low, or it would go on like that forever.
+    const cut = { last: 0, at: 0, n: 0, full: 0 };
+    const memory = () => { const m = performance.memory; return m && m.jsHeapSizeLimit ? Math.max(m.usedJSHeapSize, m.totalJSHeapSize) / m.jsHeapSizeLimit : 0; };
+    function watch() {
+        const s = Y.settings(), t = now(); if (!farther._on || !s || !s.renderDistance) { cut.last = cut.at = 0; return; }
+        const v = +s.renderDistance.value, want = farther.o.dist, mem = memory();
+        if (mem > 0.6) cut.full = t;
+        if (v < want && cut.last === want && cut.full && t - cut.full < 15000) {
+            if (++cut.n > 1) Y.toast('Your browser is out of memory. Pick a lower number in Farther Render', 5000); else cut.at = t;
+        }
+        cut.last = v;
+        if (!cut.at || t - cut.at < 15000 || mem > 0.5) return;
+        cut.at = 0; if (v < want) setRd(s);
+    }
+    Y.on('leave', () => { old.clear(); cut.n = 0; });
 
     // chunk loading
     // Miniblox keeps you in the middle of the loaded land, so every 16 blocks a new row comes in. Here the middle stays
@@ -70,10 +107,13 @@
         desc: 'You choose how close to the edge of the loaded land you get before new chunks load.',
         options: [{ id: 'edge', label: 'Load more when the edge is', type: 'range', min: 1, max: 128, step: 1, def: 32, fmt: v => v === 1 ? '1 block away' : v + ' blocks away' }]
     });
-    const mid = { x: 0, z: 0, r: 0, w: null };
+    const mid = { x: 0, z: 0, r: 0, w: null }, pace = { x: 0, z: 0, t: 0, v: 0 };
     function middle(at) {
-        const r = rd(), w = G() && G().world, left = (r + 0.5) * 16 - Math.hypot(at.x - mid.x, at.z - mid.z);
-        if (mid.w !== w || mid.r !== r || left <= loading.o.edge) { mid.w = w; mid.r = r; mid.x = Math.floor(at.x / 16) * 16 + 8; mid.z = Math.floor(at.z / 16) * 16 + 8; }
+        // with Farther Render the slider can say 20, but no more than 10 around the middle get loaded
+        const r = Math.min(rd(), SENT), w = G() && G().world, left = (r + 0.5) * 16 - Math.hypot(at.x - mid.x, at.z - mid.z), t = now();
+        if (t - pace.t > 300) { pace.v = Math.hypot(at.x - pace.x, at.z - pace.z) / (t - pace.t) * 1000; pace.x = at.x; pace.z = at.z; pace.t = t; }
+        const early = Math.min(64, pace.v * 1.5);   // chunks need a moment to get here, so start sooner when you're fast
+        if (mid.w !== w || mid.r !== r || left <= loading.o.edge + early) { mid.w = w; mid.r = r; mid.x = Math.floor(at.x / 16) * 16 + 8; mid.z = Math.floor(at.z / 16) * 16 + 8; }
         return mid;
     }
     function hookLoading() {
@@ -183,6 +223,8 @@
         }
         return far;
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // every tile gets put together in here first
     const buf = { pos: new Int16Array(1 << 17), color: new Uint16Array(1 << 17), ch: new Uint8Array(1 << 17) };
@@ -362,7 +404,7 @@
     Y.on('tick', () => {
         if (!Y.inWorld()) return;
         try {
-            hookLoading(); hookKeeping(); freshen();
+            hookLoading(); hookKeeping(); freshen(); tidy(); watch();
             if (!land._on) return;
             if (!L.C) { prepare(); return; }
             hookFog(); hookScout();

@@ -1,0 +1,34 @@
+YetiClient Source Licence, version 1
+
+Copyright (c) 2026 Venin (github.com/Veninyt). All rights reserved.
+
+The code of YetiClient is public so everybody can see what it does and help to make it better. It still belongs to Venin.
+
+1. What you may do, for free
+- Read the code and learn from it.
+- Build it and use it on your own devices.
+- Change it for yourself, as long as you keep the changed version to yourself.
+- Fork it on GitHub to send a change back to YetiClient.
+- Show short pieces of it when you write or talk about it, with a link to https://github.com/Veninyt/YetiClient
+
+2. What you may not do without written permission from Venin
+- Publish, upload, share or sell YetiClient or a changed version of it, under this name or another one.
+- Put its code, menus or art into another client, extension, userscript, website or game.
+- Rename, rewrite, translate or scramble it, by hand or with a program, and pass the result on.
+- Take out or change the name, the copyright lines, the credits or the marks that show where the code comes from.
+- Say or suggest that you made it, or that something of yours is an official part of YetiClient.
+- Use the names YetiClient and Yeti Online or the Yeti for your own project.
+
+3. When you send a change
+You keep the copyright on what you wrote. You allow Venin to use, change and publish it as a part of YetiClient, also under other terms later. Only send things you made yourself or are allowed to share, and say where they come from.
+
+4. When you break these rules
+Your permission ends and you have to delete every copy you have. Venin can report the copy to GitHub, a store, Discord or any other site it is on and have it taken down.
+
+5. Things made by other people
+Some art, animations and programs in here belong to other people and have their own licences. They are listed in src/legal/CREDITS.txt, and nothing in this file changes what those licences allow you.
+
+6. No promises
+You get YetiClient as it is, without a warranty of any kind. As far as the law allows, Venin is not responsible for any damage from using it. This licence doesn't take away rights the law gives you.
+
+Do you want to do something that isn't allowed here? Ask on the Discord: https://discord.gg/WgjUGPK3Gj

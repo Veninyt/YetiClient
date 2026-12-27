@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Several resource packs at once, and the 32x Texture Pack Fixer.
 // The game draws every block and item from one big picture. With more than one pack on, that picture gets put together
 // here, texture by texture: the highest pack in the list that has one wins, and Miniblox's own fill the rest.
@@ -175,6 +181,8 @@
         for (let i = 0; i < d.length; i += 4) { d[i] *= m; d[i + 1] *= m; d[i + 2] *= m; }
         out.putImageData(im, f.x * k, f.y * k);
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // Armor and mobs are single files, so there the higher pack's file wins.
     async function stacked(list, fix) {

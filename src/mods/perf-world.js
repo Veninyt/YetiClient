@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // More performance mods. Each one goes after something that showed up in Miniblox's own profiler.
 (function () {
     'use strict';
@@ -171,6 +177,8 @@
         };
     }
     Y.on('settings', () => { findTags().catch(e => Y.WARN('name tags', e)); });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // players and mobs far away
     const farMod = Y.define({

@@ -1,3 +1,4 @@
+// Part of YetiClient, https://github.com/Veninyt/YetiClient. The art in this file belongs to the people named here and in CREDITS.txt.
 // Made by tools/make-capes.py from free art:
 // Paintings: public domain, from Wikimedia Commons. Blue Marble: NASA, public domain
 // Japanese prints, fabrics and more paintings: CC0, Art Institute of Chicago (artic.edu)

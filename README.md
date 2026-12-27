@@ -2,6 +2,8 @@
 
 A free client for [Miniblox](https://miniblox.io), made by Venin. It has replays, voice chat, a world map, HUD mods, streamer mode, skins, capes, hats, emotes and more FPS.
 
+Copyright (c) 2026 Venin. All rights reserved. The code is here to read, not to take: [what you may do with it](#copyright).
+
 ![YetiClient's menu open on the Miniblox main menu](pictures/menu.jpg)
 
 - [Chrome, Edge, Brave and Opera](#chrome-edge-brave-and-opera)
@@ -66,18 +68,27 @@ Voice chat needs Safari 26 or newer. The account switcher only works in the exte
 Everything YetiClient does is in [src](src). To build it yourself you need [Node.js](https://nodejs.org), then run this in the folder:
 
 ```
-node tools/build.js --plain
+node tools/build.js
 ```
 
-The extension is in `dist/YetiClient` after that. The one in the releases is the same code, only shortened and scrambled.
+The extension is in `dist/YetiClient` after that. The one in the releases is made the same way. Nothing in it is shortened or scrambled, so you can also just open `yeti.js` and read it.
 
 Found a bug or made something better? Open an issue or send a pull request.
 
 Every release says the SHA-256 of its zip, and [SHA256SUMS](SHA256SUMS) has the other files. If yours is different, it's not from here.
 
-## Rules
+## Copyright
 
-Copyright (c) 2026 Venin. All rights reserved. You can use YetiClient for free, read the code and change it for yourself. Don't sell it, upload it somewhere else, publish a changed copy or put parts of it in your own client. [LICENSE](LICENSE) has all of it.
+**Copyright (c) 2026 Venin. All rights reserved.**
+
+You can use YetiClient for free, read the code and change it for yourself. Without written permission from Venin you may not
+
+- publish, upload, share or sell it, changed or not
+- put any part of it in another client, extension, userscript, website or game
+- scramble it, rename things in it or have it rewritten, and pass that on
+- take out the copyright notices, or say that you made it
+
+Copies get reported to the site they are on. If you find one, send the link on the [Discord](https://discord.gg/WgjUGPK3Gj). [LICENSE](LICENSE) has all the rules.
 
 - [Terms](YetiClient/TERMS.txt)
 - [Privacy Policy](YetiClient/PRIVACY.txt)

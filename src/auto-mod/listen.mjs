@@ -1,3 +1,10 @@
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // The voice chat auto mod of YetiClient. It runs in a worker in your own browser, next to the game, and nothing you
 // say leaves it: this file has no way to send sound or text anywhere. All it ever answers is "that was a slur" or not.
 //

@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Hitboxes, crosshair and health bars. Only changes what you see, hits are left alone.
 (function () {
     'use strict';
@@ -171,8 +177,11 @@
     Y.on('tick', () => { if (hb && hb._on && (!HB.r || HB.r !== (G() && G().gameScene && G().gameScene.debugHitboxRenderer))) hbPatch(); hbCatchUp(); });
     Y.combat = { reach: () => frameState().reach, showingHitboxes };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // crosshair indicator
     const XCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 svg.yt-xh > g:last-of-type{fill:var(--yt-xh)!important}
 svg.yt-xh > g:last-of-type circle{stroke:var(--yt-xh)!important}
 svg.yt-xh.yt-xg{transform:scale(1.18)}
@@ -227,6 +236,7 @@ svg.yt-xhb{transition:transform 80ms linear}`;
 
     // health indicator
     const HCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-hpb{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.1em;pointer-events:none;line-height:1;margin-bottom:.15em}
 .yt-hpb.below{bottom:auto;top:100%;margin:.15em 0 0}
 .yt-hpb .yt-hpbar{position:relative;width:calc(var(--w,3.4) * 1em);height:calc(var(--h,.32) * 1em);background:rgba(0,0,0,var(--bg,.55));box-shadow:0 0 0 .07em rgba(0,0,0,.85)}

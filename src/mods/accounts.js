@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Account switcher: remembers the Miniblox accounts you log in to and changes between them with one click.
 // The logins themselves are kept by the extension (src/ext/worker.js), in here there are only names.
 (function () {
@@ -89,6 +95,7 @@
     // the button next to your account on the main menu, with the list under it
     let button = null, pop = null;
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-acb{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:32px;margin:6px 0 0;padding:0 10px;flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);cursor:pointer;color:#dfe4ec;font:13px 'Miniblox-Regular',sans-serif}
 .yt-acb:hover{background:rgba(255,255,255,.16);color:#fff}
 html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}

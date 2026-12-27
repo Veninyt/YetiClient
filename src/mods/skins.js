@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Skins. Other YetiClient players see the ones from the Cosmetics page too (online.js). The one you painted yourself
 // (editor.js) stays on your own screen. The model gets made again with another texture, but the profile keeps saying which
 // skin somebody really has, so Miniblox's server never hears about it.

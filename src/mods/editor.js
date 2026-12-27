@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // The skin and item editor. Whatever you paint is only on your own screen: skins go on your own player, items into the
 // picture the game draws everything from (packstack.js puts them in on top of the resource packs).
 (function () {
@@ -158,6 +164,8 @@
         e.preventDefault(); e.stopImmediatePropagation();
         if (k === 'y' || e.shiftKey) now.back('redo', 'undo'); else now.back('undo', 'redo');
     }, true);
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // skins
     // where every part sits in a skin: [name, x, y, width, height, depth, x and y of its outer layer, the part on the other side]
@@ -321,6 +329,8 @@
     }
     Y.itemArt = { now: () => art, use: useArt };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // Every item that is a flat picture. One made of several, like a potion, can't have its texture changed without changing others
     // too, so it can only look different by name (`only`).
     let list = null;
@@ -384,6 +394,7 @@
 
     // the page
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-ed{display:flex;gap:12px;align-items:flex-start}
 .yt-ed .l{flex:1;min-width:0}
 .yt-ed .r{width:236px;flex:none}

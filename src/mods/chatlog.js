@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Chat Log: keeps the chat of every world you were in, on your own computer.
 // A line only goes into a list when it comes in. Every few seconds, when the browser has nothing to do, that list is
 // written to the browser's database in one piece, so there is no work while you play.
@@ -90,6 +96,7 @@
     }
     const plain = v => v.map(x => `${x.name}, ${x.day}\n` + x.l.map(l => `[${clock(l[0])}] ${Y.strip(l[1])}`).join('\n')).join('\n\n');
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-cl{border:2px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);padding:8px 10px;max-height:min(430px,56vh);overflow:auto;font-size:13px;line-height:1.55;letter-spacing:.5px;user-select:text}
 .yt-cl h4{margin:12px 0 4px;font-weight:normal;font-size:12px;letter-spacing:.9px;opacity:.75}
 .yt-cl h4:first-child{margin-top:0}

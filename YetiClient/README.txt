@@ -1,5 +1,5 @@
-YetiClient 1.18.0
-A Miniblox client with replays, voice chat, a world map, HUD mods, streamer mode, skins, capes, hats, emotes and more FPS.
+YetiClient 1.18.1
+A Miniblox client with replays, voice chat, a world map, HUD mods, cosmetics, emotes and more FPS.
 
 How to install (Chrome, Edge, Brave or Opera)
 1. Unzip this somewhere it can stay. The browser loads it from that folder. On a Mac, double click the zip.
@@ -26,5 +26,6 @@ Keys
 Every key can be changed in the menu under Keybinds. Press Esc while setting one to leave it empty. /yeti help in chat lists the commands.
 
 Copyright (c) 2026 Venin. All rights reserved.
+You can read the code and change it for yourself. Don't publish it, sell it or put parts of it in something else. LICENSE.txt has all the rules.
 By using this you agree to TERMS.txt. PRIVACY.txt says what is sent and what is not. CREDITS.txt lists the art and animations made by other people.
 Not made by, approved by or connected to Miniblox Inc.

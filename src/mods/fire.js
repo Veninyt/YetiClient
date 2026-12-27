@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // The mods FireClient has in Minecraft: HUD, visuals, utility, kits and chat commands
 (function () {
     'use strict';
@@ -46,7 +52,7 @@
     const looked = () => { if (!Ex.ctrl) Ex.load(); try { const o = Ex.ctrl && Ex.ctrl.objectMouseOver; return o && o.entity ? o.entity : null; } catch (e) { return null; } };
     Y.on('join', () => Ex.load());
     const camRig = () => { const g = G(); const c = g && g.gameScene && g.gameScene.camera; return c && c.parent && c.parent.parent ? { pitch: c.parent, yaw: c.parent.parent } : null; };
-    const dimName = id => id === -1 ? 'Nether' : id === 1 ? 'End' : 'Overworld';
+    const dimName = id => ({ '-1': 'Nether', 0: 'Overworld', 1: 'End', 2: 'Aether' })[id] || 'Dimension ' + id;
     const local = t => Y.chat.local(t);
 
     // keep a property at our value while a switch is on, without fighting the game every frame
@@ -83,20 +89,16 @@
         return [['North', '-Z'], ['West', '-X'], ['South', '+Z'], ['East', '+X']][i];
     };
     hudMod({
-        id: 'coords', name: 'Coordinates', item: 'compass', desc: 'XYZ, direction and Nether coordinates.', defaultOn: true,
-        options: [{ id: 'facing', label: 'Direction', type: 'bool', def: true }, { id: 'other', label: 'Nether coordinates', type: 'bool', def: true },
+        id: 'coords', name: 'Coordinates', item: 'compass', desc: 'Where you are and which way you look.', defaultOn: true,
+        options: [{ id: 'facing', label: 'Direction', type: 'bool', def: true },
             { id: 'biome', label: 'Dimension name', type: 'bool', def: false }, { id: 'dec', label: 'Decimals', type: 'bool', def: false }]
     }, m => {
         const p = P(); if (!p || !p.pos) return null;
         const f = v => m.o.dec ? v.toFixed(1) : Math.floor(v);
         const lines = [`XYZ ${f(p.pos.x)} ${f(p.pos.y)} ${f(p.pos.z)}`];
-        let dim = 0; try { dim = num(G().world.dimensionId, 0); } catch (e) {}
-        if (m.o.other && dim !== 1) {
-            if (dim === -1) lines.push(`<span class="yt-dim">Overworld</span> ${Math.floor(p.pos.x * 8)} ${Math.floor(p.pos.z * 8)}`);
-            else lines.push(`<span class="yt-dim">Nether</span> ${Math.floor(p.pos.x / 8)} ${Math.floor(p.pos.z / 8)}`);
-        }
+        // no Nether coordinates here: in Miniblox they are the same as in the overworld, not 8 times smaller
         if (m.o.facing) { const fc = facing(num(p.yaw, 0)); lines.push(`${fc[0]} <span class="yt-dim">(${fc[1]})</span>`); }
-        if (m.o.biome) lines.push(`<span class="yt-dim">${dimName(dim)}</span>`);
+        if (m.o.biome) { let dim = 0; try { dim = num(G().world.dimensionId, 0); } catch (e) {} lines.push(`<span class="yt-dim">${dimName(dim)}</span>`); }
         return lines.join('<br>');
     }, { anchor: 'tl', order: 2, every: 50 });
 
@@ -173,6 +175,8 @@
         });
         return row ? `<div style="display:flex;gap:6px;align-items:flex-start">${cells.join('')}</div>` : cells.join('');
     }, { anchor: 'br', order: 10, every: 200 });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // (Health Display and Saturation were replaced by the Health Indicator in combat.js)
 
@@ -324,6 +328,8 @@
         const t = []; if (ov.fire) t.push('<span style="color:#ff9a3c">On fire</span>'); if (ov.wall && ovMod.o.wall) t.push('<span style="color:#c9c9c9">Inside a block</span>');
         return t.length ? t.join(', ') : null;
     } });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // Hit color
     const hit = { method: null, color: null, hex: '', wrapped: new WeakSet() };
@@ -537,6 +543,7 @@
         Object.assign(s, { t: now(), id, n: s.n + 1, x: null, y: null, z: null }); subs.push(s);
         while (subs.length > 40) subs.shift();
     }
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     const idScale = new Map();
     function hookHowler() {
         const H = window.Howl; if (!H || H.prototype.__yt) return !!H;
@@ -697,6 +704,8 @@
     Y.on('join', () => { sprInput(); if (!spMod.o.keep) spr.off = false; });
     Y.on('frame', () => { if (spMod._on && spr.input && Y.inWorld()) spr.input.sprint = !spr.off; });
     Y.hud.add({ id: 'togglesprint', mod: 'togglesprint', anchor: 'tl', order: 21, label: 'Sprinting', render: () => !spMod.o.label ? null : spr.off ? '<span class="yt-dim">Sprint off</span>' : 'Sprinting <span class="yt-dim">(toggled)</span>' });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // Flight speed (creative)
     // Miniblox reads the player's own flySpeed. The one in abilities is only sent around and saved.
@@ -880,6 +889,8 @@
         }
     });
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // commands
     const SMALL = { a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 'ꜱ', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ' };
     // a tiny calculator: + - * / % ^ and brackets, nothing else
@@ -907,19 +918,14 @@
         local('\\gray\\Copied: \\white\\' + out); setTimeout(() => Y.chat.open(out), 50);
     }, 'ftext to_small <text> - small caps');
     Y.cmd.add('fcalc', args => {
-        const [sub, a, b, c] = args;
+        const [sub, a, b] = args;
         try {
             if (sub === 'stack') { const n = Math.floor(+a), size = Math.floor(+b) || 64; if (!(n >= 0)) throw new Error('give a number of items'); return local(`\\aqua\\${n} items\\white\\ = ${Math.floor(n / size)} stacks + ${n % size} (stacks of ${size})`); }
             if (sub === 'item') { const n = +a, size = Math.floor(+b) || 64; if (!(n >= 0)) throw new Error('give a number of stacks'); return local(`\\aqua\\${fmtN(n)} stacks\\white\\ = ${Math.round(n * size)} items`); }
             if (sub === 'math') { const e = args.slice(1).join(' '); return local(`\\aqua\\${e}\\white\\ = ${fmtN(calc(e))}`); }
-            if (sub === 'coords') {
-                const x = +b, z = +c; if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error('give x and z');
-                if (a === 'to_nether') return local(`\\red\\Nether\\white\\ ${Math.floor(x / 8)} ${Math.floor(z / 8)}`);
-                if (a === 'to_overworld') return local(`\\green\\Overworld\\white\\ ${Math.floor(x * 8)} ${Math.floor(z * 8)}`);
-            }
-            local('\\yellow\\Usage: /fcalc stack <items> [size], item <stacks> [size], math <sum>, coords to_nether|to_overworld <x> <z>');
+            local('\\yellow\\Usage: /fcalc stack <items> [size], item <stacks> [size], math <sum>');
         } catch (e) { local('\\red\\' + e.message); }
-    }, 'fcalc stack|item|math|coords - calculator');
+    }, 'fcalc stack|item|math - calculator');
     Y.cmd.add('fkit', async args => {
         const [sub, name] = args;
         try {

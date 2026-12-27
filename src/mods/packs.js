@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Resource packs: search Modrinth, look at the pictures, use them or save the .zip.
 // With Miniblox's Eternus rank "Use" hands the pack to the game's own import, the same as picking the file in its settings,
 // and Miniblox keeps it for you. For everybody else the pack stays on this PC (packown.js).
@@ -89,6 +95,7 @@
     }
 
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-pkbar{display:flex;flex-wrap:wrap;gap:6.8px;margin:0 0 10.2px}
 .yt-pkbar .yt-in{flex:1 1 230px}
 .yt-pkbar select.yt-in{flex:1 0 108px;max-width:none;font-size:12.4px}
@@ -154,6 +161,8 @@
         box.append(bar, tabs, out);
         if (!V.hits.length && !V.busy) search(); else list();
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     async function drawPack(p) {
         const u = pic(p.icon_url), place = document.createElement('div'); box.appendChild(place);

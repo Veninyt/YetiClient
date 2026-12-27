@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Draws your own player on a small canvas: skin, cape, hat and any emote pose. Used by the Cosmetics and Emotes pages.
 // Everything is a box seen without perspective, so each side is one stretched drawImage and no 3D scene is needed.
 (function () {
@@ -169,6 +175,8 @@
         }
         return out;
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // view: turned by yaw and looked at a little from above. `box` is the part to fit, [left, right, bottom, top] in blocks
     const FULL = [-0.72, 0.72, -0.86, 1.4];

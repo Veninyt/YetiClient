@@ -1,3 +1,10 @@
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // The capes you can only get from an event. cosmetics.js draws them, the Yeti server knows who has which.
 // One letter is one pixel of the 10×16 outside. Ids start with ev-c- so the server can tell them from the free ones.
 (function () {

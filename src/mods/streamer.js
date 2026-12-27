@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Streamer mode. Miniblox has one on F9 that hides name tags and pop-ups, this one lets you pick what to hide.
 // Nothing is changed for anyone else and nothing is sent anywhere: names are swapped right before they are drawn.
 (function () {
@@ -179,6 +185,8 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     Y.mask = s => { if (!on() || typeof s !== 'string') return s; if (dirty) build(); return maskText(s, true); };
     Y.learnName = (n, kind) => { learn(n, kind); };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // the page's own text
     const was = new WeakMap();   // text node -> what it said and what we wrote
     const SKIP = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
@@ -338,6 +346,8 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         else if (kept != null) { hc.value = kept; Y.data('chatWas', null); }
     }
     if (window.Notification) window.Notification = new Proxy(window.Notification, { construct: (T, a) => on() && S.o.dms ? new EventTarget() : new T(...a) });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // the Social window has the friends list, messages and requests in it
     const MAIL_TITLE = /^(Messages|Mensajes|Mensagens|Nachrichten|Messaggi|Berichten|Wiadomości|Сообщения|Mesajlar|Pesan|Tin nhắn|メッセージ|메시지|消息|訊息)/;

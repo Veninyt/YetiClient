@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Voice chat auto mod. While you talk, a small speech model on your own computer listens for slurs (src/auto-mod/listen.mjs).
 // All it ever tells the voice relay is that there was one, and the relay counts the warnings. No sound and no words are
 // saved or sent for this, and it only listens to you, never to the others.

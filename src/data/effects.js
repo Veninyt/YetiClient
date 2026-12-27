@@ -1,3 +1,4 @@
+// Part of YetiClient, https://github.com/Veninyt/YetiClient. The art in this file belongs to the people named here and in CREDITS.txt.
 // Made by tools/make-effects.js. Icons from VoxeLibre and Pixel Perfection, CC BY-SA 4.0.
 window.__YETI__ && (window.__YETI__.effectIcons = {
     1: 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASElEQVQoz2OwsbYmCTEAceK7/0QihAa4NkwGdg1E6kF3EkE9WPyAXw92T+N3JAMuz2FlUEkDaU4izdOkBStpEUdO0iAh8ZGEAKO2s5CbjHdkAAAAAElFTkSuQmCC',

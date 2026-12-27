@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Lyrics in 3D. In the world a line stands a few blocks in front of you and stays there while you walk around it.
 // Above the horizon it's bent around you behind everything else, so hills and houses cover it.
 // And up in the sky it's painted on the sky itself, a few times around you, with the clouds in front.
@@ -194,6 +200,8 @@
         s.line = line; s.born = now(); s.dying = 0; s.away = 0; s.times = times; s.tilt = tilt; s.q = s.aim = null; s.facing = false; s.turned = 0; s.copy = 0; s.half = pic.w * u / 2; s.tall = pic.h * u;
     }
     function drop(s) { if (s.mesh) { s.mesh.removeFromParent(); s.mesh.geometry.dispose(); s.mesh = null; } s.line = null; }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // where it goes: in front of you, a bit above what you look at, closer when there's a wall
     const spot = { x: 0, y: 0, z: 0, yaw: 0, k: 1, d: 0, on: false };   // on: right on a wall

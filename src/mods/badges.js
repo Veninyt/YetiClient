@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Yeti badges. Blue for the founder, red for beta testers, white in the tab list for everyone else on YetiClient.
 // The server can also hand out a color, for example for being at an event.
 // Who is on YetiClient comes from online.js.
@@ -46,6 +52,7 @@
         return s;
     }
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-badge{display:inline-flex;align-items:center;flex:none;pointer-events:none;line-height:0}
 .yt-badge svg{width:100%!important;height:auto!important;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6))}
 .yt-badge.tab{width:13px;margin-right:5px;align-self:center}

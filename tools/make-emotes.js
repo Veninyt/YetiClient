@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // node tools/make-emotes.js <folder with the .glb files> <folder from fetch-mocap.js> [preview.png]
 // Turns Mesh2Motion's human animations (CC0, github.com/Mesh2Motion/mesh2motion-app, static/assets/human/animations)
 // and motion capture from the CMU Graphics Lab (mocap.cs.cmu.edu, see mocap-list.js) into src/data/emotes.js, posed for
@@ -156,6 +162,8 @@ const LIST = [
     ['death-c', 'Collapse', 'walk', { hold: 2.5 }],
     ['death-d', 'Faint', 'walk', { hold: 2.5 }]
 ];
+
+// Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
 // vectors and quaternions
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -319,6 +327,8 @@ function busyPart(all, opt) {
     }
     return [a, e];
 }
+
+// Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
 // Miniblox's player, in the model's own units (the hips are the root)
 const M = { hip: 0.125, hipDown: 0.35, shX: 0.375, shUp: 0.30, neck: 0.375, elbow: 0.3, armEnd: 0.675, armTop: 0.075, knee: 0.4, legEnd: 0.775, stand: 0.775 };

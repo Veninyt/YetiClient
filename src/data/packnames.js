@@ -1,3 +1,10 @@
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Texture names. Miniblox looks a pack's pictures up under its own names, and it renamed a few hundred of them
 // (quartz is marble there). Packs for Minecraft 1.8 to 1.12 use the names from before 1.13 on top of that.
 // "name in the pack>name in Miniblox", * is each of the colors or woods.

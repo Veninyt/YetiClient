@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Voice chat. Talks to the same relay as the separate Miniblox Voice Chat extension (miniblox-voicechat-server),
 // so both can hear each other. Everything goes through the relay, players never connect to each other.
 (function () {
@@ -261,6 +267,7 @@
                 case 'err': if (o.code === 'banned') this.out(o); else this.onErr(String(o.code)); break;
             }
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         onErr(code) {
             if (ERRORS[code]) {
                 this.err = code;
@@ -540,6 +547,7 @@
                 r.ts += FRAME_MS * 1000;
             } catch { this.dropRx(id); }
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         makeRx(id) {
             const ctx = this.ctx;
             const gain = ctx.createGain(); gain.gain.value = 0;
@@ -724,6 +732,8 @@
         },
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // icons
 
     const MIC = [
@@ -872,6 +882,7 @@
     // the Voice Chat page
 
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-vsel{width:230px;cursor:pointer;text-overflow:ellipsis}
 .yt-vsel option{background:#0f101a;color:#fff}
 .yt-vthr{position:relative;display:flex;align-items:center}
@@ -887,6 +898,8 @@
     const bool = (k, after) => ({ get: () => S[k], set: v => { S[k] = v; save(); if (after) after(); } });
     const small = r => r.querySelector('.yt-l small');
     const restartMic = () => { if (AudioEngine.micState !== 'off') AudioEngine.startMic(true); };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     function deviceRow(label, first, list, key, onPick) {
         const r = h(`<div class="yt-row"><div class="yt-l"><b>${esc(label)}</b></div><select class="yt-in yt-vsel"></select></div>`), sel = r.querySelector('select');
@@ -1069,6 +1082,8 @@
         adv.rows.appendChild(vk);
         el.appendChild(adv);
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // on screen
 

@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Snow in the world and on the menus, icicles, and the ice / Christmas colors for the Yeti menu
 (function () {
     'use strict';
@@ -38,6 +44,7 @@
     const lights3 = (a, b) => svgUrl(48, 8, bulb(17, a[0], a[1]) + bulb(41, b[0], b[1]));
 
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 html.yt-ice .yt-dlg,html.yt-xmas .yt-dlg{border-color:rgba(220,238,255,.55)}
 html.yt-snowy .yt-dlg::before{content:'';position:absolute;left:-6px;right:-6px;top:-15px;height:16px;background:${CAP} repeat-x 0 0/64px 14px;image-rendering:pixelated;pointer-events:none;z-index:2}
 html.yt-snowy .yt-dlg::after{content:'';position:absolute;left:0;right:0;bottom:-25px;height:24px;background:${ICE} repeat-x 0 0/80px 24px;image-rendering:pixelated;pointer-events:none;z-index:2}
@@ -147,6 +154,8 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (!mod._on || document.hidden || !mod.o.menus) return false;
         return Y.menu.isOpen() || onMenu();
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // snow in the world
     // Miniblox already draws falling snow in cold biomes when it rains, stopping at roofs. This makes every column

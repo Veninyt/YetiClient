@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // A new main menu. Miniblox's own menu stays loaded but hidden, and everything you click here clicks the real button
 // there, so nothing about playing, friends or your account works differently. The right side is still Miniblox's own.
 (function () {
@@ -12,6 +18,7 @@
     const RIGHT = 312;
 
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 html.ytm .mb-snowflake,html.ytm canvas.titleBg,html.ytm .titleScrim{display:none!important}
 html.ytm:not(.ytm-pic) img.titleBg{display:none!important}
 html.ytm img.titleBg{transform:none!important}
@@ -167,6 +174,8 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         if (ev) { const p = [...ev.querySelectorAll('p')].map(text); out.event = { el: ev, name: p[0], time: p[1], ready: p.slice(2, 6).some(x => /ready|claim|open now/i.test(x)) }; }
         return out;
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // drawing ours
     const ICONS = { Settings: 'gear', Social: 'users', Messages: 'chat', Planets: 'planet', Achievements: 'cup', Shop: 'cart', Rankings: 'medal', Unblocked: 'globe', Discord: 'headset', News: 'news' };

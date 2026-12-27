@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // The words of the song that's playing: a page in the music player here, the lines in the world in lyrics-world.js.
 // They come from LRCLIB (https://lrclib.net), a free collection people add to. It only gets asked while the page or the mod is on.
 (function () {
@@ -167,6 +173,8 @@
         if (S.state === 'wait' && s.title && t - S.since > (s.mine ? 0 : 900) && (s.len || s.cut || t - S.since > 4303)) start();
     }, 250);
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // Where the song is. The players only say it now and then, so count on by yourself in between
     const ck = { raw: NaN, t: 0, pos: 0, on: false };
     function where() {
@@ -200,6 +208,7 @@
 
     // the page
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-lyr{height:min(420px,48vh);min-height:180px;overflow-y:auto;background:rgba(0,0,0,.22);padding:14px 8px}
 .yt-lyr p{margin:0;padding:6px 12px;font-size:19px;line-height:1.35;opacity:.5;overflow-wrap:anywhere}
 .yt-lyr.timed p{cursor:pointer}

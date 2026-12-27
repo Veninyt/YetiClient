@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // World map and waypoints. Chunks are scanned a little at a time, closest first, and saved in IndexedDB.
 (function () {
     'use strict';
@@ -209,6 +215,8 @@
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // colors
     const AIR = 0x1000000;   // sentinel: skip (air / invisible)
     const LIQUID_WATER = 1, LIQUID_LAVA = 2;
@@ -413,6 +421,8 @@
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // scanner
     const GROWS = /leaves|_log$|_wood$|_stem$|vine|mushroom_block|sapling|^snow(_layer)?$|(short|tall)_grass|^grass$|fern|bush|^seagrass|flower|tulip|dandelion|poppy|orchid|allium|bluet|daisy|lilac|peony|rose|sugar_cane|bamboo/;
     const Scanner = {
@@ -597,6 +607,7 @@
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // three.js
     // The game's own three.js module (same URL -> same instance as its renderer).
@@ -809,8 +820,11 @@
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // map ui
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 #bloxmap-beacons{position:fixed;inset:0;pointer-events:none;z-index:2147483000}
 .bm-beacon{position:fixed;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;font:12px/1.15 'Miniblox-Regular',var(--bm-font,sans-serif);letter-spacing:.8px;color:#fff;text-shadow:1px 1px 0 #000,0 0 3px #000;white-space:nowrap;will-change:transform}
 .bm-beacon i{font-style:normal;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,.65);border-radius:0;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
@@ -962,7 +976,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (this.lockEl) try { document.exitPointerLock(); } catch (e) {}
             const p = Bridge.player; if (p) { this.cx = p.pos.x; this.cz = p.pos.z; }
             this.follow = true;
-            this.el.querySelector('.bm-title').textContent = Bridge.worldName() + (Bridge.game.world.dimensionId ? ' (' + (Bridge.game.world.dimensionId === -1 ? 'Nether' : 'dimension ' + Bridge.game.world.dimensionId) + ')' : '');
+            this.el.querySelector('.bm-title').textContent = Bridge.worldName() + (Bridge.game.world.dimensionId ? ' (' + ({ '-1': 'Nether', 1: 'End', 2: 'Aether' }[Bridge.game.world.dimensionId] || 'dimension ' + Bridge.game.world.dimensionId) + ')' : '');
             this.syncButtons(); this.renderList(); this.renderSettings();
             this.dirty = true; this.loop();
             if (Assets.state === 'idle') Assets.load().then(() => { Scanner.seen.clear(); });
@@ -1076,6 +1090,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (!this.follow) { this.cx += before.x - after.x; this.cz += before.z - after.z; }
             this.dirty = true;
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         ctxMenu(e) {
             const m = this.el.querySelector('.bm-ctx'), w = this.toWorld(e.offsetX, e.offsetY), wp = this.wpAt(e.offsetX, e.offsetY);
             const h = Store.height(w.x, w.z);
@@ -1241,6 +1256,8 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         },
         get isOpen() { return !!(this.wrap && this.wrap.classList.contains('open')); }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // input
     window.addEventListener('keydown', e => {

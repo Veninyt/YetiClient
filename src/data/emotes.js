@@ -1,3 +1,4 @@
+// Part of YetiClient, https://github.com/Veninyt/YetiClient. The art in this file belongs to the people named here and in CREDITS.txt.
 // Made by tools/make-emotes.js from Mesh2Motion's human animations (CC0)
 // https://github.com/Mesh2Motion/mesh2motion-app
 // and motion capture from mocap.cs.cmu.edu (free to use). The database was created with funding from NSF EIA-0196217.

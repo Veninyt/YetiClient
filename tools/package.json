@@ -1,7 +1,0 @@
-{
-  "name": "yeticlient-tools",
-  "private": true,
-  "description": "Only needed to build the scrambled version. node tools/build.js --plain works without them.",
-  "license": "SEE LICENSE IN ../LICENSE",
-  "dependencies": { "acorn": "8.7.0", "terser": "5.10.0" }
-}

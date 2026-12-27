@@ -1,3 +1,10 @@
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Hats, built from boxes. Sizes are in skin pixels: the head is 8 wide, from -4 to 4, and its top is at y 8.
 // The face looks towards -z. Each side of a box gets its own patch of a small texture.
 (function () {
@@ -154,6 +161,8 @@
     hat('shark', 'Shark Hat', 'Animals', b => { const g = '#6f8596'; b.box(-4.8, 5.6, -4.8, 4.8, 10, 4.8, (s, x, y, w, h) => s === 'front' && y === h - 1 ? (x % 2 ? '#fafaf5' : null) : s === 'bottom' ? null : g); b.box(-4.4, 7.4, -7, 4.4, 10, -4.8, g); b.box(-4, 6.6, -7, 4, 7.4, -4.8, (s, x) => x % 2 ? '#fafaf5' : null); b.box(-0.6, 10, -0.6, 0.6, 14, 3, g, { rx: -14 }); for (const x of [-4.6, 3.6]) b.box(x, 8.6, -6, x + 1, 9.6, -5, '#1a1c20'); });
     hat('chicken', 'Chicken', 'Animals', b => { const w = '#f2f0ea'; b.box(-2.6, 8.8, -2.4, 2.6, 12.4, 3, w); b.box(-1.5, 11.6, -4, 1.5, 15, -1.6, (s, x, y, ww) => (s === 'left' || s === 'right') && y === 1 && x === (ww >> 1) ? '#1d1b1a' : w); b.box(-0.9, 12.6, -5, 0.9, 13.5, -4, '#efa12f'); b.box(-0.5, 11.4, -4.4, 0.5, 12.6, -3.8, '#c8372d'); b.box(-0.5, 15, -3.4, 0.5, 15.9, -2, '#c8372d'); b.box(-3.1, 9.6, -1.4, -2.6, 11.8, 2.2, w); b.box(2.6, 9.6, -1.4, 3.1, 11.8, 2.2, w); for (const x of [-1.6, 0.8]) b.box(x, 8, -0.4, x + 0.8, 8.8, 0.4, '#efa12f'); });
     hat('yetihood', 'Yeti Hood', 'Animals', b => { const f = seeded(['#f4f7ff', '#dfe8f5', '#ffffff'], 4); b.box(-4.9, -0.2, -4.6, 4.9, 9.6, 5, (s, x, y, w, h) => s === 'bottom' ? null : s === 'front' && x > 1 && x < w - 2 && y > 2 ? null : f(s, x, y)); b.box(-3.6, 9.6, -3.4, 3.6, 10.6, 3.6, f); for (const s of [-1, 1]) { const g = (a, d) => s < 0 ? [-d, -a] : [a, d]; let x = g(4.9, 6.6); b.box(x[0], 7, -1, x[1], 8.8, 1, '#7f93ad'); x = g(5.8, 6.8); b.box(x[0], 8.8, -0.6, x[1], 10.8, 0.6, '#5f7390'); } });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // food
     hat('burger', 'Burger', 'Food', b => { b.box(-4.6, 8, -4.6, 4.6, 9.6, 4.6, '#c98a45'); b.box(-5, 9.6, -5, 5, 10.2, 5, seeded(['#6fae3d', '#86c24d', '#5b9a30'], 2)); b.box(-4.7, 10.2, -4.7, 4.7, 11.4, 4.7, '#6b3d23'); b.box(-4.9, 11.4, -4.9, 4.9, 11.9, 4.9, '#f0b429'); b.box(-4.6, 11.9, -4.6, 4.6, 13.6, 4.6, '#d6984f'); b.box(-3.7, 13.6, -3.7, 3.7, 14.8, 3.7, (s, x, y) => s === 'top' && (x * 3 + y * 5) % 7 === 0 ? '#f6e3bb' : '#d6984f'); });

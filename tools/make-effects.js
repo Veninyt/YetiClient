@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // node tools/make-effects.js <folder with the mcl_potions_effect_*.png files, named swiftness.png and so on>
 // The icons are VoxeLibre's (github.com/VoxeLibre/VoxeLibre), based on Pixel Perfection by XSSheep, CC BY-SA 4.0.
 const fs = require('fs'), path = require('path');

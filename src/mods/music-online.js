@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // YouTube Music through YouTube's own player, and Spotify with your own account.
 (function () {
     'use strict';
@@ -152,6 +158,8 @@
         art: () => yt.id ? `https://i.ytimg.com/vi/${yt.id}/mqdefault.jpg` : '', toggle: () => yt.playing ? yt.player.pauseVideo() : yt.player.playVideo(), pause: () => yt.player.pauseVideo(),
         seek: s => { yt.at = s; yt.player.seekTo(s, true); }, skip: tubeSkip, volume: v => yt.player.setVolume(v * 100), close: closeTube
     });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // your spotify account
     // Spotify only lets an app play whole songs for up to 5 people its owner put on a list. So there is no YetiClient app:

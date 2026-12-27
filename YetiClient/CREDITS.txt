@@ -1,4 +1,5 @@
-YetiClient is made by Venin.
+YetiClient is made by Venin. Copyright (c) 2026 Venin. All rights reserved.
+The things below are by other people and stay theirs.
 
 # Emotes
 - Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app

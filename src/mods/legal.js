@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // The terms, the privacy policy and the copyright notice, and the question whether somebody agrees to them.
 // The texts are in src/legal, tools/build.js puts them in here and next to the extension.
 (function () {
@@ -48,6 +54,7 @@
         return box;
     }
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-text{max-width:620px;font-size:13px;line-height:1.55;letter-spacing:.4px;user-select:text}
 .yt-text h3{margin:18px 0 5px;font-weight:normal;font-size:14.5px;letter-spacing:.8px}
 .yt-text>h3:first-child{margin-top:0}
@@ -79,5 +86,6 @@
             el.appendChild(article(tab));
         }
     });
-    Y.legal = { version: VERSION, using, ok, ask, agree, refuse, article, style };
+    const open = id => { tab = id; Y.menu.open('legal'); };
+    Y.legal = { version: VERSION, using, ok, ask, agree, refuse, article, style, open };
 })();

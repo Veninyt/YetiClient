@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Yeti News, events and server ratings. All of it goes over the Yeti server (online.js), so nothing is
 // loaded or sent before somebody agreed to the terms.
 (function () {
@@ -158,6 +164,8 @@
         }
     });
     Y.nav.add({ id: 'yeti-news', label: 'Yeti News', icon: 'news', color: '#8fd8ff', order: 12, underNews: true, get n() { return unseen() + H.events.filter(e => e.from < Date.now()).length || ''; }, onClick: () => Y.menu.open('news') });
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // ratings
     const TAGS = [['fun', 'Really fun'], ['friendly', 'Nice people'], ['pretty', 'Looks great'], ['smooth', 'Runs smoothly'], ['fair', 'Fair'], ['beginner', 'Good for beginners'], ['laggy', 'Laggy'], ['empty', 'Too empty'], ['unfair', 'Unfair'], ['rude', 'Rude people'], ['confusing', 'Confusing'], ['boring', 'Gets boring']];

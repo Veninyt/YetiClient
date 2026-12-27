@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Plays your own songs, or Spotify links through Spotify's embed player. YouTube Music and Spotify accounts are in
 // music-online.js.
 // Spotify only plays 30 second previews when you aren't logged in.
@@ -203,6 +209,7 @@
             ms.setActionHandler('nexttrack', () => next(false)); ms.setActionHandler('previoustrack', () => prev());
         } catch (e) {}
     }
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
     // spotify
@@ -256,6 +263,7 @@
         return spot.loading;
     }
     const PCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-spot{position:fixed;left:12px;bottom:12px;width:330px;pointer-events:auto;background:rgba(15,16,26,.86);border:3px solid rgba(255,255,255,.28);z-index:1}
 .yt-spot .yt-sph{display:flex;align-items:center;gap:6px;padding:4px 6px;font-size:12px;letter-spacing:1px;cursor:move}
 .yt-spot .yt-sph span{flex:1}
@@ -356,6 +364,8 @@
         refresh();
     }
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     const mine = () => links().find(x => parseSpotify(x.url) === spot.uri);
     // what a song in an album or playlist is called, the player only knows its link. With your own account Spotify also says who it's by
     const names = new Map();
@@ -390,6 +400,7 @@
     function refresh() { try { title(); if (onPage()) paintNow(); } catch (e) {} }
     let nowEl = null, listEl = null, find = '', sort = 'added', seeking = false;
     const MCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-now{display:flex;align-items:center;gap:14px;padding:12px;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.28);margin-bottom:14px}
 .yt-now .art{width:92px;height:92px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4) center/cover;border:2px solid rgba(255,255,255,.16)}
 .yt-now .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}

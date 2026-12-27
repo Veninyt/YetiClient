@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Skins, capes, hats, name styles and menu backgrounds. online.js shows them to other YetiClient players.
 // Most capes are free art from the internet, see tools/make-capes.py.
 (function () {
@@ -143,6 +149,8 @@
         if (!c.paint && !c._im.ok) { if (done) c._need.push(done); return null; }
         return { img: c._im, base: c.base };
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // a cape mesh with the same size and pivot as Miniblox's own, cut into 16 rows so it can bend
     function capeGeometry(C) {
@@ -323,6 +331,8 @@
     if (equip().skin && !Y.skin.find(equip().skin)) setEquip('skin', '');
     function wearHat(id) { setEquip('hat', id); if (id && !hatMod._on) Y.mods.setOn(hatMod, true); }
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // wavy cape
     const BASE = new WeakMap();   // geometry -> its resting vertex positions
     function capeMeshOf(obj) { if (!obj) return null; if (obj.isMesh) return obj; return (obj.children || []).find(c => c.isMesh) || null; }
@@ -398,6 +408,7 @@
         { id: 'ev-n-galaxy', name: 'Galaxy' }
     ];
     const NCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-nfx{-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;background-size:220% 100%!important;text-shadow:none!important;filter:none!important;animation:yt-nfx 3s linear infinite!important}
 .yt-nfx-frost{background-image:linear-gradient(90deg,#9fd3f5,#ffffff,#7fc0ef,#ffffff,#9fd3f5)!important}
 .yt-nfx-ev-n-gold{background-image:linear-gradient(90deg,#c9962b,#ffe9a0,#f2c84b,#fff3c4,#c9962b)!important}
@@ -582,6 +593,7 @@
         const bx = big.getContext('2d'); bx.imageSmoothingEnabled = false; bx.drawImage(cv, 0, 0, 1920, 1080);
         return { small: cv, big };
     }
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     const bgCache = {};
     function bgThumb(b) { if (!bgCache[b.id]) bgCache[b.id] = drawScene(b.v); const t = document.createElement('canvas'); t.width = 240; t.height = 135; const c = t.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(bgCache[b.id].small, 0, 0, 240, 135); return t.toDataURL(); }
     async function useBg(id) {
@@ -602,6 +614,7 @@
 
     // the page in the menu
     const PCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6.8px}
 .yt-capebtn{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 7px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.13);cursor:pointer;font-size:11.8px;letter-spacing:.5px;line-height:1.2;text-align:center}
 .yt-capebtn:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.45)}

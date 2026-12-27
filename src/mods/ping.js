@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Ping Fixer
 // Nothing here changes what goes to the server or when: your hits leave the moment you click, like always. It changes how long
 // your own game makes you wait. Fight packets don't queue behind chunks, and players on a bad connection get their steps spread
@@ -46,9 +52,9 @@
             if (!mod._on || !mod.o.first || !fight() || away(t) < 3 || document.hidden) return data.apply(this, arguments);
             const a = arguments; return new Promise(done => queue.push({ x: t.x, z: t.z, t: now(), done, run: () => data.apply(this, a) }));
         };
-        // far away chunks come in one by one, so they don't fill up your connection
+        // far away chunks come in a few at a time, so they don't fill up your connection. With a high ping one by one was too slow
         if (typeof ask === 'function') cm.requestChunk = function (c, must) {
-            if (!must && mod._on && mod.o.first && fight() && this.requestedChunks.size && away(c) > 3) return;
+            if (!must && mod._on && mod.o.first && fight() && away(c) > 3 && this.requestedChunks.size >= Math.ceil((ping() + 50) / 100)) return;
             return ask.apply(this, arguments);
         };
         Object.defineProperty(cm, '__ytPing', { value: true });

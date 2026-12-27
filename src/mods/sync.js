@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Desync Fix: water and lava that isn't really there, golden apples that don't count, and chunks that got out of step.
 // Miniblox shows some things before its server agreed to them. Here the server always has the last word.
 (function () {
@@ -165,6 +171,8 @@
         wet.seen = found; wet.next = t + ([...found.values()].some(b => b.l === 'lava') ? 3500 : 1000);
         if ((wet.tries = (wet.tries || 0) + 1) > 12) wet = null;
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // asks the server for a chunk once more, past Miniblox's own chunk cache
     let asked = 0;

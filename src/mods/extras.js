@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Anti AFK, Auto Respawn, Clear Chat, No Popups and the creative menu
 (function () {
     'use strict';
@@ -135,6 +141,7 @@
     // background, and the HUD used to sit on top of it. This widens it, gives it inventory-style slots and adds
     // category tabs. Clicking an item gives it to you in creative ("Cheat" on), as you would expect.
     const CCSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 html.yt-creative .yt-cpanel{max-width:none!important;width:clamp(260px,27vw,470px)!important;background:rgba(15,16,26,.86)!important;border-left:3px solid rgba(255,255,255,.28)!important;display:flex;flex-direction:column}
 html.yt-creative .yt-cpanel #jei-search-input{height:40px;font-size:14px;letter-spacing:1px;padding-left:10px!important;background:rgba(0,0,0,.45)!important;border-bottom:3px solid rgba(255,255,255,.18)!important}
 html.yt-creative .yt-cpanel #jei-search-input:focus{border-bottom-color:rgba(127,216,208,.8)!important}

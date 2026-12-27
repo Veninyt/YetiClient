@@ -1,3 +1,4 @@
+// Part of YetiClient, https://github.com/Veninyt/YetiClient. The art in this file belongs to the people named here and in CREDITS.txt.
 // The skins in the Cosmetics page. tools/make-skins.py writes this file, the pictures are in src/data/skins.
 // Crimson is by discra, the others are by kokumei: https://www.planetminecraft.com/member/kokumei/
 (function () {

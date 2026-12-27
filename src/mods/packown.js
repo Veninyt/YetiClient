@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Your own resource packs without Miniblox's upload. That one needs its Eternus rank, because it stores the pack on Miniblox's
 // server. This reads the .zip here, keeps it in the browser and hands it to packstack.js. Nobody else gets to see it.
 (function () {

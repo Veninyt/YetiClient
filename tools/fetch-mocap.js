@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // node tools/fetch-mocap.js <folder to keep them in> [clip clip ...]
 // Gets motion capture clips from the CMU Graphics Lab database (mocap.cs.cmu.edu, free for any use) in Bruce Hahne's
 // BVH version (github.com/una-dinosauria/cmu-mocap) and keeps only what the emotes need: 17 joints, 20 times a second.

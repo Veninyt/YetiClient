@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Emotes. The animations come from Mesh2Motion (CC0) and the CMU motion capture library, see tools/make-emotes.js.
 // online.js tells other YetiClient players which one you are doing.
 (function () {
@@ -195,6 +201,8 @@
     Y.on('tick', () => { const m = myModel(); if (m) { hook(m); if (E.model && E.model !== m) { E.model = null; E.cur = null; E.amt = 0; } } });
     Y.on('join', () => setTimeout(() => { if (mod._on) unpack().catch(() => {}); }, 4057));
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // the most telling frame: where the body is furthest from standing still
     function still(e) {
         if (e.pic !== undefined) return e.pic;
@@ -231,6 +239,7 @@
 
     // the wheel: your eight first, then every group; scroll to move between them
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-wheel{position:fixed;inset:0;pointer-events:auto;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3)}
 .yt-wheel .yt-ring{position:relative;width:480px;height:440px}
 .yt-wheel .yt-wc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:170px;text-align:center;font-size:17px}

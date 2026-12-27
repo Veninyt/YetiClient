@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Name Colors: pick how anybody's ranks and name look in the tab list, on name tags and in chat. Only you see it.
 //
 // The game cuts a line like "[YOUTUBE] Steve: hello" into <span data> pieces wherever the color changes, so the name can be
@@ -165,6 +171,8 @@
         if (!edits.length) { done.delete(line); return; }
         apply(list, texts, edits.sort((a, b) => a[0] - b[0] || a[1] - b[1])); done.set(line, { sig, list });
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // new lines are painted before the browser draws them, so the old rank never shows for a moment
     const eye = new MutationObserver(list => {

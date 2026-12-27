@@ -1,4 +1,10 @@
-// YetiClient. Copyright (c) 2026 Venin, all rights reserved. What you may do with this is in LICENSE.
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
 // Records what the game has loaded (chunks, players, mobs, chat) and plays it back in its own viewer,
 // with a free camera, keyframes and video export. Based on how Flashback works in Minecraft.
 (function () {
@@ -187,6 +193,8 @@
     function loadImage(src) {
         return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image load failed: ' + String(src).slice(0, 80))); im.src = src; });
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // three.js
     // The game's own three.js module (same URL -> same instance as the game's renderer).
@@ -400,6 +408,7 @@
         } catch (e) {}
         return null;
     }
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     function entFlags(e) {
         let f = 0;
         try { if (e.sneak === true || call0(e, 'isSneaking') === true) f |= FL.SNEAK; } catch (er) {}
@@ -674,6 +683,7 @@
             if (!this.active) this.world = null;
             Library.refresh();
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         // Every block change on the client goes through Chunk.setBlockState (server updates and
         // local predictions alike), so one prototype hook catches them all.
         installHook() {
@@ -945,6 +955,7 @@
             if (!parts.length) return null;
             return { parts, images };
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         scanChat(g, t) {
             try {
                 const log = g.chat && g.chat.log;
@@ -1163,6 +1174,7 @@
         R.fx = fxs.length ? joinFx(fxs) : null;
         return R;
     }
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     // all particles of a replay in the order they show up
     function joinFx(list) {
         const all = []; let rows = 0;
@@ -1343,6 +1355,8 @@
         if (snap.bio && snap.bio.length) cd.biomes = Array.from(snap.bio);
         return cd;
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // mesher
     // Our own copies of the game's chunk-mesher worker. Every worker holds every chunk; mesh
@@ -1561,6 +1575,7 @@ void main() {
   if (c.a < 0.01) discard;
   gl_FragColor = c;
 }`;
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     const BIT_VS = `
 attribute vec3 aCol;
 varying vec2 vUv;
@@ -1770,6 +1785,8 @@ void main() {
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // atlas + items
     // the texture packs saved in Miniblox (built-in, Miniblox's own and the ones on your account)
     const Packs = {
@@ -1923,6 +1940,8 @@ void main() {
         const x = w / 2, y = h / 2;
         return makeGeo(C, [-x, -y, 0, x, -y, 0, x, y, 0, -x, y, 0], [r.u0, r.v0, r.u1, r.v0, r.u1, r.v1, r.u0, r.v1], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2, 0, 2, 3]);
     }
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // a 1×1×1 cube with one sprite on every side (blocks in hand / on the ground)
     function cubeGeo(C, r) {
@@ -2113,6 +2132,8 @@ void main() {
             return { loaded: this.loaded.size, meshed, queue: Mesher.busy() };
         }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // actors
     const Actors = {
@@ -2389,6 +2410,7 @@ void main() {
             });
             return t;
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         // worn armor at time t, as Minecraft's armor layers around the body parts
         setArmor(a, t) {
             const L = a.E.armor; let cur = null;
@@ -2547,6 +2569,8 @@ void main() {
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // sky + path
     function makeSky(C) {
         const s = 50, P = [], I = [];
@@ -2698,6 +2722,8 @@ void main() {
             this.group = this.flat = this.bits = this.tex = this.F = null; this.rects.clear(); this.shapes.clear();
         }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // viewer
     const Viewer = {
@@ -2963,6 +2989,7 @@ void main() {
             fn(this.kf);
             this.kfChanged();
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         kfChanged() {
             for (const k of ['cam', 'tod', 'speed']) this.kf[k].sort((a, b) => a.t - b.t);
             if (this.sel && !this.findKf(this.sel)) this.sel = null;
@@ -3145,8 +3172,11 @@ void main() {
         return (_icoCache[k] = `<svg class="mb-i${cls ? ' ' + cls : ''}" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`);
     }
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // styles, same look as the Yeti menu and Miniblox's settings
     const CSS = `
+/* YetiClient, (c) 2026 Venin. All rights reserved. */
 #mbr-ui,#mbr-viewer{--f:"Miniblox-Regular","Miniblox",ui-monospace,monospace;--ft:"Miniblox","Miniblox-Regular",ui-monospace,monospace;--panel:rgba(15,16,26,.82);--hud:rgba(15,16,26,.72);--line:rgba(255,255,255,.28);--line2:rgba(255,255,255,.14);--teal:#14b8a6;--tealbg:rgba(20,184,166,.32);--yel:#fde047;--green:rgba(39,103,73,.88);--greenh:rgba(50,130,92,.95);--red:rgba(150,32,32,.85);--redh:rgba(185,45,45,.95);--dim:rgba(255,255,255,.62);--blue:#3b5bdb}
 #mbr-ui{position:fixed;inset:0;pointer-events:none;z-index:2147483600;font:13.6px/1.35 var(--f);letter-spacing:.08em;color:#fff}
 #mbr-ui *,#mbr-viewer *{box-sizing:border-box}
@@ -3320,6 +3350,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 @media (max-width:980px){.mb-dock.l{width:190px}.mb-dock.r{width:250px}.mb-chat{left:210px}.mb-brand b{display:none}}
 @media (max-width:860px){.mb-tlhead .grp.r .lbl,.mb-io b,.mb-clock .d,.mb-hint{display:none}.mb-tlhead{gap:6px;padding:7px 8px}.mb-dock.l{width:170px}.mb-dock.r{width:236px}.mb-chat{left:190px}}
 `;
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // ui
     const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -3618,6 +3650,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             },
             hide() { if (this.el) { this.el.remove(); this.el = null; } this.binding = null; }
         },
+
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
         // viewer
         viewer: {
@@ -4225,6 +4259,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // files
     const Library = { refresh() { UI.library.refresh(); } };
     const Files = {
@@ -4433,6 +4469,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
+
     // input
     const Input = {
         install() {
@@ -4604,6 +4642,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         known(x, z) { const R = Viewer.R; return !!(R && R.chunkSnaps.has(ck(Math.floor(x) >> 4, Math.floor(z) >> 4))); },
         clear() { this.cache.clear(); }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // block edits, saved with the replay's keyframes so undo, redo and saving all work the same way
     const Edits = {
@@ -4800,6 +4840,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return true;
         }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // inventory record at time t ({ s: selected slot, slots: [[slot, texture, count, damage, maxDamage, name, enchanted]], h, f, l, x })
     function invAt(E, t) {
@@ -5087,6 +5129,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             }
             r.render(hd.scene, hd.cam);
         },
+        // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
         paintHud(c, w, h, inv) {
             c.clearRect(0, 0, w, h);
             c.imageSmoothingEnabled = false;
@@ -5288,6 +5331,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             if (f === 'p.name') { this.setPlayer(id, 'name', String(val || '').trim().slice(0, 32) || undefined); return; }
         }
     };
+
+    // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     // init
     window.__MBREPLAY__ = {
