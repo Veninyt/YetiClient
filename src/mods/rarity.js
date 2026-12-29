@@ -5,13 +5,11 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// How rare every cosmetic is. What comes from events is epic or legendary, what everybody has is rare at most.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.rarity) return;
 
-    // blue, purple and gold like in Miniblox's own boxes
     const LEVELS = [
         { id: 'common', name: 'Common', color: '#b8bfca' },
         { id: 'uncommon', name: 'Uncommon', color: '#6fd08a' },
@@ -21,19 +19,17 @@
     ];
     const these = s => new Set(s.split(' '));
 
-    // the prizes that aren't just epic
     const LEGENDARY = these('ev-c-redyeti ev-c-champion ev-c-first ev-c-trophy ev-c-crown ev-c-royal ev-c-andromeda2 ' +
         'ev-h-champion ev-h-trophy ev-h-yetiking ev-h-crown ev-h-icecrown ev-n-rainbow ev-n-galaxy ' +
         'ev-flying-forward-super ev-dragon ev-power-burst ev-power-moves ev-fly ev-pterosaur');
-    // everything else: what its group is, and the ones that are something else
     const FREE = {
         cape: {
-            group: { Paintings: 'uncommon', 'Japanese prints': 'uncommon', Space: 'uncommon', Scenes: 'uncommon', Yeti: 'rare' },
-            rare: these('wave starry mona pearl sunflowers fuji tama eagle cranes earth milkyway aurora jupiter greenorion bluenebula canyon'),
+            group: { Paintings: 'uncommon', 'Japanese prints': 'uncommon', Space: 'uncommon', Scenes: 'uncommon', Yeti: 'rare', Combat: 'uncommon' },
+            rare: these('wave starry mona pearl sunflowers fuji tama eagle cranes earth milkyway aurora jupiter greenorion bluenebula canyon crossswords swordpick darksword redblade'),
             uncommon: these('skull sword dino rocket octopus spider bomb shield campfire acanthus pheasants tulip')
         },
         hat: {
-            group: { Food: 'uncommon', Animals: 'uncommon', Costume: 'uncommon', Seasonal: 'uncommon', Silly: 'uncommon', Blindfolds: 'uncommon' },
+            group: { Food: 'uncommon', Animals: 'uncommon', Costume: 'uncommon', Combat: 'rare', Seasonal: 'uncommon', Silly: 'uncommon', Blindfolds: 'uncommon' },
             rare: these('yetihood shark penguin knight viking pirate santa snowman robot scubamask blindfold-torn'),
             uncommon: these('tophat propeller detective headphones glasses3d moustache'),
             common: these('cone bucket boxhead paperbag egg')
@@ -56,7 +52,6 @@
         return LEVELS.find(l => l.id === is);
     }
     const tag = l => l ? `<small class="yt-rarity" style="color:${l.color}">${l.name}</small>` : '';
-    // the search box with a list for the level under it. now: the picked level or ''
     function pick(search, now, change) {
         const box = document.createElement('div'), s = document.createElement('select'); box.className = 'yt-find'; s.className = 'yt-in'; s.title = 'Rarity';
         for (const l of [{ id: '', name: 'Any rarity' }, ...LEVELS]) s.add(new Option(l.name, l.id, false, l.id === now));

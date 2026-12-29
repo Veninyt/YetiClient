@@ -5,15 +5,12 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Voice chat. Talks to the same relay as the separate Miniblox Voice Chat extension (miniblox-voicechat-server),
-// so both can hear each other. Everything goes through the relay, players never connect to each other.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__voice) return;
     Y.__voice = true;
 
-    // The separate extension got here first. Two of them would fight over the mic, so stay out of its way.
     if (window.__MBVC__) {
         Y.menu.addPage({ id: 'voice', label: 'Voice Chat', icon: 'mic', color: '#ffaa5a', order: 44, render(el, ui) {
             const s = ui.section('');
@@ -26,38 +23,35 @@
     const { h, esc, clamp, toast } = Y;
     const PROTO = 2;
     const SERVER_URL = 'wss://mbvc.mbvoice.workers.dev/v2';
-    const RANGE = 48;            // blocks, same as Simple Voice Chat
+    const RANGE = 48;
     const WHISPER_RANGE = 24;
     const FULL_VOLUME_DIST = 3;
-    const FRAME_MS = 60;         // Opus packet length
-    const JITTER = 0.12;         // seconds of buffer for incoming voice
-    const MAX_DELAY = 0.26;      // skip packets instead of falling further behind than this
+    const FRAME_MS = 60;
+    const JITTER = 0.12;
+    const MAX_DELAY = 0.26;
     const now = () => performance.now();
 
-    // settings
 
     const DEFAULTS = {
         enabled: false, mode: 'ptt', threshold: -50, micGain: 100, volume: 100, spatial: true, showIcons: true, muted: false, deafened: false,
         micId: '', speakerId: '', noiseSuppression: true, echoCancellation: true, autoGain: true, invites: true, playerVol: {}, playerMuted: {}
     };
-    let old = null;   // what the separate extension saved, if it was ever used here
-    try { old = JSON.parse(localStorage.getItem('mbvc.settings.v1')); } catch (e) { /* none */ }
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem('mbvc.settings.v1')); } catch (e) {}
     const S = { ...DEFAULTS };
     {
         const saved = Y.data('voice') || old || {};
         for (const k in DEFAULTS) if (saved[k] !== null && typeof saved[k] === typeof DEFAULTS[k]) S[k] = saved[k];
         S.playerVol = { ...S.playerVol }; S.playerMuted = { ...S.playerMuted };
-        S.enabled = false;   // follows the mod's own switch
+        S.enabled = false;
     }
     const save = () => Y.data('voice', S);
     const Keys = { down: { ptt: false, whisper: false } };
     window.addEventListener('blur', () => { Keys.down.ptt = Keys.down.whisper = false; });
 
-    // who is around
 
-    const cleanName = n => Y.strip(n);   // some servers put \red\ in names
+    const cleanName = (n, e) => Y.who(n, e && e.profile && e.profile.username);
 
-    // which world, by its invite code (miniblox.io/join/CODE)
     function roomCode(g) {
         const m = /^\/join\/([A-Za-z0-9_-]{3,40})/.exec(location.pathname);
         if (m) return m[1].toLowerCase();
@@ -71,25 +65,23 @@
         try {
             const map = g.playerList && g.playerList.playerDataMap, me = g.player;
             if (!map || !map.size || !me || !map.has(me.id)) return null;
-            const myName = cleanName(map.get(me.id).name), myLower = myName.toLowerCase();
+            const myName = cleanName(map.get(me.id).name, me), myLower = myName.toLowerCase();
             if (!myName) return null;
-            const names = new Map(), ents = new Map();
+            const names = new Map(), ents = new Map(), wp = g.world.players;
             for (const [id, d] of map) {
                 if (id === me.id || !d || !d.name) continue;
-                const n = cleanName(d.name);
+                const n = cleanName(d.name, wp && wp.get(id));
                 if (n && n.toLowerCase() !== myLower) names.set(n.toLowerCase(), n);
             }
-            const wp = g.world.players;
             if (wp) for (const [id, e] of wp) {
                 if (id === me.id || !e || !e.pos) continue;
-                const d = map.get(id), n = cleanName((d && d.name) || e.name);
+                const d = map.get(id), n = cleanName((d && d.name) || e.name, e);
                 if (n && n.toLowerCase() !== myLower) ents.set(n.toLowerCase(), e);
             }
             return { g, me, myName, names, ents, room: roomCode(g) };
         } catch (e) { return null; }
     }
 
-    // relay connection
 
     const te = new TextEncoder();
     const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -99,8 +91,6 @@
     const r1 = v => Math.round(v * 10) / 10;
     const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-    // The relay ties your name to this random key, so nobody else can talk as you.
-    // It's kept out of the exported Yeti settings on purpose.
     const KEY_STORE = 'mbvc.voicekey.v2';
     const KEY_RE = /^[A-Za-z0-9_-]{32,64}$/;
     function voiceKey() {
@@ -108,7 +98,7 @@
         try { k = localStorage.getItem(KEY_STORE) || ''; } catch (e) { k = ''; }
         if (!KEY_RE.test(k)) {
             k = b64url(crypto.getRandomValues(new Uint8Array(32)));
-            try { localStorage.setItem(KEY_STORE, k); } catch (e) { /* private mode */ }
+            try { localStorage.setItem(KEY_STORE, k); } catch (e) {}
         }
         return k;
     }
@@ -141,14 +131,14 @@
 
     const Link = {
         active: false, ws: null, room: '', name: '', state: 'off', err: '', id: 0, startedAt: 0,
-        peers: new Map(),   // server id -> { id, name, lower, m, d, dist, near, audible, sameGroup, speaking, whisper }
-        groups: [],         // other groups in this world: [{ n, l, c }]
-        group: null,        // your group: { name, members: Set<server id> }
-        leaving: '',        // the group you just left, until the server says so too
+        peers: new Map(),
+        groups: [],
+        group: null,
+        leaving: '',
         backoff: 0, retryAt: 0, sentKey: '', sentAt: 0, sentPos: null, pingAt: 0,
-        invites: [],        // groups somebody asked you into: [{ n, from, till }]
-        ban: null,          // { until, why, auto } while you're banned
-        mute: 0, warn: 0,   // the auto mod muted you until then, and how many warnings you have
+        invites: [],
+        ban: null,
+        mute: 0, warn: 0,
         muted() { return this.mute > Date.now(); },
         online() { return this.state === 'online' && !!this.ws; },
         byName(l) { for (const p of this.peers.values()) if (p.lower === l) return p; return null; },
@@ -173,7 +163,7 @@
             this.ws = null;
             if (ws) {
                 ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
-                try { ws.close(1000); } catch { /* already closed */ }
+                try { ws.close(1000); } catch {}
             }
             for (const id of this.peers.keys()) AudioEngine.dropRx(id);
             this.peers.clear(); this.groups = []; this.group = null; this.invites = []; this.id = 0;
@@ -189,11 +179,10 @@
             ws.binaryType = 'arraybuffer';
             this.ws = ws;
             ws.onopen = () => this.sendJson({ t: 'hello', v: PROTO, n: this.name, k: voiceKey() });
-            ws.onmessage = ev => { try { this.onMessage(ev.data); } catch (e) { /* ignore bad messages */ } };
+            ws.onmessage = ev => { try { this.onMessage(ev.data); } catch (e) {} };
             ws.onclose = () => { if (this.ws === ws) { this.ws = null; this.close(); this.retry(); } };
             ws.onerror = () => {};
         },
-        // Banned: hang up this second, then look once a minute if it's over. You never have to reload for it
         out(b) {
             const was = this.ban, t = Date.now(), until = +b.until || 0;
             this.ban = { until, why: safeText(b.why, 120), auto: !!b.auto };
@@ -212,11 +201,11 @@
         },
         sendJson(o) {
             const ws = this.ws;
-            if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch { /* closing */ } }
+            if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch {} }
         },
         sendBin(u8) {
             const ws = this.ws;
-            if (this.online() && ws.readyState === 1 && ws.bufferedAmount < 32768) { try { ws.send(u8); } catch { /* closing */ } }
+            if (this.online() && ws.readyState === 1 && ws.bufferedAmount < 32768) { try { ws.send(u8); } catch {} }
         },
         addPeer(o) {
             if (!o || !Number.isInteger(o.id) || o.id === this.id || typeof o.n !== 'string') return;
@@ -255,7 +244,7 @@
                 case 'st': { const p = this.peers.get(o.id); if (p) { p.m = !!o.m; p.d = !!o.d; } break; }
                 case 'groups': this.groups = Array.isArray(o.list) ? o.list.slice(0, 40) : []; break;
                 case 'group': {
-                    if (o.n && o.n === this.leaving) break;   // sent before it knew you left
+                    if (o.n && o.n === this.leaving) break;
                     this.leaving = '';
                     const was = this.group ? this.group.name : '';
                     this.group = o.n ? { name: safeText(o.n, 16), members: new Set((Array.isArray(o.members) ? o.members : []).filter(Number.isInteger)) } : null;
@@ -278,13 +267,11 @@
             else if (code === 'invite-gone') toast('That group is gone, or the player left');
             else if (code === 'group-bad') toast('Group names can only have letters, numbers and spaces');
         },
-        // Tell the server our flags, where we are, and who our game sees in voice range (and where).
-        // The server never passes any of this on. It only forwards voice when both players' games agree.
         tick(st) {
             const t = now();
             if (this.active && !this.ws && (this.state !== 'error' || this.err === 'banned') && t >= this.retryAt) this.open();
             if (!this.online() || !st) return;
-            if (t - this.pingAt > 20000) { this.pingAt = t; try { this.ws.send('ping'); } catch { /* closing */ } }
+            if (t - this.pingAt > 20000) { this.pingAt = t; try { this.ws.send('ping'); } catch {} }
             const key = (st.m ? 1 : 0) + '' + (st.d ? 1 : 0) + '|' + st.tg.map(e => e[0]).sort((a, b) => a - b).join(',');
             let moved = 0;
             const last = this.sentPos;
@@ -302,16 +289,12 @@
         },
     };
 
-    // sound
 
     const falloff = (d, r) => d <= FULL_VOLUME_DIST ? 1 : d >= r ? 0 : Math.pow(1 - (d - FULL_VOLUME_DIST) / (r - FULL_VOLUME_DIST), 1.3);
-    // Chrome, Edge, Opera and Brave have all of this. Firefox and Safari 26 can turn sound into Opus too, but they
-    // have no MediaStreamTrackProcessor, so there a small audio worklet hands over the microphone's sound instead
     const HAS_CODECS = typeof AudioEncoder === 'function' && typeof AudioDecoder === 'function' && typeof EncodedAudioChunk === 'function' && typeof AudioData === 'function' &&
         (typeof MediaStreamTrackProcessor === 'function' || typeof AudioWorkletNode === 'function');
     const FIREFOX = /Firefox\//.test(navigator.userAgent), SAFARI = /^((?!Chrom|Android|Firefox|Edg|OPR).)*Safari\//.test(navigator.userAgent);
     const tooOld = () => SAFARI ? 'Voice chat needs Safari 26 or newer. You can update it with macOS or iOS.' : FIREFOX ? 'Voice chat needs a newer Firefox, on a computer.' : 'Your browser is too old for voice chat. Update it, or use Chrome, Edge, Firefox or Safari 26.';
-    // runs on the browser's audio thread: 20 ms of sound at a time, always at 48000 Hz because Opus wants that
     const TAP = `registerProcessor('yeti-mic', class extends AudioWorkletProcessor {
         constructor() { super(); this.on = false; this.out = new Float32Array(960); this.n = 0; this.at = 0; this.last = 0; this.step = sampleRate / 48000; this.port.onmessage = e => { this.on = e.data; this.n = 0; }; }
         put(v) { this.out[this.n++] = v; if (this.n === 960) { this.port.postMessage(this.out); this.n = 0; } }
@@ -324,9 +307,7 @@
             return true;
         }
     })`;
-    // how much sound is in an Opus packet, in ms. The first byte says it (RFC 6716, 3.1)
     const opusMs = b => { const k = b[0] >> 3, one = k < 12 ? [10, 20, 40, 60][k & 3] : k < 16 ? [10, 20][k & 1] : [2.5, 5, 10, 20][k & 3], c = b[0] & 3; return one * (c === 0 ? 1 : c < 3 ? 2 : b[1] & 63); };
-    // puts packets with one frame each into a single one (3.2.5). They have to be the same kind of frame
     function opusJoin(list) {
         if (list.length === 1) return list[0];
         const head = [list[0][0] & 0xfc | 3, 0x80 | list.length];
@@ -335,9 +316,8 @@
         let at = head.length; for (const b of list) { out.set(b.subarray(1), at); at += b.length - 1; }
         return out;
     }
-    // sound from the decoder as numbers from -1 to 1. Not every browser can convert it by itself
     function samples(ad, out) {
-        try { ad.copyTo(out, { planeIndex: 0, format: 'f32-planar' }); return; } catch { /* the slow way */ }
+        try { ad.copyTo(out, { planeIndex: 0, format: 'f32-planar' }); return; } catch {}
         const step = /planar$/.test(ad.format) ? 1 : ad.numberOfChannels, T = /^s16/.test(ad.format) ? Int16Array : /^s32/.test(ad.format) ? Int32Array : /^u8/.test(ad.format) ? Uint8Array : Float32Array;
         const raw = new T(ad.numberOfFrames * step), size = T === Int16Array ? 32768 : T === Int32Array ? 2147483648 : T === Uint8Array ? 128 : 1;
         ad.copyTo(raw, { planeIndex: 0 });
@@ -351,10 +331,10 @@
                 const list = await navigator.mediaDevices.enumerateDevices();
                 this.inputs = list.filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
                 this.outputs = list.filter(d => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
-            } catch { /* not allowed yet */ }
+            } catch {}
         },
     };
-    try { navigator.mediaDevices.addEventListener('devicechange', () => Devices.refresh()); } catch { /* old browser */ }
+    try { navigator.mediaDevices.addEventListener('devicechange', () => Devices.refresh()); } catch {}
 
     const Debug = { mock: null, fakeMic: false, worklet: false };
 
@@ -364,18 +344,17 @@
         level: -100, lastVoice: 0, vad: false, talking: false, whisper: false, testMic: false,
         sending: false, txUntil: 0, wake: null,
         codecOk: HAS_CODECS, txRunning: false, enc: null, encKey: '', encOpts: null, encOpen: false, seq: 0,
-        rx: new Map(), // server id -> { dec, gain, pan, next, last, ts, whisper, on, dir }
+        rx: new Map(),
         init() {
             if (this.ctx) return this.ctx;
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return null;
             let ctx;
-            // Firefox doesn't take a microphone in when the rates are different, so it picks its own
             try { ctx = new AC({ latencyHint: 'balanced', ...(FIREFOX ? {} : { sampleRate: 48000 }) }); } catch { ctx = new AC({ latencyHint: 'balanced' }); }
             this.ctx = ctx;
             this.master = ctx.createGain(); this.master.connect(ctx.destination);
             this.dest = ctx.createMediaStreamDestination();
-            try { this.dest.channelCount = 1; this.dest.channelCountMode = 'explicit'; } catch { /* stays stereo */ }
+            try { this.dest.channelCount = 1; this.dest.channelCountMode = 'explicit'; } catch {}
             this.gate = ctx.createGain(); this.gate.gain.value = 0; this.gate.connect(this.dest);
             this.micGain = ctx.createGain(); this.micGain.gain.value = S.micGain / 100;
             this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 1024;
@@ -387,11 +366,11 @@
             this.startTx();
             return ctx;
         },
-        resume() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); },   // Safari also has 'interrupted', after a call
+        resume() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); },
         async applySink() {
             const c = this.ctx;
             if (!c || typeof c.setSinkId !== 'function') return;
-            try { await c.setSinkId(S.speakerId || ''); } catch { /* device gone */ }
+            try { await c.setSinkId(S.speakerId || ''); } catch {}
         },
         async startMic(force) {
             if (!force && this.micState !== 'off') return;
@@ -434,13 +413,12 @@
         },
         stopMic() {
             this.micTok++;
-            if (this.micSrc) { try { this.micSrc.disconnect(); } catch { /* gone */ } }
+            if (this.micSrc) { try { this.micSrc.disconnect(); } catch {} }
             if (this.micStream) this.micStream.getTracks().forEach(t => t.stop());
             this.micSrc = null; this.micStream = null;
             if (this.micState === 'ok' || this.micState === 'asking') this.micState = 'off';
         },
 
-        // Sending: microphone -> Opus packets (WebCodecs) -> voice server. Only while you talk.
         async startTx() {
             if (!this.codecOk || this.txRunning) return;
             const track = this.dest && this.dest.stream.getAudioTracks()[0];
@@ -449,12 +427,10 @@
             try {
                 const base = { codec: 'opus', sampleRate: 48000, numberOfChannels: 1, bitrate: 24000 };
                 if (!(await AudioEncoder.isConfigSupported(base)).supported) throw new Error('Opus encoding unsupported');
-                // 60 ms packets: a third of the messages of the default 20 ms, which keeps the free server plan happy.
                 const opus = { frameDuration: FRAME_MS * 1000, complexity: 5, usedtx: false, useinbandfec: false };
                 try { this.encOpts = (await AudioEncoder.isConfigSupported({ ...base, opus })).supported ? opus : null; } catch { this.encOpts = null; }
                 const reader = typeof MediaStreamTrackProcessor === 'function' && !Debug.worklet ? new MediaStreamTrackProcessor({ track }).readable.getReader() : await this.tap();
                 for (;;) {
-                    // the mic makes 100 pieces a second, no need to look at them while you're quiet
                     if (!this.sending) { this.endTx(); if (reader.on) reader.on(false); await new Promise(r => { this.wake = r; }); if (reader.on) reader.on(true); }
                     const { value, done } = await reader.read();
                     if (done) break;
@@ -466,16 +442,15 @@
             }
             this.txRunning = false;
         },
-        // the same as the reader above, for browsers without one
         async tap() {
             const ctx = this.ctx, url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
             try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
             const node = new AudioWorkletNode(ctx, 'yeti-mic', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
-            const quiet = ctx.createGain(); quiet.gain.value = 0;   // it only runs when it leads somewhere
+            const quiet = ctx.createGain(); quiet.gain.value = 0;
             this.gate.connect(node); node.connect(quiet); quiet.connect(ctx.destination);
             const list = []; let want = null, time = 0;
             node.port.onmessage = e => {
-                if (!this.sending) { if (want) { const f = want; want = null; f({}); } return; }   // you just stopped, the loop above has to see that
+                if (!this.sending) { if (want) { const f = want; want = null; f({}); } return; }
                 const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: e.data.length, numberOfChannels: 1, timestamp: time, data: e.data }); time += 20000;
                 if (want) { const f = want; want = null; f({ value: ad }); } else if (list.length < 10) list.push(ad); else ad.close();
             };
@@ -485,7 +460,7 @@
             };
         },
         ear: null,
-        endTx() { if (this.ear) this.ear(null); if (this.enc && this.encOpen) { this.encOpen = false; try { this.enc.flush().then(() => this.flushTx(), () => {}); } catch { /* closed */ } } },
+        endTx() { if (this.ear) this.ear(null); if (this.enc && this.encOpen) { this.encOpen = false; try { this.enc.flush().then(() => this.flushTx(), () => {}); } catch {} } },
         onPcm(ad) {
             try {
                 if (!this.sending) return;
@@ -494,7 +469,7 @@
                 if (!this.enc || this.enc.encodeQueueSize > 20) return;
                 this.encOpen = true;
                 this.enc.encode(ad);
-                if (this.ear) this.ear(ad);   // the auto mod
+                if (this.ear) this.ear(ad);
             } catch {
                 this.enc = null;
             } finally {
@@ -502,7 +477,7 @@
             }
         },
         makeEncoder(rate, channels, key) {
-            try { if (this.enc && this.enc.state !== 'closed') this.enc.close(); } catch { /* closed */ }
+            try { if (this.enc && this.enc.state !== 'closed') this.enc.close(); } catch {}
             const enc = new AudioEncoder({ output: chunk => this.onChunk(chunk), error: () => { if (this.enc === enc) this.enc = null; } });
             const cfg = { codec: 'opus', sampleRate: rate, numberOfChannels: channels, bitrate: 24000 };
             if (this.encOpts) cfg.opus = this.encOpts;
@@ -510,7 +485,6 @@
             this.enc = enc; this.encKey = key;
         },
         few: [],
-        // Not every browser's encoder can do 60 ms. Three packets of 20 ms go out as one then
         onChunk(chunk) {
             if (!chunk.byteLength || chunk.byteLength > 900) return;
             const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
@@ -529,11 +503,10 @@
             Link.sendBin(b);
         },
 
-        // Receiving: Opus packet from the server -> decoder -> scheduled buffer -> volume -> 3D panner.
         onPacket(id, flags, data) {
             if (!this.ctx || !this.codecOk || !S.enabled || S.deafened) return;
             const p = Link.peers.get(id);
-            if (!p || !p.audible) return;  // only players your own game sees in range, or your group
+            if (!p || !p.audible) return;
             let r = this.rx.get(id);
             if (!r) {
                 if (this.rx.size >= 24) return;
@@ -559,7 +532,7 @@
                 r.dec = new AudioDecoder({ output: ad => this.play(r, ad), error: () => this.dropRx(id) });
                 r.dec.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 1 });
             } catch {
-                try { gain.disconnect(); pan.disconnect(); } catch { /* gone */ }
+                try { gain.disconnect(); pan.disconnect(); } catch {}
                 return null;
             }
             this.rx.set(id, r);
@@ -574,13 +547,13 @@
                 const out = buf.getChannelData(0);
                 samples(ad, out);
                 const ct = ctx.currentTime;
-                if (r.next < ct + 0.02) r.next = ct + JITTER;   // ran dry: buffer a little again
-                else if (r.next > ct + MAX_DELAY) return;        // fell behind after a burst: skip a packet to catch up
+                if (r.next < ct + 0.02) r.next = ct + JITTER;
+                else if (r.next > ct + MAX_DELAY) return;
                 if (!r.on) { r.on = true; r.pan.connect(this.master); }
                 const s = ctx.createBufferSource();
                 s.buffer = buf; s.connect(r.gain); s.start(r.next);
                 r.next += buf.duration;
-            } catch { /* skip this packet */ } finally {
+            } catch {} finally {
                 ad.close();
             }
         },
@@ -588,11 +561,10 @@
             const r = this.rx.get(id);
             if (!r) return;
             this.rx.delete(id);
-            try { if (r.dec && r.dec.state !== 'closed') r.dec.close(); } catch { /* closed */ }
-            try { r.gain.disconnect(); r.pan.disconnect(); } catch { /* gone */ }
+            try { if (r.dec && r.dec.state !== 'closed') r.dec.close(); } catch {}
+            try { r.gain.disconnect(); r.pan.disconnect(); } catch {}
         },
 
-        // puts a voice left, right, behind you and so on. pos is null for groups: those are straight ahead
         place(r, pos, eye) {
             let x = 0, y = 0, z = -1;
             if (pos) {
@@ -601,12 +573,11 @@
                 if (l > 0.3) { x = a / l; y = b / l; z = c / l; }
             }
             const d = r.dir;
-            if (x * d[0] + y * d[1] + z * d[2] > 0.999) return;   // less than 3 degrees, nobody hears that
+            if (x * d[0] + y * d[1] + z * d[2] > 0.999) return;
             r.dir = [x, y, z];
             r.pan.positionX.value = x; r.pan.positionY.value = y; r.pan.positionZ.value = z;
         },
 
-        // Runs 20 times a second. Returns the state the server needs (or null outside a world).
         tick(snap) {
             if (!this.ctx) return null;
             const t = now(), ct = this.ctx.currentTime;
@@ -625,7 +596,7 @@
             const wants = S.mode === 'ptt' ? (Keys.down.ptt || whisperHeld) : this.vad;
             this.talking = canTalk && wants;
             this.whisper = this.talking && whisperHeld;
-            if (this.talking) this.txWhisper = this.whisper; // the fade-out tail keeps the same range
+            if (this.talking) this.txWhisper = this.whisper;
             this.gate.gain.setTargetAtTime(this.talking ? 1 : 0, ct, this.talking ? 0.008 : 0.04);
             this.micGain.gain.setTargetAtTime(S.micGain / 100, ct, 0.05);
             const mon = this.testMic ? (S.mode === 'voice' ? (this.vad ? 1 : 0) : 1) : 0;
@@ -633,8 +604,6 @@
             this.master.gain.setTargetAtTime(S.deafened || !S.enabled ? 0 : S.volume / 100, ct, 0.05);
             if (!snap) { this.sending = false; this.txUntil = 0; return null; }
 
-            // Where your camera is and which way it points. The sound's own listener never moves: moving it makes the
-            // browser work out every voice again for every single sample, and that was most of the lag.
             const cam = snap.g && snap.g.gameScene && snap.g.gameScene.camera, eye = cam && cam.matrixWorld ? cam.matrixWorld.elements : null;
 
             const mp = snap.me && snap.me.pos;
@@ -642,7 +611,6 @@
             const tg = [];
             let anyNear = false;
             for (const p of Link.peers.values()) {
-                // Only players in this world's player list count, and only where *your* game sees them.
                 const ent = snap.names.has(p.lower) ? snap.ents.get(p.lower) : null;
                 let dist = Infinity;
                 if (ent && ent.pos && mp) {
@@ -669,15 +637,12 @@
                 r.gain.gain.setTargetAtTime(g, ct, 0.06);
 
                 this.place(r, S.spatial && eye ? pos : null, eye);
-                // nobody talking costs nothing
-                if (r.on && !p.speaking && r.next < ct - 0.3) { r.on = false; try { r.pan.disconnect(); } catch { /* wasn't connected */ } }
+                if (r.on && !p.speaking && r.next < ct - 0.3) { r.on = false; try { r.pan.disconnect(); } catch {} }
             }
             for (const [id, r] of this.rx) {
                 if (!Link.peers.has(id) || (t - r.last > 10000 && r.next < ct)) this.dropRx(id);
             }
 
-            // Keep sending a moment after you stop so the fade-out isn't cut off (longer if the browser
-            // is running this loop slowly, e.g. in a background tab).
             const dt = this.lastTick ? t - this.lastTick : 50;
             this.lastTick = t;
             if (this.talking && anyNear && Link.online()) this.txUntil = t + Math.max(150, dt * 1.6);
@@ -687,7 +652,6 @@
         },
     };
 
-    // groups, kept on the relay
 
     const Group = {
         get name() { return Link.group ? Link.group.name : ''; },
@@ -702,7 +666,7 @@
             const g = Link.group;
             if (!g) return;
             Link.sendJson({ t: 'gl' });
-            Link.leaving = g.name; Link.group = null;   // don't wait for the server, you should stop hearing them right away
+            Link.leaving = g.name; Link.group = null;
             toast('Left group ' + g.name);
         },
         invite(p) {
@@ -711,7 +675,6 @@
             Link.sendJson({ t: 'gi', to: p.id });
             toast(`Invited ${Y.mask(p.name)} to ${Group.name}`);
         },
-        // somebody wants you in their group. You have two minutes, and don't need the password
         invited(o) {
             const p = Link.peers.get(o.from), n = safeText(o.n, 16);
             if (!p || !n || !S.invites || S.playerMuted[p.lower] || (Link.group && Link.group.name === n)) return;
@@ -734,7 +697,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // icons
 
     const MIC = [
         '....XXXX....',
@@ -801,7 +763,6 @@
     const PAL = { X: '#ffffff', R: '#ff5555', G: '#b4b4b4' };
     const TINT = { green: '#6fd08a', grey: '#a0a0a0', dim: '#5c5c5c' };
     const iconCache = new Map();
-    // 12x12 pixel art with the black 1px outline Minecraft HUD icons have, on a 14x14 canvas.
     function icon(name, tint) {
         const k = name + '|' + (tint || '');
         let c = iconCache.get(k);
@@ -833,7 +794,6 @@
         return `<img src="${iconUrl(name, tint)}" width="${size}" height="${size}" style="image-rendering:pixelated;flex:none;vertical-align:middle">`;
     }
 
-    // status lines
 
     function statusText() {
         if (!S.enabled) return 'Off';
@@ -879,7 +839,6 @@
         toast(S.deafened ? 'Deafened' : 'Undeafened');
     }
 
-    // the Voice Chat page
 
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
@@ -970,7 +929,6 @@
         live = []; page = el;
         Devices.refresh();
 
-        // invites run out after two minutes, so they come first
         const asked = ui.section(''); let isig = '';
         L(() => {
             const sig = Group.waiting().map(i => i.n + i.from).join('|') + !!Link.group; if (sig === isig) return;
@@ -1036,7 +994,7 @@
         let gsig = null;
         L(() => {
             const sig = [Group.name, Link.online(), ...Group.members().map(p => p.name).sort(), ...Group.others().map(g => g.name + g.locked + g.count)].join('|');
-            const typing = document.activeElement;   // not while you type a name. A button you just clicked has focus too, that one is fine
+            const typing = document.activeElement;
             if (sig === gsig || (typing && typing.tagName === 'INPUT' && grp.rows.contains(typing))) return;
             gsig = sig; grp.rows.innerHTML = '';
             groupRows(grp.rows, ui);
@@ -1085,7 +1043,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // on screen
 
     function hudIcon() {
         if (!Loop.snap || !S.enabled) return '';
@@ -1104,10 +1061,8 @@
         return `<div>${esc(Group.name)}</div>` + row(Link.name || 'You', AudioEngine.talking) + Group.members().map(p => row(p.name, p.speaking)).join('');
     }
 
-    // Speaker icons above whoever is talking. They hang on the player's model in the world, so they go wherever that goes.
-    // Like the name they shine through walls, but not for people who sneak, and never for somebody who is invisible.
     const Heads = {
-        C: null, loading: false, looks: new Map(), on: new Map(),   // on: model -> its icon
+        C: null, loading: false, looks: new Map(), on: new Map(),
         look(peer, m, through) {
             const name = peer.whisper ? 'whisper' : 'speaker', tint = peer.sameGroup ? TINT.green : peer.whisper ? TINT.grey : null, k = name + tint + through;
             if (!this.looks.has(k)) {
@@ -1127,8 +1082,8 @@
             if (!want.size) return;
             if (!this.C) { if (!this.loading) { this.loading = true; Y.three().then(C => { if (C.Sprite && C.SpriteMaterial && C.CanvasTexture) this.C = C; }, () => { this.loading = false; }); } return; }
             const hidden = (snap.g.serverInfo || {}).serverCategory === 'murder', hp = Y.mods.get('hpbar'), o = hp && hp._on && hp.o;
-            const lift = 0.58 + (o && o.where !== 'below' ? o.scale / 100 * (o.number ? 0.4 : 0.16) : 0);   // above the health bar
-            const c = cam.matrixWorld.elements, near = 28 / (cam.projectionMatrix.elements[5] * innerHeight);   // 14 pixels, at least
+            const lift = 0.58 + (o && o.where !== 'below' ? o.scale / 100 * (o.number ? 0.4 : 0.16) : 0);
+            const c = cam.matrixWorld.elements, near = 28 / (cam.projectionMatrix.elements[5] * innerHeight);
             for (const [m, [peer, e]] of want) {
                 let s = this.on.get(m); const look = this.look(peer, m, !e.sneak && !hidden);
                 if (!s) { s = new this.C.Sprite(look); s.center.set(0.5, 0); s.renderOrder = 999; s.userData.unlit = true; this.on.set(m, s); }
@@ -1139,7 +1094,6 @@
         }
     };
 
-    // main loop, 20 times a second while the mod is on
 
     const Loop = {
         snap: null, greeted: false,
@@ -1172,7 +1126,6 @@
     };
     let timer = 0;
 
-    // on by default only for people who picked it: the Yeti Voice Chat extension, or the old one was in use here
     const wanted = Y.bundles.has('voice') || !!(old && old.welcomed && old.enabled !== false);
     const mod = Y.define({
         id: 'voice', name: 'Voice Chat', icon: 'mic', cat: 'utility', defaultOn: wanted, page: 'voice',
@@ -1193,7 +1146,7 @@
         disable() {
             S.enabled = false; Keys.down.ptt = Keys.down.whisper = false;
             clearInterval(timer); timer = 0;
-            try { Loop.tick(); } catch (e) {}   // hangs up and lets go of the mic
+            try { Loop.tick(); } catch (e) {}
         },
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Microphone, volume and groups', '', [{ label: 'Open', onClick: () => Y.menu.open('voice') }])); }
     });
@@ -1202,18 +1155,16 @@
     css(); document.addEventListener('DOMContentLoaded', css);
     window.addEventListener('pointerdown', () => AudioEngine.resume(), true);
     window.addEventListener('keydown', () => AudioEngine.resume(), true);
-    window.addEventListener('pagehide', () => { try { Link.stop(); } catch (e) { /* closing anyway */ } });
+    window.addEventListener('pagehide', () => { try { Link.stop(); } catch (e) {} });
     Y.on('frame', () => { if (mod._on || Heads.on.size) Heads.frame(); });
 
-    // banned from everything online: the Yeti server says so first, no need to wait for the relay
     Y.on('banned', b => { if (Link.active && !Link.ban) Link.out(b); });
 
-    // ask once, since it needs the microphone
     let asked = false;
     Y.on('tick', () => {
         if (asked || mod._on || Y.data('voiceAsked') || (Y.legal && !Y.legal.ok())) return;
         if (document.pointerLockElement || Y.typing() || Y.menu.isOpen() || !document.body || !Y.game() || document.querySelector('.yt-offer')) return;
-        if (Y.mods.get('perf') && !Y.data('perfOffered') && !Y.data('perfPreset')) return;   // one question at a time
+        if (Y.mods.get('perf') && !Y.data('perfOffered') && !Y.data('perfPreset')) return;
         asked = true;
         const done = () => { Y.data('voiceAsked', true); Y.store.save(false); };
         Y.offer({ id: 'voice', title: 'Want voice chat?', text: `Hold ${keyName('ptt')} to talk to players near you. Your browser will ask for your microphone. Voice chat is for players who are 13 or older.`,
@@ -1225,8 +1176,6 @@
     Y.hud.add({ id: 'voice', mod: 'voice', anchor: 'br', order: 5, bg: false, label: 'Mic icon', render: hudIcon });
     Y.hud.add({ id: 'voicegroup', mod: 'voice', anchor: 'tl', order: 70, bg: false, label: 'Voice group', render: hudGroup });
 
-    // this also tells the separate extension that voice chat is already running
-    // the message says to open the menu, so that has to end up at the invite
     Y.on('menu', shown => {
         if (!shown || now() - Group.news > 12000 || !Group.waiting().length) return;
         Group.news = -1e9; if (!Y.menu.page || Y.menu.page.id !== 'voice') Y.menu.open('voice');

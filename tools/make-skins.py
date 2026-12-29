@@ -20,7 +20,7 @@ for name, label in LIST:
     im = Image.open(file).convert('RGBA')
     if im.size != (64, 64):
         raise SystemExit(f'{name} is {im.width}x{im.height}, it has to be 64x64')
-    slim = not im.crop((54, 20, 56, 32)).getchannel('A').getbbox()   # nothing there means thin arms
+    slim = not im.crop((54, 20, 56, 32)).getchannel('A').getbbox()
     rows.append("        { id: '%s', name: '%s',%s png: '%s' }" % (name, label, ' slim: true,' if slim else '', base64.b64encode(open(file, 'rb').read()).decode()))
 with open(os.path.join(HERE, 'skins.js'), 'w', newline='\n') as f:
     f.write("""// The skins in the Cosmetics page. tools/make-skins.py writes this file, the pictures are in src/data/skins.

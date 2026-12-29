@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// A new main menu. Miniblox's own menu stays loaded but hidden, and everything you click here clicks the real button
-// there, so nothing about playing, friends or your account works differently. The right side is still Miniblox's own.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -104,8 +102,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         enable() { queueMicrotask(sync); }, disable() { queueMicrotask(sync); }, onOption() { sig = ''; sync(); }
     });
 
-    // Miniblox only moves its title picture and logo when the system allows animations. Say no while this menu is on,
-    // so their drawing loops never start.
     const realMedia = window.matchMedia;
     if (typeof realMedia === 'function') window.matchMedia = function (q) {
         const m = realMedia.call(window, q);
@@ -113,8 +109,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return { matches: true, media: m.media, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false };
     };
 
-    // Miniblox downloads the picture of every planet at once, about 50 of them. Ours load when you scroll to them, so stop
-    // the ones it is still waiting for, and give them back when the old menu returns.
     const held = new Map();
     function holdPictures(d) {
         for (const im of d.querySelectorAll('.titleTile img')) {
@@ -127,10 +121,8 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         held.clear();
     }
 
-    // reading Miniblox's menu
     const dash = () => { const d = document.querySelector('.titleDash'); return d && d.children.length >= 3 ? d : null; };
     const SHORT = { 'Top Games': 'Games', 'Top Custom Games': 'Custom games', 'New Games': 'New' };
-    // the picture a planet's owner picked, even when Miniblox gave up on loading it
     function art(t) {
         let f = t[Object.keys(t).find(k => k.startsWith('__reactFiber$'))];
         for (let i = 0; f && i < 5; i++, f = f.return) for (const v of Object.values(f.memoizedProps || {})) if (v && typeof v === 'object' && typeof v.splashArtUrl === 'string') return v.splashArtUrl;
@@ -139,9 +131,8 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const rating = place => { const s = place && Y.hub.stars(place); return s ? s[0].toFixed(1) : ''; };
     function readTile(t) {
         const img = t.querySelector('img'), label = t.querySelector('.titleTileLabel');
-        // Miniblox's own games can have a description under the title
         const title = t.tagName === 'A' && label && [...label.querySelectorAll('*')].find(e => !e.children.length && text(e)), name = text(title || label) || text(t.querySelector('p')) || text(t);
-        const n = [...t.querySelectorAll('p')].filter(p => (!label || !label.contains(p)) && /^\d[\d.,]*\s*[kmb]?$/i.test(text(p))).pop();   // the player count, big tiles have a description instead
+        const n = [...t.querySelectorAll('p')].filter(p => (!label || !label.contains(p)) && /^\d[\d.,]*\s*[kmb]?$/i.test(text(p))).pop();
         const badge = [...t.querySelectorAll('div,span')].find(e => !e.children.length && text(e) && !(label && label.contains(e)) && e.tagName !== 'P');
         const ico = n && n.parentElement && n.parentElement.querySelector('svg');
         const back = (/url\(["']?(.*?)["']?\)/.exec(getComputedStyle(t).backgroundImage) || [])[1] || '';
@@ -177,13 +168,11 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // drawing ours
     const ICONS = { Settings: 'gear', Social: 'users', Messages: 'chat', Planets: 'planet', Achievements: 'cup', Shop: 'cart', Rankings: 'medal', Unblocked: 'globe', Discord: 'headset', News: 'news' };
     const ORDER = ['Planets', 'Social', 'Messages', 'Achievements', 'Rankings', 'Shop'];
     let root = null, data = null, sig = '', tab = 'home', find = '', shownAt = 0, bad = false;
     const RATED = 'Rated', hasRated = () => !!(Y.hub && Y.hub.ratings());
     const press = el => { if (el && el.isConnected) el.click(); };
-    // a tile can be replaced by Miniblox at any time, so look it up again when it's clicked
     function open(t) {
         if (!t.el) { Y.hub.join(t.place); return; }
         if (t.el.isConnected) { t.el.click(); return; }
@@ -194,7 +183,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         open(t);
         const until = Date.now() + 5000;
         (function look() {
-            const box = document.querySelector('.chakra-dialog__content');   // a button, or a row in games with a list of worlds
+            const box = document.querySelector('.chakra-dialog__content');
             const b = box && ([...box.querySelectorAll('button')].find(x => /^(quick play|play|play now)$/i.test(text(x)) && !x.disabled) || [...box.querySelectorAll('p,span')].find(x => /^jump into the best/i.test(text(x))));
             if (b) b.click(); else if (Date.now() < until && !Y.inWorld()) setTimeout(look, 80);
         })();
@@ -224,7 +213,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         box.append(head, grid);
         return box;
     }
-    // Everything other players rated, best first. What isn't on this page can still be a planet Miniblox can take you to
     function rated() {
         const at = new Map(); for (const s of data.secs) for (const t of s.tiles) if (t.place && !(at.has(t.place) && (at.get(t.place).game || !t.game))) at.set(t.place, t);
         return Y.hub.best().filter(r => at.has(r.place) || r.can).map(r => ({
@@ -257,7 +245,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
                 for (const t of recent.tiles.slice(0, 8)) { const c = h(`<div title="${esc(t.name)}"><span class="im"></span><b>${esc(t.name)}</b></div>`); picture(c.firstChild, t); c.onclick = () => open(t); row.appendChild(c); }
                 el.appendChild(row);
             }
-            // Miniblox tries out different pages on new players. In some its own games come after everybody's planets
             const own = rest.filter(s => s.tiles.filter(t => t.game).length > s.tiles.length / 2).slice(0, 3), planets = rest.find(s => !own.includes(s));
             for (const s of own) el.appendChild(section(s));
             if (planets) el.appendChild(section(planets, 10));
@@ -310,7 +297,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
             else if (e.key === 'Enter' && find.trim()) { const first = root.querySelector('.ytm-tile'); if (first) first.click(); }
         });
     }
-    // the cards on the right have scrambled class names, so they are found by their border
     function rightSide(el) {
         const walk = (e, d) => { for (const c of e.children) { if (c.tagName !== 'BUTTON' && c.offsetWidth > 180 && c.offsetHeight > 40 && !c.classList.contains('ytm-card')) { const s = getComputedStyle(c); if (parseFloat(s.borderTopWidth) >= 0.8 && parseFloat(s.borderLeftWidth) >= 0.8 && s.borderTopStyle === 'solid') { c.classList.add('ytm-card'); continue; } } if (c.classList.contains('ytm-card') || d >= 3) continue; walk(c, d + 1); } };
         walk(el, 0);
@@ -326,7 +312,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         const next = read();
         if (!shownAt) shownAt = Date.now();
         if (!next || !next.nav.length || !next.secs.length) {
-            // Miniblox changed its menu too much, so give the old one back instead of an empty page
             if (Date.now() - shownAt > 9000) { bad = true; hide(); Y.WARN('main menu: could not read the page'); }
             return;
         }
@@ -342,7 +327,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         nav(); tabs(); eventButton(); body();
         b.scrollTop = top;
     }
-    if (mod._on && fits()) { html.classList.add('ytm'); if (mod.o.pic) html.classList.add('ytm-pic'); }   // so the old menu never flashes up
+    if (mod._on && fits()) { html.classList.add('ytm'); if (mod.o.pic) html.classList.add('ytm-pic'); }
     build();
     const safe = () => { try { sync(); } catch (e) { bad = true; hide(); Y.WARN('main menu', e); } };
     let queued = false;

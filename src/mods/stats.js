@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Kills, deaths, playtime, blocks and clicks per planet, per day and in total
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -15,9 +14,7 @@
     const G = () => Y.game();
     const now = () => performance.now();
 
-    // counters
     const FIELDS = [
-        // id, label, kind
         ['play', 'Time played', 'time'],
         ['kills', 'Kills', 'n'],
         ['deaths', 'Deaths', 'n'],
@@ -41,7 +38,6 @@
     const load = () => {
         const d = Y.data('stats') || {};
         const o = { all: Object.assign(blank(), d.all || {}), modes: d.modes || {}, days: d.days || {}, planets: d.planets || {}, since: d.since || Date.now(), migrated: d.migrated || 0 };
-        // statistics from before planets were tracked: keep them, labelled by the game mode they were counted in
         if (o.migrated < 1) {
             for (const [mid, m] of Object.entries(o.modes)) {
                 if (!m || !num(m.play, 0) && !num(m.kills, 0) && !num(m.deaths, 0)) continue;
@@ -60,7 +56,6 @@
     window.addEventListener('beforeunload', save);
 
     const modeId = () => { try { const g = G(); const m = g.info && g.info.gamemode; return String((m && (m.id || m)) || 'unknown'); } catch (e) { return 'unknown'; } };
-    // the planet (world or server) you are on: name from the server, keyed so every instance of the same world adds up
     const cleanName = n => strip(String(n || '')).replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
     function planetNow() {
         try {
@@ -98,17 +93,15 @@
     }
     function trimDays() { const keys = Object.keys(saved.days).sort(); while (keys.length > 60) delete saved.days[keys.shift()]; }
 
-    // watchers
     const myName = () => { const g = G(), p = g && g.player; return strip(String((p && (p.name || (p.profile && p.profile.username))) || (g && g.info && g.info.username) || '')).trim(); };
     const health = e => { try { if (typeof e.getHealth === 'function') return e.getHealth(); } catch (er) {} return num(e.health, NaN); };
     let ctrl = null;
     (async () => { try { const ns = await Y.importModule(await Y.indexReady()); for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && typeof v.giveHotbarItem === 'function') { ctrl = v; break; } } catch (e) {} })();
     const looked = () => { try { const o = ctrl && ctrl.objectMouseOver; return o || null; } catch (e) { return null; } };
 
-    // clicks, CPS and hits
     const clicks = [];
     let leftDown = false, lastRight = 0;
-    const recent = new Map();   // entity -> {t, name}
+    const recent = new Map();
     let feedSeen = false;
     window.addEventListener('mousedown', e => {
         if (!Y.playing()) return;
@@ -124,7 +117,7 @@
         const check = () => {
             const h1 = hurt(ent);
             if (h1 > h0 || (h0 === 0 && h1 > 0)) {
-                const r = recent.get(ent); if (r && now() - r.t < 400) return;   // a click before this one got it
+                const r = recent.get(ent); if (r && now() - r.t < 400) return;
                 bump('hits');
                 recent.set(ent, { t: now(), name: strip(String(ent.name || (ent.profile && ent.profile.username) || '')).trim(), player: !!ent.profile });
                 Y.emit('hit', ent);
@@ -136,7 +129,6 @@
     window.addEventListener('blur', () => { leftDown = false; });
     Y.stats = { cps: () => { const t = now(); while (clicks.length && t - clicks[0] > 1000) clicks.shift(); return clicks.length; } };
 
-    // kills: the game's kill feed, with hit tracking as a backup on servers that have none
     function addKill(name) {
         bump('kills'); curStreak++; bump('streak', curStreak, true);
         Y.emit('kill', name);
@@ -155,14 +147,13 @@
         const VERB = /^(killed|eliminated|slew|slain|destroyed|knocked out|finished|shot|defeated|pummeled|pushed)\b/i;
         const kill = victim => { victim = String(victim || '').replace(/[^\w]/g, ''); for (const [e, r] of recent) if (r.name && r.name.toLowerCase() === victim.toLowerCase()) recent.delete(e); addKill(victim); };
         if (i === 0) {
-            // "<me> killed <victim>" is a kill, "<me> was killed by <x>" / "<me> fell..." is a death
             const rest = t.slice(me.length).trim();
             if (VERB.test(rest)) kill(rest.split(/\s+/).pop());
             else addDeath();
         } else {
             const before = t.slice(0, i).trim();
-            if (/\b(by|to)$/i.test(before) || /\bwhile fighting$/i.test(before)) kill(t.split(/\s+/)[0]);   // "<victim> was killed by <me>"
-            else if (/\b(killed|eliminated|slew|destroyed|knocked out|finished|shot|defeated)$/i.test(before)) addDeath();   // "<x> killed <me>"
+            if (/\b(by|to)$/i.test(before) || /\bwhile fighting$/i.test(before)) kill(t.split(/\s+/)[0]);
+            else if (/\b(killed|eliminated|slew|destroyed|knocked out|finished|shot|defeated)$/i.test(before)) addDeath();
         }
     }
     function hookChat() {
@@ -179,7 +170,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // blocks
     function hookWorld(w) {
         if (!w || w.__ytStats || typeof w.setBlockState !== 'function') return;
         const orig = w.setBlockState;
@@ -207,7 +197,6 @@
         }
     }
 
-    // time, distance, jumps, damage, deaths, matches
     let last = null, lastHp = null, lastTick = 0, wasGround = true, lastSummary = null, wasDead = false;
     Y.on('join', w => {
         hookWorld(w); bump('joins');
@@ -222,21 +211,17 @@
         const t = now(), dt = lastTick ? Math.min(2000, t - lastTick) : 0; lastTick = t;
         if (!Y.inWorld() || !p || !p.pos) return;
         if (!document.hidden && dt) bump('play', dt);
-        // movement (ignores teleports and riding)
         if (last) {
             const d = Math.hypot(p.pos.x - last.x, p.pos.z - last.z);
             if (d < 12 && !p.ridingEntity) bump('walked', d);
         }
         last = { x: p.pos.x, z: p.pos.z };
-        // damage + deaths
         const hp = health(p), dead = !!(g.info && g.info.showDeathScreen) || (Number.isFinite(hp) && hp <= 0);
         if (Number.isFinite(hp) && lastHp != null && hp < lastHp && !dead) bump('dmg', lastHp - hp);
         if (dead && !wasDead) addDeath();
         wasDead = dead;
         lastHp = Number.isFinite(hp) ? hp : lastHp;
-        // matches
         try { const s = g.info.lastGameSummary; if (s && s !== lastSummary) { lastSummary = s; bump('games'); } } catch (e) {}
-        // backup kill tracking
         for (const [e, r] of recent) {
             const age = t - r.t;
             const died = num(e.deathTime, 0) > 0 || (Number.isFinite(health(e)) && health(e) <= 0) || e.dead || !g.world.entities.has(e.id);
@@ -245,7 +230,6 @@
         }
         trimDays();
     });
-    // jumps: count take-offs from the ground while moving up
     Y.on('frame', () => {
         if (!Y.inWorld()) return;
         const p = G().player; if (!p) return;
@@ -254,7 +238,6 @@
         wasGround = ground;
     });
 
-    // display
     const fmt = (kind, o) => {
         if (kind === 'ratio') { const d = num(o.deaths, 0), k = num(o.kills, 0); return d ? (k / d).toFixed(2) : k ? k.toFixed(2) : '0.00'; }
         if (kind === 'pct') { const s = num(o.swings, 0); return s ? Math.round(num(o.hits, 0) / s * 100) + '%' : '-'; }
@@ -277,9 +260,6 @@
         }
         return el;
     }
-    // saved data
-    // Planets Miniblox itself remembers you playing (its "Jump back in" list), its own play-time counter,
-    // and the replays you recorded on each planet. Read when the page opens, never sent anywhere.
     function gamePlanets() {
         const out = new Map();
         try {
@@ -289,7 +269,7 @@
                 const name = cleanName(r.worldName);
                 if (name) out.set('p:' + name.toLowerCase(), { name, owner: r.ownerUsername ? String(r.ownerUsername) : '', cat: String(r.gameMode || 'planet'), type: String(r.worldType || '') });
             }
-        } catch (e) { /* not there */ }
+        } catch (e) {}
         return out;
     }
     const gamePlayMs = () => { const v = num(+localStorage.getItem('rl_play_ms'), 0); return v > 0 ? v : 0; };
@@ -306,7 +286,7 @@
                 o.ms += num(m.duration, 0); o.n++; o.last = Math.max(o.last, num(m.created, 0) + num(m.duration, 0));
                 out.set(k, o);
             }
-        } catch (e) { /* replay mod off */ }
+        } catch (e) {}
         recCache = out; recAt = now();
         return out;
     }
@@ -319,7 +299,6 @@
         if (s < 86400 * 30) return Math.round(s / 86400) + 'd ago';
         return new Date(t).toLocaleDateString();
     };
-    // every planet with numbers, plus the ones only Miniblox or your replays remember
     async function planetRows() {
         const rec = await recordings(), game = gamePlanets(), rows = new Map();
         for (const [k, e] of Object.entries(saved.planets)) rows.set(k, { k, e, owner: '', rec: rec.get(k) || null });
@@ -350,7 +329,7 @@
             tr.onclick = () => onPick(r);
             tb.appendChild(tr);
         }
-        const wrap = h('<div class="yt-pwrap"></div>');   // scrolls sideways in a narrow window instead of cutting columns off
+        const wrap = h('<div class="yt-pwrap"></div>');
         wrap.appendChild(t);
         return wrap;
     }
@@ -369,7 +348,6 @@
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     let view = 'planets', picked = null;
-    // draws into its own box, so a page switch (which reuses the scroll area) stops the live refresh
     function render(host, ui) {
         const el = h('<div class="yt-statsbox"></div>');
         host.appendChild(el);
@@ -436,7 +414,6 @@
             st.textContent = '.yt-stats{columns:2;column-gap:24px}.yt-stats>div{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;font-size:13.5px;break-inside:avoid}.yt-stats>div:nth-child(odd){background:rgba(255,255,255,.07)}.yt-stats span+span{color:#ffe98a}.yt-ptbl .yt-prow{cursor:pointer}.yt-ptbl .yt-prow:hover td{background:rgba(255,255,255,.07)}.yt-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.yt-ps{font-size:10.5px;opacity:.6;margin-top:2px;white-space:nowrap}.yt-pwrap{overflow-x:auto;max-width:100%}.yt-pwrap::-webkit-scrollbar{height:9px}.yt-pwrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28)}.yt-ptbl td.n,.yt-ptbl th.n{white-space:nowrap}';
             document.head.appendChild(st);
         }
-        // live refresh while a counting view is open
         clearTimeout(el.__t);
         if (view === 'here' || view === 'all' || (view === 'planets' && picked && here && picked === here.key)) el.__t = setTimeout(() => { if (el.isConnected) paint(el, ui); }, 3000);
     }

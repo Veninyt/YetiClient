@@ -5,9 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Skins. Other YetiClient players see the ones from the Cosmetics page too (online.js). The one you painted yourself
-// (editor.js) stays on your own screen. The model gets made again with another texture, but the profile keeps saying which
-// skin somebody really has, so Miniblox's server never hears about it.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -15,7 +12,6 @@
     const F = Y.figure, G = () => Y.game(), LIST = Y.skinList;
     const byId = id => LIST.find(s => s.id === id);
 
-    // one as a drawing for the menu, or null until it's loaded
     function look(s, then) {
         if (s.look) return s.look;
         if (!s.wait) {
@@ -32,7 +28,6 @@
         return null;
     }
 
-    // and as a texture in the game
     const asked = new Set();
     function texture(s) {
         const m = Y.skins(), id = 'yeti-skin-' + s.id;
@@ -48,9 +43,7 @@
         return '';
     }
 
-    // The game asks the profile for the skin while it builds and moves a model, so that's when it gets a different answer.
-    const ON = new Set();   // the models that don't wear their real skin
-    // Making a model again empties its right hand, but the game still thinks the item is in there and only changes that one
+    const ON = new Set();
     function hold(m) {
         if (!m.rightHand || !m.rightHand.add) return;
         for (const i of [m.handMesh, ...(m.handfulMeshes || [])]) if (i && i.parent !== m.rightHand) m.rightHand.add(i);
@@ -69,12 +62,9 @@
         return true;
     }
 
-    // Faces in the tab list, the chat and so on look at the skin in the profile whenever they get drawn. The profiles of the people
-    // you see are copies the game made for this world, your own one there too, so those can say what somebody wears.
-    // Your real profile never does, that's the one Miniblox's server gets to see.
-    const told = new Map();   // profile, line in the tab list or chat message -> [what it says now, what it said before]
-    const key = o => 'headSkin' in o ? 'headSkin' : 'skin';   // messages call it that
-    let faces = null;         // draws all the faces again
+    const told = new Map();
+    const key = o => 'headSkin' in o ? 'headSkin' : 'skin';
+    let faces = null;
     function tell(say) {
         let news = false;
         for (const [o, [now, was]] of told) if (!say.has(o)) { const k = key(o); if (o[k] === now) o[k] = was; told.delete(o); news = true; }
@@ -85,7 +75,6 @@
         if (news && faces) faces('yeti');
     }
 
-    // The figure of you in the inventory has a copy of your profile as well, and gets built from that.
     const dolls = new Set();
     const worn = () => painted ? painted.id : (p => p ? texture(p) : '')(picked());
     function redress() { for (const d of dolls) if ((d.__ytSkin || '') !== worn()) d.resetPreviewCosmetic(); }
@@ -102,7 +91,7 @@
         const { dispose } = P; if (dispose) P.dispose = function () { dolls.delete(this); return dispose.apply(this, arguments); };
     }
 
-    let painted = null;   // yours from the editor: { cv, slim, id: its texture, empty while that loads }
+    let painted = null;
     const picked = () => mod._on ? byId((Y.data('equip') || {}).skin) : null;
     function sync() {
         const g = G(); if (!g || !g.world || !g.player || !Y.skins() || !Y.inWorld()) { ON.clear(); told.clear(); return; }
@@ -117,16 +106,15 @@
             if (m) want.set(m, t || m.__ytSkin || '');
         }
         for (const [m, t] of want) { const c = m.entity && m.entity.profile && m.entity.profile.cosmetics; if (t && c && c !== real) say.set(c, t); }
-        const who = new Map([...say].map(([o, t]) => [o.uuid, t]));   // only the lines of the tab list have one
+        const who = new Map([...say].map(([o, t]) => [o.uuid, t]));
         who.delete(undefined); who.delete('');
         if (who.size) for (const m of g.chat.log) if (m.headSkin && who.has(m.from)) say.set(m, who.get(m.from));
         tell(say);
         for (const m of [...ON]) if (!want.has(m)) { if (here(m)) put(m, ''); else ON.delete(m); }
-        let n = 0;   // making a model takes a moment, so a full lobby gets dressed a few at a time
+        let n = 0;
         for (const [m, t] of want) if (put(m, t) && ++n > 3) break;
     }
 
-    // the drawings of you in the menu
     let shown = null;
     function draw() {
         const p = painted || picked() || null, l = p && (p === painted ? p : look(p, draw));

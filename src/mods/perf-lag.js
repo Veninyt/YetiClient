@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Lag Detector and Smooth Hits
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -17,8 +16,6 @@
     const S = () => Y.settings();
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
-    // lag detector
-    // When the FPS drop it lists what is around, tries the likeliest thing first and leaves it off only if that helped.
     const mod = Y.define({
         id: 'lagfinder', name: 'Lag Detector', item: 'observer', cat: 'perf', defaultOn: false,
         desc: 'Finds out what makes you lag and turns it off until you leave the world.',
@@ -38,7 +35,6 @@
     const off = [], tried = new Map();
     Y.on('frame', dt => { if (!mod._on && !running) return; if (dt > 0) frames.push(dt); if (frames.length > 400) frames.splice(0, 200); });
     const fpsNow = n => { const f = frames.slice(-n); if (f.length < 5) return 0; let t = 0; for (const x of f) t += x; return f.length / t; };
-    // average over a stretch of play, without the odd single hiccup
     async function measure(ms) {
         frames = []; await wait(ms);
         const f = frames.slice().sort((a, b) => a - b).slice(0, Math.max(3, Math.floor(frames.length * 0.94)));
@@ -46,8 +42,7 @@
         return f.length >= 3 ? f.length / t : 0;
     }
 
-    // hiding things
-    const hidden = new Map();   // entity id -> kind
+    const hidden = new Map();
     const root = e => e.mesh && (e.mesh.isObject3D ? e.mesh : e.mesh.group || e.mesh.object);
     const kindOf = e => { if (e === P() || e.profile || !e.mesh) return ''; if (typeof e.getEntityItem === 'function') return 'items'; return typeof e.getHealth === 'function' ? 'mobs' : 'other'; };
     function show(e) {
@@ -70,10 +65,9 @@
         for (const k in by) by[k].sort((a, b) => a[0] - b[0]).forEach(([d, e], i) => (i < KEEP[k] && d < 40 * 40 ? show : hide)(e));
     }
     let testing = '';
-    const count = kind => { let n = 0; try { for (const e of G().world.entities.values()) if (kindOf(e) === kind) n++; } catch (e) { /* loading */ } return n; };
+    const count = kind => { let n = 0; try { for (const e of G().world.entities.values()) if (kindOf(e) === kind) n++; } catch (e) {} return n; };
     const chests = () => { try { return G().gameScene.tileEntityRenderer.tileEntityModels.size || 0; } catch (e) { return 0; } };
 
-    // what could be it. "cost" is only a guess for the order, the test decides.
     const setting = (id, label, value, cost) => ({
         id, label, cost: () => { const s = S()[id]; return s && s.value !== value(s) ? cost : 0; },
         off() { const s = S()[id]; this.was = s.value; s.value = value(s); keepNote(id, this.was); },
@@ -97,7 +91,6 @@
         setting('antialiasing', 'Antialiasing', none(false), 6), setting('particles', 'Particles', lower(20), 6), setting('clouds', 'Clouds', none('None'), 4), setting('dynamicLighting', 'Dynamic lighting', none(false), 4),
         setting('grassWave', 'Waving grass', none(false), 3), setting('resolution', 'Sharpness (now 75%)', lower(75), 3), setting('renderDistance', 'Render distance (now 4)', lower(4), 2.5)
     ];
-    // Miniblox saves its settings, so remember the old ones in case the tab closes before they are back
     function keepNote(id, was) { const n = Object.assign({}, Y.data('lagWas')); if (was === undefined) delete n[id]; else if (!(id in n)) n[id] = was; Y.data('lagWas', Object.keys(n).length ? n : null); }
     Y.settingsReady().then(s => { const n = Y.data('lagWas'); if (!s || !n) return; for (const k in n) if (s[k]) s[k].value = n[k]; Y.data('lagWas', null); });
 
@@ -110,7 +103,7 @@
         const over = () => !Y.inWorld() || G().world !== w || document.hidden || (!mod._on && !asked);
         try {
             let base = await measure(1000); const start = base, goal = Math.max(mod.o.below * 1.25, asked ? 0 : 1);
-            const list = [...(mod.o.things ? THINGS : []), ...(mod.o.gfx ? GFX : [])].filter(o => !off.includes(o)).map(o => { let c = 0; try { c = o.cost(); } catch (e) { /* not in this version */ } return [c, o]; })
+            const list = [...(mod.o.things ? THINGS : []), ...(mod.o.gfx ? GFX : [])].filter(o => !off.includes(o)).map(o => { let c = 0; try { c = o.cost(); } catch (e) {} return [c, o]; })
                 .filter(([c, o]) => c > 0 && !(tried.get(o.id) > now() - (asked ? 0 : 240000))).sort((a, b) => b[0] - a[0]).slice(0, asked ? 14 : 6);
             for (const [, o] of list) {
                 if (over()) break;
@@ -137,16 +130,12 @@
         if (!Y.inWorld()) return;
         if (off.some(o => o.kind) || testing) hideFar();
         const t = now(), gap = Math.min(1000, t - seenAt); seenAt = t;
-        // menus have their own FPS limit and a window in the back gets hardly any frames, neither of that is lag
         if (!mod._on || running || t - joined < 12000 || t < nextLook || document.hidden || !document.hasFocus() || !Y.playing()) { lowFor = 0; return; }
         const f = fpsNow(40); if (!f) return;
         lowFor = f < mod.o.below ? lowFor + gap : 0;
         if (lowFor > 3500) look(false);
     });
 
-    // smooth hits
-    // Around a hit a lot happens in the same frame: chunks that just came in, the map being drawn, crit particles if you want those gone.
-    // Your hits themselves are left alone, they go out at the same moment with or without this.
     const hits = Y.define({
         id: 'smoothhits', name: 'Smooth Hits', item: 'diamond_sword', cat: 'perf', defaultOn: false,
         desc: 'Keeps the game from stuttering while you fight. It doesn\'t change your hits.',
@@ -159,9 +148,7 @@
     const fighting = () => hits._on && now() < fightTill;
     Y.fighting = () => fighting() && !hits.o.map;
     const isCrit = t => { try { return /^(magic_?)?crit(_?magic)?$/i.test(t.particleName || t.getParticleName()); } catch (e) { return false; } };
-    // Crit stars only for a hit that landed, and once for each. hurtTime starts at 10 when somebody gets hit and goes down one per
-    // tick, so it says when that was. The stars can come in a moment before it, then they wait for up to 3 ticks.
-    const starred = new WeakMap();   // who -> when the hit was that already got its stars, for both kinds
+    const starred = new WeakMap();
     function landed(e, kind) {
         const dead = e.deathTime > 0 || typeof e.getHealth === 'function' && e.getHealth() <= 0;
         if (!(e.hurtTime > 0) && !dead) return 0;
@@ -178,7 +165,7 @@
         }
         if (er && !er.__ytHits && typeof er.emitParticleAtEntity === 'function') {
             const emit = er.emitParticleAtEntity, spawn = er.spawnEffectParticle, yes = () => true;
-            let burst = false;   // the server said somebody crit, and these are the particles for it
+            let burst = false;
             const during = f => function () { const was = burst; burst = true; try { return f.apply(this, arguments); } finally { burst = was; } };
             const emitCrit = during(emit);
             er.emitParticleAtEntity = function (w, who, type) {
@@ -187,16 +174,13 @@
                 const show = () => {
                     emitCrit.call(this, w, who, type);
                     const e = (this.particleEmitters || []).at(-1);
-                    if (e && e.attachedEntity === who && typeof e.update === 'function') e.update = during(e.update);   // it goes on for two more ticks
+                    if (e && e.attachedEntity === who && typeof e.update === 'function') e.update = during(e.update);
                 };
                 if (this !== er || !who || typeof who.hurtTime !== 'number') return show();
                 const kind = /magic/i.test(type.particleName || type.getParticleName()) ? 'magic' : 'crit';
                 let left = 3; const look = () => { const r = landed(who, kind); if (r > 0) show(); else if (!r && left--) setTimeout(look, 55); };
                 look();
             };
-            // The particle setting is a dice roll for each particle, and Max FPS puts it at 20%. That's fine for smoke, but you
-            // want to see every crit. Only the real ones: arrows and some trails use the same little stars, those follow the setting.
-            // Block Hunt never shows particles because they would give players away, so nothing changes there.
             if (typeof spawn === 'function') er.spawnEffectParticle = function () {
                 const s = burst && Y.settings(), full = s && s.particles && s.particles.value > 0 && G().serverInfo.serverCategory !== 'blockhunt';
                 if (!full) return spawn.apply(this, arguments);

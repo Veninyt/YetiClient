@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Yeti News, events and server ratings. All of it goes over the Yeti server (online.js), so nothing is
-// loaded or sent before somebody agreed to the terms.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -17,8 +15,6 @@
     const H = { news: [], events: [], off: [], why: '', at: 0, stars: {}, starsAt: 0, starsState: '', state: '' };
     const onPage = id => { try { return Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === id; } catch (e) { return false; } };
     const repaint = id => { if (onPage(id)) { Y.menu._keepScroll = true; Y.menu.refresh(); } };
-    // The server falls asleep when nobody plays, and starting it again takes a minute. Without a limit a request to a
-    // server that never wakes up would wait forever
     const WAIT = 90000, noAnswer = e => e && e.name === 'TimeoutError' ? 'The Yeti server doesn\'t answer. Try again in a few minutes' : 'Could not reach the Yeti server';
     async function get(path) {
         const r = await fetch(Y.online.address() + path, { credentials: 'omit', signal: AbortSignal.timeout(WAIT) });
@@ -47,10 +43,9 @@
         H.starsAt = Date.now(); H.starsState = 'loading';
         const show = () => { repaint('ratings'); if (Y.mainMenu) Y.mainMenu.sync(); };
         const slow = setTimeout(() => { H.starsState = 'slow'; show(); }, 4000);
-        try { H.stars = await get('/ratings'); H.starsState = 'ok'; await findPages().catch(() => {}); } catch (e) { H.starsState = 'error'; H.starsAt = Date.now() - 540000; }   // again in a minute
+        try { H.stars = await get('/ratings'); H.starsState = 'ok'; await findPages().catch(() => {}); } catch (e) { H.starsState = 'error'; H.starsAt = Date.now() - 540000; }
         clearTimeout(slow); show();
     }
-    // the server sleeps when nobody plays, so the first try can take a minute
     let first = false;
     setInterval(() => {
         if (document.hidden || !allowed()) return;
@@ -58,10 +53,9 @@
         const old = Date.now() - H.at; if (old > 900000 || H.state === 'error' && old > 90000) { H.at = Date.now(); load(); }
         if (!Y.inWorld()) loadStars();
     }, 3000);
-    Y.on('hub-changed', () => setTimeout(load, 200 + Math.random() * 4000));   // not everybody at once
+    Y.on('hub-changed', () => setTimeout(load, 200 + Math.random() * 4000));
     Y.on('say', t => Y.toast('Yeti News: ' + t, 9000));
 
-    // a mod that a Miniblox update broke can be turned off for everybody until there's a fix. It comes back by itself
     function applyOff() {
         const mine = (Y.data('offByServer') || []).slice();
         for (const id of H.off) {
@@ -74,17 +68,14 @@
     }
     Y.on('mod', (m, on) => { if (on && allowed() && H.off.includes(m.id)) setTimeout(applyOff, 0); });
 
-    // what you got from events
     const OWNER = new Set(['shinyyeti', 'shinyyetiv2']);
     const gifts = () => [...(Y.cosmetics ? Y.cosmetics.event : []), ...(Y.emotes ? Y.emotes.list.filter(e => e.group === 'event').map(e => ({ id: e.id, name: e.name, kind: 'emote' })) : [])];
-    // the owner has everything. There's no name in the main menu, so remember who it was last
     const isOwner = () => { const n = Y.online.myName().toLowerCase(); if (n && !!Y.data('isOwner') !== OWNER.has(n)) Y.data('isOwner', OWNER.has(n)); return n ? OWNER.has(n) : !!Y.data('isOwner'); };
     const has = id => (Y.data('earned') || []).includes(id) || isOwner();
-    // with Yeti Online on this happens by itself
     const claimRow = ui => Y.mods.isOn('online') && Y.online.shows('share') ? null : ui.buttonsRow('Did you win something?', 'With Yeti Online off, your client doesn\'t hear about it. This asks the Yeti server once, with your player name. Only you will see what you wear.', [{ label: 'Look', kind: 'go', onClick: Y.online.mine }]);
     const nameOf = id => { const e = gifts().find(x => x.id === id); return e ? 'the ' + e.name.replace(/^The /, '') + ' ' + e.kind : 'something new'; };
     Y.on('me', j => {
-        if (!('items' in j)) return;   // a server from before events, or one that just woke up
+        if (!('items' in j)) return;
         const had = Y.data('earned'), now = j.items || [], won = j.won || [];
         Y.data('myBadge', j.b || ''); Y.data('earned', now);
         for (const w of won) Y.toast(`${w.title}: you got ${[w.item && nameOf(w.item), w.b && 'a new badge color'].filter(Boolean).join(' and ')}`, 9000);
@@ -139,7 +130,6 @@
         el.appendChild(s);
     }
 
-    // news
     const unseen = () => { const seen = Y.data('newsSeen') || 0; return H.news.filter(n => n.at > seen).length; };
     Y.menu.addPage({
         id: 'news', get label() { const n = unseen(); return n ? `Yeti News (${n})` : 'Yeti News'; }, title: 'Yeti News', icon: 'news', color: '#ffb454', order: 47,
@@ -167,7 +157,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // ratings
     const TAGS = [['fun', 'Really fun'], ['friendly', 'Nice people'], ['pretty', 'Looks great'], ['smooth', 'Runs smoothly'], ['fair', 'Fair'], ['beginner', 'Good for beginners'], ['laggy', 'Laggy'], ['empty', 'Too empty'], ['unfair', 'Unfair'], ['rude', 'Rude people'], ['confusing', 'Confusing'], ['boring', 'Gets boring']];
     const tagName = id => (TAGS.find(t => t[0] === id) || [0, ''])[1];
     const star = (on, size) => Y.icon('star', on ? '#ffd24a' : '#ffffff', size || 17);
@@ -178,7 +167,6 @@
         const keys = Object.keys(all); if (keys.length > 400) delete all[keys.find(k => !H.stars[k]) || keys[0]];
         all[place] = name; Y.data('placeNames', all);
     }
-    // Miniblox's names in the address of a game and inside of it aren't always the same
     const SLUG = { 'murder-mystery': 'murder', 'one-in-the-quiver': 'oitq', 'bridge-duels': 'duelsbridge' };
     function placeOf(tile) {
         const href = /\/game\/([a-z0-9-]+)/.exec(tile.getAttribute('href') || ''); if (href) return 'game:' + (SLUG[href[1]] || href[1].replace(/[^a-z0-9]/g, ''));
@@ -191,7 +179,6 @@
         return '';
     }
     const rated = () => Y.data('rated') || {};
-    // the planets that are running right now, from the list Miniblox loads for its menu
     function running() {
         const el = document.querySelector('.titleDash'), out = new Map(); let f = el && el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))];
         for (let i = 0; f && i < 120; i++, f = f.return) {
@@ -201,7 +188,6 @@
         }
         return out;
     }
-    // Miniblox doesn't list all of its games every day, but each one still has a page and a picture
     const pages = {}; let gotPages = false;
     async function findPages() {
         if (gotPages || !Object.keys(H.stars).some(k => k.startsWith('game:'))) return;
@@ -211,16 +197,13 @@
             pages[place] = { slug, pic: pic ? pic[1] : '' };
         }
     }
-    // everything with a rating, best first
     function best() {
         const live = running(); for (const [k, s] of live) if (H.stars[k]) learn(k, s.worldName);
         const all = names();
-        // a planet that isn't running and that you never saw only has its number
         const nameFor = p => { const [kind, id] = p.split(':'); return all[p] || (kind === 'planet' ? 'Planet ' + id : id.charAt(0).toUpperCase() + id.slice(1)); };
         return Object.entries(H.stars).map(([place, s]) => ({ place, name: nameFor(place), stars: s[0], votes: s[1], tags: s[2], live: live.get(place), pic: live.has(place) ? live.get(place).splashArtUrl || '' : (pages[place] || {}).pic || '', can: place.startsWith('planet:') || !!pages[place] }))
             .sort((a, b) => b.stars - a.stars || b.votes - a.votes || a.name.localeCompare(b.name));
     }
-    // the same things Miniblox does for a link to a game or a planet
     function join(place) {
         if (pages[place]) {
             const slug = pages[place].slug, lang = (/^\/[a-z]{2}(?=\/|$)/.exec(location.pathname) || [''])[0], state = { modeDetail: slug };
@@ -228,7 +211,6 @@
         }
         const id = +place.split(':')[1], g = G(); if (g && typeof g.joinPlanet === 'function') g.joinPlanet(id); else location.href = '/?planet=' + id;
     }
-    // what to say while there's nothing to show: [text, button, what the button does]
     function starsNote() {
         if (!Y.mods.isOn('online')) return ['Ratings need the Yeti Online mod.', 'Turn it on', () => { Y.mods.setOn(Y.mods.get('online'), true); if (Y.mainMenu) Y.mainMenu.sync(); }];
         if (!allowed()) return ['Ratings come from the Yeti server, so you have to agree to the terms first.', 'Read and agree', () => Y.menu.open('legal')];
@@ -262,7 +244,7 @@
     function here() {
         if (!Y.inWorld()) return null;
         const place = Y.online.place(); if (!place) return null;
-        let name = ''; try { const i = G().serverInfo; name = place.startsWith('planet:') ? i.serverName : (names()[place] || i.serverCategory); } catch (e) { /* loading */ }
+        let name = ''; try { const i = G().serverInfo; name = place.startsWith('planet:') ? i.serverName : (names()[place] || i.serverCategory); } catch (e) {}
         if (place.startsWith('planet:')) learn(place, name);
         name = Y.strip(name).trim(); return { place, name: name ? name[0].toUpperCase() + name.slice(1) : 'This server' };
     }
@@ -281,7 +263,6 @@
             const o = ui.section(''); ui.optionRows(mod, o.rows); el.appendChild(o);
         }
     });
-    // after a while somewhere, ask once
     let stay = null, card = null;
     Y.on('tick', () => {
         if (!Y.inWorld()) return;
@@ -305,7 +286,6 @@
         }
         card.querySelector('.yt-ob').prepend(st);
     }, 1500));
-    // stars on the games and planets of Miniblox's own menu, the new menu draws its own
     setInterval(() => {
         if (document.hidden || Y.inWorld()) return;
         const on = mod._on && mod.o.tiles && allowed();
@@ -319,7 +299,6 @@
         }
         try { oldMenu(on && !document.documentElement.classList.contains('ytm')); } catch (e) { Y.WARN('rated servers', e); }
     }, 2500);
-    // the rated servers under everything else in Miniblox's own menu
     let low = null, lowSig = '', lowAll = false;
     function oldMenu(on) {
         const tiles = on ? [...document.querySelectorAll('.titleDash>:nth-child(2) .titleTile')] : [], last = tiles[tiles.length - 1];

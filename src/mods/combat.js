@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Hitboxes, crosshair and health bars. Only changes what you see, hits are left alone.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -16,7 +15,6 @@
     const P = () => { const g = G(); return g && g.player; };
     const now = () => performance.now();
 
-    // pieces of the game, found by shape
     const X = { hb: null, tags: null, tried: 0 };
     async function find() {
         if (X.hb && X.tags) return;
@@ -31,12 +29,11 @@
                     else if (!X.tags && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') X.tags = v;
                 } catch (e) {}
             }
-        } catch (e) { /* try again on the next world */ }
+        } catch (e) {}
     }
     find();
     Y.on('join', find);
 
-    // who can be hit
     const isPlayer = e => !!(e && e.profile);
     const health = e => { try { if (typeof e.getHealth === 'function') return num(e.getHealth(), NaN); } catch (er) {} return num(e && e.health, NaN); };
     const maxHealth = e => { try { if (typeof e.getMaxHealth === 'function') return num(e.getMaxHealth(), 20); } catch (er) {} return num(e && e.maxHealth, 20) || 20; };
@@ -48,7 +45,6 @@
         const hp = health(e);
         return !(hp <= 0);
     }
-    // the game's reach: 5 in creative, otherwise what the held item allows (at least 3), never past the 4.5 pick ray
     function reachOf(p) {
         try { if (p.abilities && p.abilities.creative) return 5; } catch (e) {}
         let r = 0;
@@ -60,7 +56,6 @@
         try { if (typeof p.getEyeHeight === 'function') h = num(p.getEyeHeight(), 1.62); } catch (e) {}
         return { x: p.pos.x, y: p.pos.y + h, z: p.pos.z };
     }
-    // distance from a point to a box w wide and h tall standing at (x, y, z)
     function boxDist(e, x, y, z, w, h) {
         const hw = w / 2;
         const dx = Math.max(x - hw - e.x, 0, e.x - x - hw), dy = Math.max(y - e.y, 0, e.y - y - h), dz = Math.max(z - hw - e.z, 0, e.z - z - hw);
@@ -69,7 +64,6 @@
     function targeted(me) {
         try { const o = G().controller.objectMouseOver, e = o && o.entity; return e && hittable(e, me) ? e : null; } catch (er) { return null; }
     }
-    // this frame's view of the fight, worked out at most once per frame
     const F = { t: -1, me: null, eye: null, reach: 3, target: null, byPos: new Map() };
     function frameState() {
         const t = now();
@@ -83,7 +77,6 @@
     }
     const hexRgb = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); const n = m ? parseInt(m[1], 16) : 0xffffff; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
-    // combat hitboxes
     const HB = { r: null, col: null, rgb: { base: [1, 1, 1], reach: [1, 0.13, 0.13], aim: [1, 0.13, 0.13] } };
     function hbColors() { HB.rgb = { base: hexRgb(hb.o.base), reach: hexRgb(hb.o.color), aim: hexRgb(hb.o.aim ? hb.o.aimColor : hb.o.color) }; }
     function colorFor(pos, w, h) {
@@ -95,12 +88,11 @@
         if (e === f.target) return HB.rgb.aim;
         return boxDist(f.eye, pos.x, pos.y, pos.z, w, h) <= f.reach ? HB.rgb.reach : base;
     }
-    // gives Miniblox's hitbox renderer a color per box. Its submit/commit/grow are wrapped on the one instance.
     function hbPatch() {
         const g = G(), r = g && g.gameScene && g.gameScene.debugHitboxRenderer;
         if (!r) return false;
         if (r.__yt) { HB.r = r; return r.__yt === true; }
-        const proto = Object.getPrototypeOf(r), names = Object.getOwnPropertyNames(proto).filter(n => n !== 'constructor');   // the constructor's text is the whole class
+        const proto = Object.getPrototypeOf(r), names = Object.getOwnPropertyNames(proto).filter(n => n !== 'constructor');
         const src = n => { try { return typeof proto[n] === 'function' ? String(proto[n]) : ''; } catch (e) { return ''; } };
         const commit = names.find(n => /instanceCount\s*=\s*this\.count/.test(src(n)));
         const grow = names.find(n => /this\.capacity\s*\*\s*2/.test(src(n)));
@@ -119,7 +111,7 @@
             const i = this.count;
             submit.call(this, pos, w, h);
             let c = null;
-            try { c = colorFor(pos, w, h); } catch (e) { /* draw it plain */ }
+            try { c = colorFor(pos, w, h); } catch (e) {}
             if (!c) { const u = mat.uniforms && mat.uniforms.color && mat.uniforms.color.value; c = u ? [u.r, u.g, u.b] : [1, 1, 1]; }
             const a = HB.col.array, k = i * 3;
             a[k] = c[0]; a[k + 1] = c[1]; a[k + 2] = c[2];
@@ -129,20 +121,17 @@
             r[grow] = function () { og.call(this); const n = make(this.capacity); n.array.set(HB.col.array.subarray(0, Math.min(HB.col.array.length, n.array.length))); HB.col = n; this.geometry.setAttribute('ytColor', n); };
         }
         const oc = proto[commit];
-        r[commit] = function () { oc.call(this); if (this.count > 0) { try { HB.col.addUpdateRange(0, this.count * 3); } catch (e) { /* older three */ } HB.col.needsUpdate = true; } };
+        r[commit] = function () { oc.call(this); if (this.count > 0) { try { HB.col.addUpdateRange(0, this.count * 3); } catch (e) {} HB.col.needsUpdate = true; } };
         r.__yt = true; HB.r = r;
         return true;
     }
     function showingHitboxes() { try { return !!(X.hb && (X.hb.showHitboxes || X.hb.debug)); } catch (e) { return false; } }
-    /** Goes through Miniblox's setting. Flipping the renderer alone only reaches the players standing there right now:
-     *  anyone who respawns or walks back into view gets a new model, and that one reads the setting. */
     function setHitboxes(on) {
         const s = Y.settings();
         try { if (s && s.showHitboxes) s.showHitboxes.value = on; } catch (e) {}
         try { if (X.hb && X.hb.showHitboxes !== on) X.hb.showHitboxes = on; } catch (e) {}
         return !!((s && s.showHitboxes) || X.hb);
     }
-    // models that were made while the setting and the renderer disagreed
     function hbCatchUp() {
         if (!showingHitboxes()) return;
         try { for (const e of G().world.entities.values()) if (e && e.mesh && e.mesh.debugVisible === false) e.mesh.debug = true; } catch (e) {}
@@ -163,7 +152,6 @@
         onOption() { hbColors(); }
     });
     if (Y.data('hitboxKey') === 'F8') Y.data('hitboxKey', 'H');
-    // the key flips Miniblox's own "Show hitboxes", so it works the same with the mod on or off
     window.addEventListener('keydown', e => {
         if (e.repeat || Y.keys.binding || !Y.inWorld() || Y.typing() || Y.menu.isOpen()) return;
         if (!Y.keys.hit(e, Y.keys.get(hb, 'toggle'))) return;
@@ -179,7 +167,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // crosshair indicator
     const XCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 svg.yt-xh > g:last-of-type{fill:var(--yt-xh)!important}
@@ -234,7 +221,6 @@ svg.yt-xhb{transition:transform 80ms linear}`;
     });
     Y.on('frame', () => { if (xh && (xh._on || (xsvg && xsvg.classList.contains('yt-xh')))) { try { xhFrame(); } catch (e) {} } });
 
-    // health indicator
     const HCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-hpb{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.1em;pointer-events:none;line-height:1;margin-bottom:.15em}

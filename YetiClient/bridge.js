@@ -5,10 +5,8 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Passes questions from update.js and accounts.js on to the worker, a page can't talk to an extension by itself
 (() => {
     const html = document.documentElement;
-    // the Chrome Web Store updates its extensions on its own
     html.dataset.yetiFrom = 'update_url' in chrome.runtime.getManifest() ? 'store' : 'folder';
     if (location.hostname === 'miniblox.io') html.dataset.yetiAccounts = '1';
     window.addEventListener('message', e => {

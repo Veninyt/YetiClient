@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The mods FireClient has in Minecraft: HUD, visuals, utility, kits and chat commands
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -21,7 +20,6 @@
     const now = () => performance.now();
     const num = Y.num;
 
-    // game pieces found by shape
     const Ex = {
         items: null, stack: null, ctrl: null, hand: null, tried: 0,
         async load() {
@@ -38,7 +36,7 @@
                             else if (!this.stack && v.PB_EMPTY !== undefined && typeof v.fromProto === 'function') this.stack = v;
                         } else if (v && typeof v === 'object') {
                             if (!this.ctrl && typeof v.giveHotbarItem === 'function') this.ctrl = v;
-                            else if (!this.hand && v.camera && v.camera.isCamera && 'fireMesh' in v) this.hand = v;   // the first-person hand view
+                            else if (!this.hand && v.camera && v.camera.isCamera && 'fireMesh' in v) this.hand = v;
                         }
                     } catch (e) {}
                 }
@@ -55,7 +53,6 @@
     const dimName = id => ({ '-1': 'Nether', 0: 'Overworld', 1: 'End', 2: 'Aether' })[id] || 'Dimension ' + id;
     const local = t => Y.chat.local(t);
 
-    // keep a property at our value while a switch is on, without fighting the game every frame
     function pin(obj, prop, fn) {
         if (!obj) return null;
         const pins = obj.__ytPins || Object.defineProperty(obj, '__ytPins', { value: {}, enumerable: false }).__ytPins;
@@ -69,21 +66,17 @@
     }
     const unpin = (obj, prop) => { if (obj && obj.__ytPins && obj.__ytPins[prop]) obj.__ytPins[prop].release(); };
 
-    // hud
     const hudMod = (def, render, hud) => {
         const m = Y.define(Object.assign({ cat: 'hud', defaultOn: false }, def));
         if (m) Y.hud.add(Object.assign({ id: def.id, mod: def.id, label: def.name, render: () => render(m) }, hud || {}));
         return m;
     };
 
-    // FPS
-    // counts what the game really draws, which is less than the screen's own rate when there's an FPS limit
     let frames = 0, acc = 0, worst = 0, fps = 0, low = 0, drawn = 0, gap = 0;
     Y.on('frame', dt => { const g = Y.game(), at = g && g.lastRenderTime; acc += dt; gap += dt; if (at === undefined || at !== drawn) { drawn = at; frames++; if (gap > worst) worst = gap; gap = 0; } if (acc >= 1) { fps = Math.round(frames / acc); low = worst > 0 ? Math.round(1 / worst) : fps; frames = 0; acc = 0; worst = 0; } });
     hudMod({ id: 'fps', name: 'FPS', item: 'clock', defaultOn: true, options: [{ id: 'low', label: 'Show the lowest FPS too', type: 'bool', def: false }] },
         m => fps + ' FPS' + (m.o.low ? ` <span class="yt-dim">low ${low}</span>` : ''), { anchor: 'tl', order: 1, every: 250 });
 
-    // Coordinates
     const facing = yaw => {
         const i = ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4;
         return [['North', '-Z'], ['West', '-X'], ['South', '+Z'], ['East', '+X']][i];
@@ -96,20 +89,22 @@
         const p = P(); if (!p || !p.pos) return null;
         const f = v => m.o.dec ? v.toFixed(1) : Math.floor(v);
         const lines = [`XYZ ${f(p.pos.x)} ${f(p.pos.y)} ${f(p.pos.z)}`];
-        // no Nether coordinates here: in Miniblox they are the same as in the overworld, not 8 times smaller
         if (m.o.facing) { const fc = facing(num(p.yaw, 0)); lines.push(`${fc[0]} <span class="yt-dim">(${fc[1]})</span>`); }
         if (m.o.biome) { let dim = 0; try { dim = num(G().world.dimensionId, 0); } catch (e) {} lines.push(`<span class="yt-dim">${dimName(dim)}</span>`); }
         return lines.join('<br>');
     }, { anchor: 'tl', order: 2, every: 50 });
 
-    // Angle
+    hudMod({ id: 'day', name: 'Day Counter', item: 'clock', desc: 'Which day it is on the planet you are on.', options: [{ id: 'time', label: 'Show the time too', type: 'bool', def: false }] }, m => {
+        const w = G() && G().world, t = w ? num(w.worldTime, NaN) : NaN; if (!(t >= 0)) return null;
+        const min = Math.floor((t % 24000) * 0.06), two = n => String(n).padStart(2, '0');
+        return `Day ${Math.floor(t / 24000) + 1}` + (m.o.time ? ` <span class="yt-dim">${two((Math.floor(min / 60) + 6) % 24)}:${two(min % 60)}</span>` : '');
+    }, { anchor: 'tl', order: 5, every: 1000 });
+
     hudMod({ id: 'angle', name: 'Angle Display', item: 'arrow', desc: 'Shows your yaw and pitch.' }, () => {
         const p = P(); if (!p) return null;
         return `Yaw ${wrap180(180 - deg(num(p.yaw, 0))).toFixed(1)} / Pitch ${(-deg(num(p.pitch, 0))).toFixed(1)}`;
     }, { anchor: 'tl', order: 3, every: 50 });
 
-    // Armor
-    // Miniblox keeps wear on the stack as itemDamage (getItemDamage()), and the limit on the item (getMaxDamage())
     const dmgOf = s => { try { return num(typeof s.getItemDamage === 'function' ? s.getItemDamage() : s.itemDamage, 0); } catch (e) { return 0; } };
     const durOf = s => {
         try {
@@ -125,7 +120,6 @@
         } catch (e) { return null; }
     };
     const durColor = p => p > 0.6 ? '#6fe06f' : p > 0.3 ? '#ffd24a' : '#ff6b6b';
-    // Armor Display: the game's real item icons (they follow your texture pack), with durability like an inventory slot
     const isBowLike = s => !!(s && s.item && /(^|:)(bow|crossbow)$/.test(String(s.item.name)));
     const countArrows = inv => {
         let n = 0;
@@ -163,7 +157,7 @@
             if (ic) {
                 const bar = d && o.bar && d.pct < 1 ? `<span class="yt-durbar"><span style="width:${Math.max(1, Math.round(d.pct * 100))}%;background:${col}"></span></span>` : '';
                 box = `<span class="yt-icbox" style="width:${sz}px;height:${sz}px">${ic}${bar}${count ? `<span class="yt-cnt">${count}</span>` : ''}</span>`;
-            } else box = `<span>${esc(titleCase(s.item.name))}${count ? ' x' + count : ''}</span>`;   // icons still loading
+            } else box = `<span>${esc(titleCase(s.item.name))}${count ? ' x' + count : ''}</span>`;
             let txt = '';
             if (d && o.dura === 'number') txt = `<span style="color:${col}">${d.left}</span>`;
             else if (d && o.dura === 'percent') txt = `<span style="color:${col}">${Math.round(d.pct * 100)}%</span>`;
@@ -178,9 +172,7 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // (Health Display and Saturation were replaced by the Health Indicator in combat.js)
 
-    // Reach
     let reach = null;
     const reachMod = hudMod({ id: 'reach', name: 'Reach Display', item: 'iron_sword', desc: 'How far away your last hit was.', defaultOn: true,
         options: [{ id: 'hitOnly', label: 'Only hits that landed', type: 'bool', def: true }, { id: 'secs', label: 'Show for', type: 'range', min: 1, max: 10, step: 1, def: 3, fmt: v => v + 's' }] },
@@ -194,7 +186,6 @@
     window.addEventListener('mousedown', e => {
         if (e.button !== 0 || !Y.playing()) return;
         const p = P(), t = looked(); if (!p || !t) return;
-        // Don't hit dead
         if (Y.mods.isOn('nodead') && (num(t.deathTime, 0) > 0 || (Number.isFinite(health(t)) && health(t) <= 0) || t.dead)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
         if (!Y.mods.isOn('reach')) return;
         const hurt = e => num(e.hurtTime, 0), d = distToBox(t, eyePos(p)), hurt0 = hurt(t), most = Y.hitTries ? Y.hitTries() : 6;
@@ -205,7 +196,6 @@
     }, true);
     Y.define({ id: 'nodead', name: "Don't Hit Dead", item: 'rotten_flesh', cat: 'utility', defaultOn: true, desc: 'Ignores clicks on things that are already dead.' });
 
-    // Ping, the same number the tab list shows
     const myPing = () => { try { const g = G(); return num(g.playerList.playerDataMap.get(g.player.id).ping, NaN); } catch (e) { return NaN; } };
     hudMod({ id: 'ping', name: 'Ping', item: 'clock', desc: 'Your connection to the server.', defaultOn: true,
         options: [{ id: 'color', label: 'Color it', type: 'bool', def: true }] },
@@ -214,7 +204,6 @@
         return `Ping ${m.o.color ? `<span style="color:${v < 90 ? '#6fe06f' : v < 180 ? '#ffd24a' : '#ff6b6b'}">${Math.round(v)} ms</span>` : Math.round(v) + ' ms'}`;
     }, { anchor: 'tl', order: 6, every: 500 });
 
-    // TPS
     let tps = null, tpsLast = null;
     Y.on('tick', () => {
         const g = G(); if (!g || !g.world || !Y.inWorld()) { tpsLast = null; return; }
@@ -229,7 +218,6 @@
     hudMod({ id: 'tps', name: 'TPS', item: 'repeater', desc: 'How fast the server is running. 20 is full speed.' },
         () => tps == null ? 'TPS ...' : `TPS <span style="color:${tps > 18 ? '#6fe06f' : tps > 14 ? '#ffd24a' : '#ff6b6b'}">${Math.min(20, tps).toFixed(1)}</span>`, { anchor: 'tl', order: 7, every: 500 });
 
-    // Highest block
     let bpCtor = null;
     function topY(x, z) {
         try { const bm = window.__BLOXMAP__; if (bm && bm.store && typeof bm.store.height === 'function') { const v = bm.store.height(x, z); if (v >= 0) return v; } } catch (e) {}
@@ -247,7 +235,6 @@
         return topCache.v == null ? null : `Highest block ${topCache.v}`;
     }, { anchor: 'tl', order: 8, every: 250 });
 
-    // Built-in Miniblox readouts (FPS, ping, coordinates, CPS) in one place
     Y.define({
         id: 'gamehud', name: 'Miniblox Counters', item: 'comparator', cat: 'hud', always: true, desc: 'The FPS, ping and CPS counters Miniblox already has.',
         extraRows(into, ui) {
@@ -259,8 +246,6 @@
         }
     });
 
-    // visuals
-    // Fullbright
     const fb = { pinned: [], mats: 0, retry: 0 };
     function fbApply(on) {
         for (const [o, k] of fb.pinned) unpin(o, k);
@@ -268,7 +253,6 @@
         if (!on) return;
         const g = G(); if (!g) return;
         try {
-            // chunks share one material per kind (solid, see-through like leaves and glass, water); light all of them
             const cm = g.chunkRenderManager, done = new Set();
             const lift = u => { if (u && !done.has(u)) { done.add(u); pin(u, 'value', x => typeof x === 'number' ? Math.max(x, 1) : x); fb.pinned.push([u, 'value']); } };
             if (cm && cm.meshes) for (const v of cm.meshes.values()) {
@@ -285,13 +269,27 @@
     Y.define({ id: 'fullbright', name: 'Fullbright', item: 'torch', cat: 'visual', defaultOn: false, desc: 'See in the dark.',
         enable() { fbApply(true); }, disable() { fbApply(false); } });
     Y.on('join', () => { if (Y.mods.isOn('fullbright')) setTimeout(() => fbApply(true), 1526); });
-    // pick up a material kind that wasn't loaded yet (no water or glass in view when it was turned on)
     Y.on('tick', () => { if (Y.mods.isOn('fullbright') && Y.inWorld() && (!fb.pinned.length || (fb.mats < 6 && ++fb.retry % 20 === 0))) fbApply(true); });
 
-    // Fire on your screen and the block texture inside walls
+    const left = { box: null, hand: null };
+    function swapHands() {
+        const hd = overlayGroups(), cam = hd && Ex.hand && Ex.hand.camera; if (!cam || left.hand === hd || !hd.offHandSwing) return;
+        swapBack();
+        const box = left.box = new hd.offHandSwing.constructor(); left.hand = hd;
+        box.scale.x = -1; cam.add(box); box.add(hd, hd.offHandSwing);
+    }
+    function swapBack() {
+        const { box, hand } = left; left.box = left.hand = null; if (!box) return;
+        const cam = box.parent; if (cam) cam.add(hand, hand.offHandSwing);
+        box.removeFromParent();
+    }
+    Y.define({ id: 'lefthand', name: 'Left Hand', item: 'iron_sword', cat: 'visual', defaultOn: false, desc: 'Hold your items in your left hand. The offhand goes to the right.',
+        enable() { swapHands(); }, disable() { swapBack(); } });
+    Y.on('tick', () => { if (Y.mods.isOn('lefthand') && Y.inWorld()) swapHands(); });
+
     const ov = { fire: false, wall: false, on: null };
     function overlayGroups() {
-        const find = cam => cam && cam.children ? cam.children.find(c => c && 'fireGroup' in c) : null;
+        const find = cam => cam && cam.children ? cam.children.find(c => c && 'fireGroup' in c) || (left.box && left.box.parent === cam ? left.hand : null) : null;
         if (!Ex.hand) Ex.load();
         const g = G();
         return find(Ex.hand && Ex.hand.camera) || find(g && g.gameScene && g.gameScene.camera) || null;
@@ -314,14 +312,12 @@
             const o = this.o;
             pin(hd.fireGroup, 'visible', v => { ov.fire = v; return o.mode === 'off' ? false : v; });
             pin(hd.suffocationGroup, 'visible', v => { ov.wall = v; return o.wall ? false : v; });
-            // squash the flames toward the bottom edge of the screen, which is about 0.4 down
             const low = o.mode === 'low' ? o.height / 100 : 1;
             hd.fireGroup.scale.y = low; hd.fireGroup.position.y = -0.4 * (1 - low);
             hd.fireGroup.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity = 1 - o.see / 100; } });
             ov.on = hd; ov.kids = hd.fireGroup.children.length;
         }
     });
-    // the game makes the flames the first time you burn, and a new hand after some reloads of the world
     Y.on('tick', () => { if (!Y.mods.isOn('overlays') || !Y.inWorld()) return; const hd = overlayGroups(); if (hd && (hd !== ov.on || hd.fireGroup.children.length !== ov.kids)) { ovMod.disable(); ovMod.apply(); } });
     Y.hud.add({ id: 'overlays', mod: 'overlays', anchor: 'bc', order: 30, label: 'On fire label', render: () => {
         if (!ovMod.o.label) return null;
@@ -331,7 +327,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Hit color
     const hit = { method: null, color: null, hex: '', wrapped: new WeakSet() };
     Y.src().then(src => { const m = src && src.match(/\.([\w$]+)\(\w\?[\w$]+:[\w$]+\),this\.prevHurtTint=/); if (m) hit.method = m[1]; });
     const hitMod = Y.define({
@@ -354,7 +349,7 @@
                             if (!hit.color || hit.hex !== hitMod.o.color) { hit.color = new c.constructor(hitMod.o.color); hit.hex = hitMod.o.color; }
                             return orig.call(this, hit.color);
                         }
-                    } catch (er) { /* fall through */ }
+                    } catch (er) {}
                     return orig.call(this, c);
                 };
                 hit.wrapped.add(pr);
@@ -362,7 +357,6 @@
         } catch (e) {}
     });
 
-    // Big items
     const bigMod = Y.define({ id: 'bigitems', name: 'Big Items', item: 'apple', cat: 'visual', defaultOn: false, desc: 'Makes dropped items bigger.',
         options: [{ id: 'size', label: 'Size', type: 'range', min: 1.2, max: 3, step: 0.1, def: 1.8, fmt: v => v.toFixed(1) + 'x' }],
         disable() { const g = G(); try { for (const e of g.world.entities.values()) if (e.mesh && e.mesh.__ytBig) { e.mesh.scale.setScalar(1); e.mesh.__ytBig = false; } } catch (er) {} } });
@@ -371,7 +365,6 @@
         try { for (const e of G().world.entities.values()) { if (!(e.type === 'item' || (e.item && e.item.item)) || !e.mesh) continue; e.mesh.scale.setScalar(bigMod.o.size); e.mesh.__ytBig = true; } } catch (er) {}
     });
 
-    // Thick block outline
     const ol = { mesh: null, key: '', orig: null };
     const olMod = Y.define({
         id: 'outline', name: 'Block Outline', item: 'glass', cat: 'visual', defaultOn: false, desc: 'Changes the outline of the block you look at.',
@@ -381,7 +374,6 @@
         onOption() { ol.key = ''; if (ol.mesh) { ol.mesh.material.color.set(this.o.color); ol.mesh.material.opacity = this.o.opacity / 100; } },
         disable() { if (ol.mesh) ol.mesh.visible = false; if (ol.orig) unpin(ol.orig, 'visible'); }
     });
-    // the game's three.js classes; asked again if the first try came before the game had loaded them
     let Cthree = null, threeBusy = false;
     const needThree = () => { if (!Cthree && !threeBusy) { threeBusy = true; Y.three().then(c => { Cthree = c; }).catch(() => {}).then(() => { threeBusy = false; }); } return Cthree; };
     needThree();
@@ -402,7 +394,6 @@
         g.setIndex(new C.BufferAttribute(new Uint32Array(I), 1));
         return g;
     }
-    // the game's own selection box: a Box3Helper named "wireframe" (older builds drew a 24-point LineSegments)
     function findOutline(scene) {
         return scene.children.find(o => o.type === 'Box3Helper' || (o.isLineSegments && o.box && o.box.isBox3)) ||
             scene.children.find(o => o.isLineSegments && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count === 24) || null;
@@ -423,32 +414,29 @@
         if (!ol.want) { ol.mesh.visible = false; return; }
         const o = ol.orig;
         let bb;
-        if (o.box && o.box.isBox3) bb = o.box;   // already in world space
+        if (o.box && o.box.isBox3) bb = o.box;
         else { o.updateMatrixWorld(); o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); }
         if (!isFinite(bb.min.x) || bb.isEmpty()) { ol.mesh.visible = false; return; }
-        // half-thickness: the chosen width, but never under about one real pixel, so the line can't break into dots
-        // when Miniblox's dynamic resolution draws the world at a lower resolution
         let t = olMod.o.width * 0.0045;
         try {
             const cam = g.gameScene.camera, cv = ol.cv && ol.cv.isConnected ? ol.cv : (ol.cv = document.querySelector('#canvas-holder canvas'));
             if (cam && cv && cv.height) {
                 const e = cam.matrixWorld.elements, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
                 const d = Math.max(0.5, Math.hypot(cx - e[12], cy - e[13], cz - e[14]));
-                const ppu = cv.height / (2 * Math.tan((cam.fov || 70) * Math.PI / 360)) / d;   // drawing-buffer pixels per block at that distance
+                const ppu = cv.height / (2 * Math.tan((cam.fov || 70) * Math.PI / 360)) / d;
                 t = Math.max(t, (0.45 + olMod.o.width * 0.15) / ppu);
             }
-        } catch (e) { /* keep the plain width */ }
+        } catch (e) {}
         t = Math.round(t * 2000) / 2000;
         const key = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z, t, olMod.o.fill].map(v => typeof v === 'number' ? v.toFixed(4) : v).join();
         if (key !== ol.key) {
             ol.key = key; ol.mesh.geometry.dispose();
-            const o = t * 1.05;   // bars sit just outside the block, none of them buried in it
+            const o = t * 1.05;
             ol.mesh.geometry = outlineGeo(Cthree, [bb.min.x - o, bb.min.y - o, bb.min.z - o], [bb.max.x + o, bb.max.y + o, bb.max.z + o], t, olMod.o.fill);
         }
         ol.mesh.visible = true;
     });
 
-    // Particles
     const partNames = [];
     Y.src().then(src => { const re = /this\.[A-Z_]+=new \w+\(`([a-z_]+)`,\d+,!?[01]/g; let m; const s = new Set(); while ((m = re.exec(src || ''))) s.add(m[1]); partNames.push(...[...s].sort()); });
     const partMod = Y.define({
@@ -475,21 +463,19 @@
     }
     Y.on('join', w => wrapParticles(w));
 
-    // Sounds + subtitles (both through Howler, which the game plays every sound with)
     const soundNames = () => { const out = new Set(); try { for (const hw of (window.Howler && window.Howler._howls) || []) for (const k in hw._sprite || {}) if (k !== '__default') out.add(k.replace(/\d+$/, '')); } catch (e) {} return [...out].sort(); };
     const readable = k => { const parts = String(k).replace(/\d+$/, '').split('/').filter(Boolean); const last = parts.pop() || k; const grp = parts.pop(); return titleCase(last.replace(/[.]/g, ' ')) + (grp && grp !== 'random' ? ' (' + titleCase(grp) + ')' : ''); };
     const sndMod = Y.define({
         id: 'sounds', name: 'Sounds', item: 'note_block', cat: 'utility', defaultOn: false, desc: 'Turn single sounds up or down.',
         options: [{ id: 'rules', label: 'Sound volumes', type: 'list', def: [], placeholder: 'sound, e.g. random/explode', suggest: soundNames, empty: 'No sounds changed',
             parse: v => { v = String(v || '').trim().replace(/\d+$/, ''); return v ? { k: v, v: 0 } : null; }, show: r => readable(r.k) + ' (' + r.k + ')',
-            extra(li, r, i, paint, m) {   // volume picker on each rule
+            extra(li, r, i, paint, m) {
                 const sel = h(`<select class="yt-in" style="height:24px;padding:0 4px;width:auto">${[[0, 'Off'], [0.25, '25%'], [0.5, '50%'], [1.5, '150%'], [2, '200%']].map(([v, l]) => `<option value="${v}"${+r.v === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`);
                 sel.onchange = () => { const a = m.o.rules.slice(); a[i] = Object.assign({}, a[i], { v: +sel.value }); Y.mods.setOpt(m, 'rules', a); };
                 li.appendChild(sel);
             } }]
     });
     const subs = [];
-    // what a sound is, in the words Minecraft uses for it. Anything new in Miniblox falls back to its own name
     const MOBS = { irongolem: 'Iron golem', endermen: 'Enderman', zombiepig: 'Zombie pigman' };
     const DOES = { hurt: 'hurts', hit: 'hurts', death: 'dies', kill: 'dies', step: 'walks', walk: 'walks', 'cow/say': 'moos', 'pig/say': 'oinks', 'sheep/say': 'baahs', 'chicken/say': 'clucks', 'chicken/plop': 'lays an egg',
         'zombie/say': 'groans', 'zombie/metal': 'hits a door', 'zombie/wood': 'hits a door', 'zombie/woodbreak': 'breaks a door', 'zombie/remedy': 'snuffles', 'zombie/infect': 'infects', 'zombie/unfect': 'is cured', 'skeleton/say': 'rattles', 'skeleton/shoot': 'shoots', 'creeper/say': 'hurts',
@@ -589,7 +575,6 @@
         }).join('');
     } });
 
-    // Shadows (Miniblox's settings, remembered and restored)
     Y.define({ id: 'shadows', name: 'No Shadows', item: 'coal', cat: 'visual', defaultOn: false,
         enable() { Y.settingsReady().then(s => {
             if (!s || !Y.mods.isOn('shadows')) return;
@@ -600,10 +585,9 @@
         }); },
         disable() { const s = S(), was = Y.data('shadowsWas'); if (s && was) { for (const k in was) if (s[k]) s[k].value = was[k]; Y.data('shadowsWas', null); } } });
 
-    // Freelook: look around without turning
     const fl = { on: false, saved: null };
     function flMove(e) {
-        if (!fl.on || !document.pointerLockElement) return;   // menus still need the mouse
+        if (!fl.on || !document.pointerLockElement) return;
         e.stopImmediatePropagation();
         const rig = camRig(); if (!rig) return;
         const sens = 2e-5 * (num(S() && S().mouseSensitivity && S().mouseSensitivity.value, 100) || 100);
@@ -611,7 +595,6 @@
         rig.pitch.rotation.x = clamp(rig.pitch.rotation.x - (e.movementY || 0) * sens, -1.55, 1.55);
     }
     window.addEventListener('mousemove', flMove, true);
-    // change the camera view the way F5 does: set the number, then let the game move the camera and show or hide your model
     function setPerspective(p, v) {
         if (!p || p.perspective === v) return;
         p.perspective = v;
@@ -648,8 +631,6 @@
     window.addEventListener('blur', () => { if (!flToggle()) flStop(); });
     Y.on('leave', flStop); Y.on('death', flStop);
 
-    // utility
-    // Toggle sneak: tap crouch to stay crouched, tap again to stand
     const ts = { latched: false, eatUp: false };
     const tsMod = Y.define({
         id: 'togglesneak', name: 'Toggle Sneak', item: 'leather_boots', cat: 'utility', defaultOn: false, desc: 'Press once to sneak and again to stop.',
@@ -660,10 +641,10 @@
     });
     const isCrouch = e => {
         const c = tsMod.o.crouch;
-        if (!c) return Y.gameKeys.codes('alt').includes(e.code);   // Miniblox's own sneak keys
+        if (!c) return Y.gameKeys.codes('alt').includes(e.code);
         return e.code === c || Y.keyId(e).split('+').pop() === c.split('+').pop();
     };
-    if (tsMod && tsMod.o.crouch === 'ShiftLeft') Y.mods.setOpt(tsMod, 'crouch', '');   // old default; Shift is sprint in Miniblox
+    if (tsMod && tsMod.o.crouch === 'ShiftLeft') Y.mods.setOpt(tsMod, 'crouch', '');
     window.addEventListener('keydown', e => {
         if (!e.isTrusted || !isCrouch(e) || !Y.mods.isOn('togglesneak') || e.repeat || !Y.playing()) return;
         if (ts.latched) ts.latched = false; else { ts.latched = true; ts.eatUp = true; }
@@ -675,7 +656,6 @@
     Y.on('leave', () => { ts.latched = false; ts.eatUp = false; });
     Y.hud.add({ id: 'togglesneak', mod: 'togglesneak', anchor: 'tl', order: 20, label: 'Sneaking', render: () => tsMod.o.label && ts.latched ? 'Sneaking <span class="yt-dim">(toggled)</span>' : null });
 
-    // Toggle sprint: always sprinting until you press the sprint key. Miniblox still decides when you can (food, sneaking, eating).
     const spr = { off: false, input: null, down: false };
     async function sprInput() {
         if (spr.input) return;
@@ -693,7 +673,7 @@
     });
     window.addEventListener('keydown', e => {
         if (!e.isTrusted || !isSprintKey(e) || !spMod._on || !Y.playing()) return;
-        e.stopImmediatePropagation();   // the game would sprint for as long as the key is down
+        e.stopImmediatePropagation();
         if (e.repeat || spr.down) return;
         spr.down = true; spr.off = !spr.off;
         const p = P();
@@ -707,9 +687,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Flight speed (creative)
-    // Miniblox reads the player's own flySpeed. The one in abilities is only sent around and saved.
-    // Only in a private world with nobody else in it, so it never gives you an edge over anyone.
     const alone = () => { try { const g = G(); return g.serverInfo.accessControl === 'private' && g.playerList.playerDataMap.size < 2; } catch (e) { return false; } };
     let flyBase = null;
     const flyBack = () => { const p = P(); if (p && flyBase != null) p.flySpeed = flyBase; flyBase = null; };
@@ -726,7 +703,6 @@
     });
     Y.on('leave', flyBack);
 
-    // Death info
     let deadShown = false, lastPos = null;
     const deathMod = Y.define({ id: 'deathinfo', name: 'Death Info', item: 'bone', cat: 'utility', defaultOn: true, desc: 'Tells you in chat where you died.',
         options: [{ id: 'copy', label: 'Copy the coordinates', type: 'bool', def: false }] });
@@ -744,11 +720,8 @@
         Y.emit('death', at);
     });
 
-    // Coords to chat + auto message
-    // both open the chat with the text typed in (Enter sends it), unless "Send right away" is on
-    // All chat keys share one wait, so swapping between them doesn't get around it. Repeating a message takes longer.
     const WAIT = 3000, WAIT_SAME = 10000;
-    const said = new Map();   // message -> when
+    const said = new Map();
     let saidAt = -1e9, toldAt = 0;
     function mayTalk(text) {
         const t = performance.now(), again = text.startsWith('/') || !said.has(text) ? 0 : said.get(text) + WAIT_SAME - t;
@@ -771,12 +744,11 @@
             { id: 'now', label: 'Send right away', desc: 'Otherwise it waits in the chat box.', type: 'bool', def: false }],
         keys: { send: { label: 'Send', def: 'Y', ctx: 'world', down() { chatOut(amMod.o.text, amMod.o.now); } } } });
 
-    // Command keys: one key per command
     const ckMod = Y.define({
         id: 'cmdkeys', name: 'Command Keys', item: 'command_block', cat: 'utility', defaultOn: true, desc: 'Puts commands like /spawn on a key.',
         options: [{ id: 'list', label: 'Commands', type: 'list', def: [], placeholder: '/spawn', empty: 'No commands yet',
             parse: v => { v = String(v || '').trim(); if (!v) return null; return { cmd: v.startsWith('/') ? v : '/' + v, key: '' }; }, show: r => r.cmd,
-            extra(li, r, i, paint, m) {   // a key button on each command
+            extra(li, r, i, paint, m) {
                 const b = Y.ui.keyButton(() => (m.o.list[i] || {}).key || '', v => { const a = m.o.list.slice(); a[i] = Object.assign({}, a[i], { key: v }); Y.mods.setOpt(m, 'list', a); });
                 b.style.height = '26px'; b.style.minWidth = '64px'; b.style.fontSize = '12px';
                 li.appendChild(b);
@@ -790,9 +762,7 @@
         chatOut(r.cmd, true);
     }, true);
 
-    // kits
     const kits = () => Y.data('kits') || {};
-    // A kit from somebody else can have anything in it, so only what belongs in one is taken over
     function tidyData(v, deep) {
         if (v === null || typeof v === 'boolean' || typeof v === 'number') return v;
         if (typeof v === 'string') return v.slice(0, 4000);
@@ -840,7 +810,6 @@
             try { if (typeof inv.markDirty === 'function') inv.markDirty(); } catch (e) {}
         };
         const orig = inv.sendInventoryToServer, slot = inv.currentItem;
-        // the game sends the whole inventory after giving an item in creative; fill the kit in right before that
         inv.sendInventoryToServer = function () { inv.sendInventoryToServer = orig; fill(); return orig.call(this); };
         try { ctrl.giveHotbarItem(W.getItemByName('stone') || W.getItemByName((k.main.find(Boolean) || {}).n)); }
         finally { if (inv.sendInventoryToServer !== orig) inv.sendInventoryToServer = orig; }
@@ -853,7 +822,6 @@
         del(name) { const all = kits(); if (!all[name]) return false; delete all[name]; saveKits(all); return true; },
         async undo() { if (!undoInv) throw new Error('nothing to undo'); const u = undoInv; await applyKit(u); undoInv = null; },
         list: () => Object.keys(kits()).sort(), get: name => kits()[name], use: applyKit, tidy: tidyKit, count: k => kitCount(k),
-        // saves a kit under its name, or "name_2" when you already have one called that
         put(name, k) { const all = kits(), base = String(name || 'kit').trim().replace(/\s+/g, '_').slice(0, 40) || 'kit'; let n = base; for (let i = 2; Object.hasOwn(all, n); i++) n = base + '_' + i; all[n] = k; saveKits(all); return n; }
     };
     Y.kits = Kits;
@@ -891,9 +859,7 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // commands
     const SMALL = { a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 'ꜱ', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ' };
-    // a tiny calculator: + - * / % ^ and brackets, nothing else
     function calc(expr) {
         const s = String(expr).replace(/\s+/g, ''); let i = 0;
         const peek = () => s[i], eat = c => { if (s[i] === c) { i++; return true; } return false; };

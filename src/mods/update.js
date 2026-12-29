@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Looks for new versions on GitHub. Chrome only updates extensions from its own store, so for everybody else
-// the client can do it: with your OK it writes the new files into its own folder and reloads itself.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -14,9 +12,8 @@
     const REPO = 'Veninyt/YetiClient', HOUR = 3600000;
     const OWNER = 'https://github.com/Veninyt', PAGE = 'https://github.com/' + REPO;
     const CLIENT = Y.bundles.has('client');
-    // Safari and Firefox run it as a userscript, and the app for those does the updates
     const SCRIPT = document.documentElement.dataset.yetiFrom === 'script', FILE = `https://raw.githubusercontent.com/${REPO}/main/YetiClient.user.js`;
-    const U = { state: '', at: 0, busy: false, note: '' };   // state: '' | 'checking' | 'ok' | 'none' (nothing published yet) | 'error'
+    const U = { state: '', at: 0, busy: false, note: '' };
 
     const parts = v => String(v).split('.').map(n => +n || 0);
     function newer(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; }
@@ -39,7 +36,6 @@
         paint();
     }
 
-    // the folder YetiClient is in, remembered by the browser
     function db(mode, f) {
         return new Promise((res, rej) => {
             const r = indexedDB.open('yeti-update', 1);
@@ -77,10 +73,8 @@
             if (hex(await crypto.subtle.digest('SHA-256', data)) !== sum) throw new Error(p + ' arrived broken');
             out.push([p, data]);
         }
-        // the manifest goes last, so a half finished update still has the old version number
         return out.sort((a, b) => (a[0] === 'manifest.json') - (b[0] === 'manifest.json'));
     }
-    // quiet: only if the browser already lets us, without any window popping up
     async function install(quiet, dir) {
         const l = latest(); if (!l || U.busy || (!can() && !dir)) return false;
         U.busy = true; U.note = '';
@@ -133,7 +127,6 @@
         if (!tried && mod.o.auto && can()) { tried = true; install(true).then(done => { if (!done) tell(l); }); return; }
         if (!tried) { tried = true; tell(l); }
     });
-    // a card on the main menu, once a day for every version
     let due = null;
     function tell(l) { const key = l.v + ' ' + new Date().toDateString(); if (Y.data('told') !== key) due = [l, key]; }
     Y.on('tick', () => {

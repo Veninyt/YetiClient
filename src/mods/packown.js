@@ -5,16 +5,13 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Your own resource packs without Miniblox's upload. That one needs its Eternus rank, because it stores the pack on Miniblox's
-// server. This reads the .zip here, keeps it in the browser and hands it to packstack.js. Nobody else gets to see it.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || !Y.packs || !Y.packs.sortZip || Y.packs.own) return;
     const M = Y.packs.game, BASE = 1024;
-    const live = new Map();   // id -> what's saved for it
+    const live = new Map();
 
-    // the browser's own database, one entry per pack
     let dbP = null;
     const db = () => dbP || (dbP = new Promise((res, rej) => {
         const r = indexedDB.open('yeti-packs', 1);
@@ -23,21 +20,18 @@
     }).catch(e => { dbP = null; throw e; }));
     const ask = async (mode, f) => { const s = (await db()).transaction('packs', mode).objectStore('packs'); return new Promise((res, rej) => { const r = f(s); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); s.transaction.onabort = () => rej(s.transaction.error); }); };
 
-    // where the textures are in the game's big picture changes with some updates, then a saved one doesn't fit anymore
     const layout = tiles => { let a = tiles.length; for (const t of tiles) for (const c of t.n + t.x + ',' + t.y) a = Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0; return a.toString(36); };
     const bitmap = data => createImageBitmap(new Blob([data], { type: 'image/png' }));
     const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; };
     function bytes(c) { const s = atob(c.toDataURL('image/png').split(',')[1] || ''), b = new Uint8Array(s.length); if (!s) throw new Error('This pack is too big for your PC, try a smaller size'); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
 
-    // One picture with all of the pack's textures, on top of Miniblox's.
     async function sheet(files, tiles) {
         const got = [];
         for (let i = 0; i < tiles.length; i += 80) await Promise.all(tiles.slice(i, i + 80).map(async t => {
             const d = files.get('block/' + t.n); if (!d) return;
-            try { got.push([t, await bitmap(d)]); } catch (e) { /* broken picture, Miniblox's stays */ }
+            try { got.push([t, await bitmap(d)]); } catch (e) {}
         }));
         if (!got.length) return { k: 1, n: 0, data: null };
-        // packs mix sizes, so it's as big as the biggest quarter of them. Miniblox doesn't go over 64x either
         const sizes = got.map(([t, b]) => b.width / t.w).sort((a, b) => b - a), want = sizes[sizes.length >> 2];
         const gl = document.createElement('canvas').getContext('webgl'), most = Math.min(4, (gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096) / BASE); if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
         let k = 1; while (k < want && k < most) k *= 2;
@@ -49,26 +43,22 @@
         return { k, n: got.length, data: bytes(out.canvas) };
     }
 
-    // Minecraft has two pictures for a double chest, one per half, and Miniblox has one. A box in there is unfolded like this:
-    // top and bottom next to each other, below that the four sides. The two halves touch where each of them has a side nobody sees.
-    const CHEST = [[0, 5, 14, 15], [19, 10, 14, 15], [0, 4, 1, 1]];   // lid, bottom, lock: where it starts, height, depth, width of a half
+    const CHEST = [[0, 5, 14, 15], [19, 10, 14, 15], [0, 4, 1, 1]];
     async function chest(left, right) {
         const [l, r] = await Promise.all([bitmap(left), bitmap(right)]), k = Math.max(1, Math.round(l.width / 64)), c = paper(128 * k, 64 * k);
         const put = (im, sx, sy, w, h, x, y) => c.drawImage(im, sx * im.width / 64, sy * im.height / 64, w * im.width / 64, h * im.height / 64, x * k, y * k, w * k, h * k);
         for (const [v, H, D, W] of CHEST) {
             const row = (im, from, to, y, h) => put(im, from, y, W, h, to, y);
-            for (const [from, to] of [[D, D], [D + W, D + 2 * W]]) { row(r, from, to, v, D); row(l, from, to + W, v, D); }   // both flat sides
-            row(r, D, D, v + D, H); row(l, D, D + W, v + D, H);                                       // one long side
-            row(l, 2 * D + W, 2 * D + 2 * W, v + D, H); row(r, 2 * D + W, 2 * D + 3 * W, v + D, H);   // the other one, the halves swap there
-            put(r, 0, v + D, D, H, 0, v + D); put(l, D + W, v + D, D, H, D + 2 * W, v + D);           // the ends
+            for (const [from, to] of [[D, D], [D + W, D + 2 * W]]) { row(r, from, to, v, D); row(l, from, to + W, v, D); }
+            row(r, D, D, v + D, H); row(l, D, D + W, v + D, H);
+            row(l, 2 * D + W, 2 * D + 2 * W, v + D, H); row(r, 2 * D + W, 2 * D + 3 * W, v + D, H);
+            put(r, 0, v + D, D, H, 0, v + D); put(l, D + W, v + D, D, H, D + 2 * W, v + D);
         }
         l.close(); r.close(); return bytes(c.canvas);
     }
-    // Villagers come in layers since 1.14: the body, clothes, and something for the job
     const JOBS = { farmer: ['farmer'], librarian: ['librarian', 'cartographer'], priest: ['cleric'], smith: ['armorer', 'weaponsmith', 'toolsmith'], butcher: ['butcher', 'leatherworker'] };
     async function layers(list) { const all = await Promise.all(list.map(bitmap)), n = Math.max(...all.map(b => b.width)), c = paper(n, n); for (const b of all) { c.drawImage(b, 0, 0, n, n); b.close(); } return bytes(c.canvas); }
 
-    // armor and mobs are files of their own in the game
     async function singles(files) {
         const armor = {}, mobs = {}, sk = Y.skins(), one = n => files.get(n);
         for (const m of Object.keys((sk && sk.armor) || {})) for (const [i, dir] of [[1, 'humanoid'], [2, 'humanoid_leggings']]) {
@@ -85,7 +75,7 @@
         return { armor, mobs };
     }
 
-    const urls = new Map();   // pack id -> links to its pictures
+    const urls = new Map();
     function link(id, data) { const u = URL.createObjectURL(new Blob([data], { type: 'image/png' })); if (!urls.has(id)) urls.set(id, []); urls.get(id).push(u); return u; }
     function show(p) {
         const armor = new Map(), mobs = new Map();
@@ -102,7 +92,7 @@
         if (!n && !Object.keys(armor).length && !Object.keys(mobs).length) throw new Error('Nothing in this pack fits Miniblox');
         const keep = {}; for (const [name, d] of files) if (name.startsWith('block/')) keep[name] = d;
         const name = Y.strip(file.name.replace(/\.zip$/i, '')).slice(0, 40).trim() || 'Resource pack';
-        for (const p of [...live.values()]) if (p.name === name) await remove(p.id, true);   // the same pack again, like a new version
+        for (const p of [...live.values()]) if (p.name === name) await remove(p.id, true);
         const p = { id: 'yeti-' + Date.now().toString(36), name, at: Date.now(), k, layout: layout(tiles), sheet: data, armor, mobs, files: keep };
         show(p);
         let saved = true;
@@ -115,7 +105,6 @@
         if (!quiet || Y.packs.stack.on.includes(id)) { Y.packs.stack.set(Y.packs.stack.on.filter(x => x !== id)); await Y.packs.stack.settled(); }
         await ask('readwrite', s => s.delete(id)); drop(id);
     }
-    // before the game's packs get put together for the first time
     async function load() {
         let list = []; try { list = await ask('readonly', s => s.getAll()); } catch (e) { Y.WARN('your packs', e); }
         if (!list.length) return;

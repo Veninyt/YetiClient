@@ -9,7 +9,7 @@
 import base64, glob, io, json, os, sys
 from PIL import Image, ImageDraw, ImageEnhance, ImageFile
 
-ImageFile.LOAD_TRUNCATED_IMAGES = True   # some museum downloads miss their last two bytes
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'data', 'capes.js')
@@ -47,7 +47,6 @@ def p(*a):
     return os.path.join(SRC, *a)
 
 
-# paintings: file, name, left, top, width of the cut (height follows)
 S = 6
 for f, name, x, y, w in [
     ('wave', 'The Great Wave', 60, 0, 208), ('starry', 'Starry Night', 20, 0, 246), ('cafe', 'Cafe Terrace', 90, 0, 390),
@@ -65,7 +64,6 @@ for f, name, x, y, w in [
     add(f, name, 'Paintings', ImageEnhance.Color(im).enhance(1.12), 40)
 
 
-# file, id, name, middle of the cut (0 to 1 across and down), how much of the picture it takes, turned
 def cut(folder, group, rows, colour=1.1):
     for f, cid, name, cx, cy, z, *turn in rows:
         im = Image.open(p(folder, str(f) + '.jpg')).convert('RGB')
@@ -117,7 +115,6 @@ cut('aic', 'Fabrics', [
 ])
 
 
-# pixel art scenes
 def one(pattern):
     return Image.open(glob.glob(p(pattern))[0]).convert('RGBA')
 
@@ -153,7 +150,6 @@ for f, n in (('purplenebula', 'Purple Nebula'), ('bluenebula', 'Blue Nebula')):
     im = Image.open(p('raw', f + '.png')).convert('RGB').crop((60, 0, 380, 512)).resize((80, 128), Image.LANCZOS)
     add(f, n, 'Scenes', ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(1.4)).enhance(1.7))
 
-# emblems: a 16 pixel icon on a plain cape with a hem
 sheet = Image.open(p('onebit.png')).convert('RGBA')
 for cid, name, col, row, bg, hem, ink in [
     ('skull', 'Skull', 38, 11, '#1b1c22', '#101116', '#e9e6da'), ('heart', 'Heart', 39, 10, '#f3e9e4', '#d9c6bf', '#c8323c'),
@@ -198,7 +194,6 @@ for cid, name, col, row, bg, hem, ink in [
     im.paste(Image.new('RGB', (16, 16), ink), (2, 6), icon.getchannel('A'))
     add(cid, name, 'Emblems', im, 8)
 
-# patterns: Kenney's three greys turned into three colours
 tiles = one('x/patterns/*tilemap_grayscale_packed.png').convert('L')
 for cid, name, col, row, dark, midc, light in [
     ('hearts', 'Little Hearts', 2, 4, '#d8435a', '#f7d9dc', '#ffffff'), ('crosses', 'Crosses', 3, 4, '#e8eef4', '#7c93a8', '#ffffff'),
@@ -218,7 +213,6 @@ for cid, name, col, row, dark, midc, light in [
             im.putpixel((x, y), hexrgb(dark if v < 60 else light if v > 200 else midc))
     add(cid, name, 'Patterns', im, 8)
 
-# flags hang from their left side, so they are turned with the corner on top
 FLAGS = 'us:United States gb:United Kingdom ca:Canada mx:Mexico br:Brazil ar:Argentina cl:Chile co:Colombia pe:Peru fr:France de:Germany it:Italy es:Spain pt:Portugal nl:Netherlands be:Belgium ch:Switzerland at:Austria se:Sweden no:Norway fi:Finland dk:Denmark is:Iceland ie:Ireland pl:Poland ua:Ukraine cz:Czechia ro:Romania hu:Hungary gr:Greece tr:Turkey jp:Japan kr:South_Korea in:India id:Indonesia ph:Philippines vn:Vietnam au:Australia nz:New_Zealand za:South_Africa eg:Egypt ng:Nigeria ma:Morocco jm:Jamaica il:Israel pk:Pakistan gb-eng:England gb-sct:Scotland gb-wls:Wales'
 FLAGS += (' cu:Cuba do:Dominican Republic pr:Puerto Rico cr:Costa Rica pa:Panama gt:Guatemala hn:Honduras sv:El Salvador ec:Ecuador bo:Bolivia py:Paraguay'
           ' uy:Uruguay ve:Venezuela ht:Haiti tt:Trinidad and Tobago bs:Bahamas bb:Barbados ru:Russia by:Belarus kz:Kazakhstan uz:Uzbekistan ge:Georgia am:Armenia'
@@ -239,7 +233,6 @@ for code, name in names:
     if not os.path.exists(f):
         print('no flag', code); continue
     im = Image.open(f).convert('RGB')
-    # cut the long side so the shape fits a cape, keeping the corner by the pole
     want = im.height * 1.6
     if im.width > want:
         cut = im.width - want

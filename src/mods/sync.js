@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Desync Fix: water and lava that isn't really there, golden apples that don't count, and chunks that got out of step.
-// Miniblox shows some things before its server agreed to them. Here the server always has the last word.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -28,10 +26,7 @@
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Load the chunks around you again', 'For blocks that look wrong.', [{ label: 'Reload', onClick: refresh }])); }
     });
 
-    // water and lava
-    // Using a bucket sends no position, the server looks for the block itself. While you move or turn it can end up on another
-    // one than your game did, or on none at all. So everything your game changes by itself is a guess until the server answers.
-    const spots = new Map();   // "x,y,z" -> { pos, chunk, known: what the server has there, held, list: the guesses since then }
+    const spots = new Map();
     let collecting = null, bills = [], acks = false;
     const keyOf = p => p.x + ',' + p.y + ',' + p.z;
     const liquidOf = st => { try { const n = st.getBlock().name; return /water|lava/.test(n) ? (/water/.test(n) ? 'water' : 'lava') : ''; } catch (e) { return ''; } };
@@ -45,7 +40,7 @@
         if (!w || w.__ytSync || typeof w.setBlockState !== 'function' || typeof w.handleBlockUpdate !== 'function') return;
         const set = w.setBlockState, update = serverUpdate = w.handleBlockUpdate;
         w.setBlockState = function (pos, state) {
-            if (collecting && pos) { try { collecting.push({ pos, was: this.getBlockState(pos), now: state }); } catch (e) { /* not loaded */ } }
+            if (collecting && pos) { try { collecting.push({ pos, was: this.getBlockState(pos), now: state }); } catch (e) {} }
             return set.apply(this, arguments);
         };
         w.handleBlockUpdate = function (e) {
@@ -54,20 +49,18 @@
         };
         Object.defineProperty(w, '__ytSync', { value: true });
     }
-    // true: don't show it, something newer you did there is still on its way
     function fromServer(w, e) {
         const s = spots.get(keyOf(e));
         if (!s) { elsewhere(w, e); return false; }
         const last = s.list[s.list.length - 1], i = s.list.findIndex(g => g.id === e.id);
         if (chunkAt(w, s.pos) !== s.chunk || idAt(w, s.pos) !== last.id) { spots.delete(keyOf(e)); return false; }
-        if (i >= 0) s.list.splice(0, i + 1);                                  // a right guess
-        else if (e.id === (s.known.e || s.known.state).id) s.list.shift();    // nothing changed there: the server said no
+        if (i >= 0) s.list.splice(0, i + 1);
+        else if (e.id === (s.known.e || s.known.state).id) s.list.shift();
         s.known = { e }; s.held = true;
         if (s.list.length) return true;
         spots.delete(keyOf(e));
         return false;
     }
-    // the server put your water or lava next to where it looked like it went, so the first one was never there
     function elsewhere(w, e) {
         const p = P(); if (!p || !p.pos || Math.hypot(e.x + 0.5 - p.pos.x, e.y - 1 - p.pos.y, e.z + 0.5 - p.pos.z) > 8) return;
         let from = null, at = 0;
@@ -79,7 +72,7 @@
         if (wet) wet.at.push({ x: e.x, y: e.y, z: e.z });
     }
     function showKnown(w, s, shown) {
-        if (chunkAt(w, s.pos) !== s.chunk) return false;                      // the chunk came in again, so it is right already
+        if (chunkAt(w, s.pos) !== s.chunk) return false;
         const cur = idAt(w, s.pos), want = (s.known.e || s.known.state).id;
         if (cur === want || (!s.held && cur !== shown)) return false;
         if (s.known.e) serverUpdate.call(w, s.known.e); else w.setBlockState(s.pos, s.known.state);
@@ -109,8 +102,6 @@
         };
         Object.defineProperty(pr, '__ytSync', { value: true });
     }
-    // Servers that move you by your keys say which ones they already did. A bucket is used in between, so once they are past
-    // it and no block came with that, there won't be one. The others don't say it, there it's the ping and a bit.
     function answered(g, t) {
         const p = P(), list = p && p.pendingInputs;
         if (acks && list && p.inputSequenceNumber > g.seq) {
@@ -134,20 +125,17 @@
         if (bills.length) bills = bills.filter(b => { if (t < b.due) return true; giveBack(p, b); return false; });
         if (wet && !spots.size && t > wet.next) leftovers(w, t);
     }
-    // your bucket is full again and that wasn't you: the server didn't let you
     function refused(p, g) {
         if (!p || !g.liquid || g.off || p.abilities.creative || !g.after || g.after.item === g.before.item) return false;
         const st = p.inventory.main[g.slot];
         return !!st && st !== g.stack && st !== g.after && st.item === g.before.item;
     }
-    // no answer and still the bucket your game made up: put back what you had
     function giveBack(p, b) {
         const inv = p && p.inventory; if (!mod._on || !inv || p.abilities.creative || b.last.off || !b.last.after) return;
         if (inv.main[b.last.slot] !== b.last.after || b.last.after.item === b.first.before.item) return;
         inv.main[b.last.slot] = b.first.before; G().info.touchInventory();
     }
-    // Water that flowed out dries up by itself. What still stands there a while later without anything feeding it isn't real.
-    let wet = null;   // where you used a bucket: { at, next, seen, q: a position to look things up with }
+    let wet = null;
     function leftovers(w, t) {
         const found = new Map(), look = (x, y, z) => { wet.q.set(x, y, z); const s = w.getBlockState(wet.q), l = liquidOf(s); return l ? { l, id: s.id, level: +s.getProp('level') || 0 } : null; };
         const around = wet.at.slice(-6), done = new Set();
@@ -164,17 +152,15 @@
         if (!found.size || still.length) {
             wet = null;
             const chunks = new Set(still.map(([k]) => { const [x, , z] = k.split(',').map(Number); return (x >> 4) + ',' + (z >> 4); }));
-            for (const c of [...chunks].slice(0, 4)) { try { ask(...c.split(',').map(Number)); } catch (e) { /* unloaded */ } }
+            for (const c of [...chunks].slice(0, 4)) { try { ask(...c.split(',').map(Number)); } catch (e) {} }
             return;
         }
-        // lava takes 1.5 seconds for every block, water a quarter of that
         wet.seen = found; wet.next = t + ([...found.values()].some(b => b.l === 'lava') ? 3500 : 1000);
         if ((wet.tries = (wet.tries || 0) + 1) > 12) wet = null;
     }
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // asks the server for a chunk once more, past Miniblox's own chunk cache
     let asked = 0;
     function ask(cx, cz) {
         const cm = G().chunkManager, rm = G().chunkRenderManager;
@@ -190,16 +176,13 @@
         const cx = Math.floor(p.pos.x) >> 4, cz = Math.floor(p.pos.z) >> 4, list = [];
         for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) list.push([cx + x, cz + z, x * x + z * z]);
         list.sort((a, b) => a[2] - b[2]);
-        const next = () => { if (!Y.inWorld()) return; for (const c of list.splice(0, 5)) { try { ask(c[0], c[1]); } catch (e) { /* unloaded */ } } if (list.length) setTimeout(next, 200); };
+        const next = () => { if (!Y.inWorld()) return; for (const c of list.splice(0, 5)) { try { ask(c[0], c[1]); } catch (e) {} } if (list.length) setTimeout(next, 200); };
         next();
         Y.toast('Loading the chunks around you again');
     }
     Y.reloadChunks = refresh;
 
-    // food
-    // The server finishes a bite, not your game. It runs about one ping behind, so letting go right when the animation ends
-    // is too early for it. The last bite holds on until the server says it's done.
-    let holding = null, through = false;   // through: waited long enough, don't hold it a second time
+    let holding = null, through = false;
     const eating = p => { const s = p && p.itemInUse; if (!s) return false; try { const a = s.item.getItemUseAction(s); return a === 1 || a === 2; } catch (e) { return false; } };
     const lastBite = p => mod._on && mod.o.food && eating(p) && p.itemInUseCount <= Math.min(8, 2 + Math.ceil(ping() / 50));
     function letGo(done) {
@@ -236,7 +219,6 @@
         c.onStoppedUsingItem = function (p) { if (p === P() && lastBite(p)) { hold({ release: stop }); return; } return stop.apply(this, arguments); };
         Object.defineProperty(c, '__ytSync', { value: true });
     }
-    // The server sends your held item again when its count changes. Miniblox takes that for a new item and starts over.
     function hookInfo(info) {
         if (!info || info.__ytSync || typeof info.touchInventory !== 'function') return;
         const touch = info.touchInventory;
@@ -247,9 +229,9 @@
                     const st = p.inventory.main[p.itemInUseSlot];
                     if (st && st !== use && st.item === use.item && st.stackSize >= use.stackSize) p.itemInUse = st;
                 }
-            } catch (e) { /* not my problem */ }
+            } catch (e) {}
             const out = touch.apply(this, arguments);
-            if (spots.size) { try { settle(); } catch (e) { /* the next tick does it */ } }
+            if (spots.size) { try { settle(); } catch (e) {} }
             return out;
         };
         Object.defineProperty(info, 'touchInventory', { value: mine, configurable: true, writable: true });

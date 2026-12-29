@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Streamer mode. Miniblox has one on F9 that hides name tags and pop-ups, this one lets you pick what to hide.
-// Nothing is changed for anyone else and nothing is sent anywhere: names are swapped right before they are drawn.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -19,7 +17,7 @@
     const quote = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const NOTE = 'hidden';
-    var ready = false;   // it can be switched on while this file is still loading
+    var ready = false;
     const S = Y.define({
         id: 'streamer', name: 'Streamer Mode', icon: 'cam', cat: 'utility', page: 'streamer', defaultOn: false,
         desc: 'Hides names, servers, codes and friends while you record or stream.',
@@ -68,11 +66,9 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 `;
     (document.head || document.documentElement).appendChild(css);
 
-    // who is who
-    // name (lowercase) -> {name, kind}. A friend who is also in your game counts as a friend.
     const RANK = { other: 0, friend: 1, me: 2 };
     const known = new Map(), codes = new Set(), places = new Set();
-    const picked = () => Y.data('streamNames') || {};   // names you typed yourself: real (lowercase) -> fake
+    const picked = () => Y.data('streamNames') || {};
     let dirty = true;
     function learn(name, kind) {
         name = clean(name);
@@ -91,19 +87,18 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         const g = G(); if (!g) return;
         const p = g.player, pr = p && p.profile;
         if (p) { learn(p.name, 'me'); if (pr) { learn(pr.username, 'me'); learn(pr.prevUsername, 'me'); if (pr.email) codes.has(pr.email) || (codes.add(pr.email), dirty = true); if (pr.uuid) addCode(pr.uuid); } }
-        try { for (const d of g.playerList.playerDataMap.values()) learn(d && (d.name || d.username)); } catch (e) { /* not in a game */ }
-        try { for (const e of g.world.players.values()) if (e !== p) learn((e.profile && e.profile.username) || e.name); } catch (e) { /* not in a game */ }
+        try { for (const d of g.playerList.playerDataMap.values()) learn(d && (d.name || d.username)); } catch (e) {}
+        try { for (const e of g.world.players.values()) if (e !== p) learn((e.profile && e.profile.username) || e.name); } catch (e) {}
         const pt = g.party;
         if (pt) {
-            for (const list of [pt.members, pt.inviteMembers]) try { for (const m of list || []) learn(m && (m.username || m.name), 'friend'); } catch (e) { /* no party */ }
+            for (const list of [pt.members, pt.inviteMembers]) try { for (const m of list || []) learn(m && (m.username || m.name), 'friend'); } catch (e) {}
             for (const one of [pt.friendRequest, pt.gameInvite, pt.pendingInvite]) if (one) walk(one, 'friend', 0);
             addCode(pt.code); addCode(pt.inviteCode);
         }
-        try { for (const c of g.whispers.conversations.values()) learn(c && (c.username || c.name), 'friend'); } catch (e) { /* none yet */ }
+        try { for (const c of g.whispers.conversations.values()) learn(c && (c.username || c.name), 'friend'); } catch (e) {}
         const si = g.serverInfo;
         if (si && Y.inWorld()) { addPlace(si.serverName); addCode(si.inviteCode); }
     }
-    // friends only exist in what the server answers, so the names are read from those answers
     function walk(v, kind, deep) {
         if (!v || typeof v !== 'object' || deep > 5) return;
         if (Array.isArray(v)) { for (let i = 0; i < v.length && i < 500; i++) walk(v[i], kind, deep + 1); return; }
@@ -122,7 +117,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         };
     })().catch(e => Y.WARN('streamer names', e));
 
-    // made up names
     const A = 'Sunny Rusty Quiet Lucky Fuzzy Icy Sleepy Speedy Dusty Mossy Salty Cosmic Tiny Turbo Minty Foggy Sneaky Golden Hidden Wavy Crispy Stormy Pixel Neon'.split(' ');
     const B = 'Otter Panda Falcon Turnip Badger Pickle Comet Waffle Beetle Llama Raven Cactus Goblin Noodle Walrus Pebble Lynx Muffin Yak Gecko Acorn Squid Moth Biscuit'.split(' ');
     const given = new Map();
@@ -145,7 +139,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         return S.o.others === 'num' ? 'Player ' + g.n : g.fake;
     }
 
-    // finding them in text
     let RE = null; const swap = new Map(), cache = new Map();
     function build() {
         dirty = false; swap.clear(); cache.clear();
@@ -153,12 +146,10 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (S.o.server) for (const v of places) if (!swap.has(low(v))) swap.set(low(v), { to: String(S.o.serverName || 'Planet'), name: v, kind: 'place' });
         if (S.o.code) for (const v of codes) swap.set(low(v), { to: '******', name: v, kind: 'code' });
         const all = [...swap.values()].map(v => v.name).sort((a, b) => b.length - a.length).map(quote);
-        // color codes like \green\ are skipped so a player called Green doesn't break them
         RE = all.length ? new RegExp('(\\\\[a-z_]+\\\\|\\\\#[0-9a-f]{3,8}\\\\)|(?<![A-Za-z0-9_])(' + all.join('|') + ')(?![A-Za-z0-9_])', 'gi') : null;
     }
     const LINK = /(?:https?:\/\/|www\.|discord\.gg\/)[^\s\\]+/gi, MAIL = /[\w.+-]+@[\w-]+\.[a-z]{2,}/gi, IP = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?![\d.])/g;
     const JOIN = /(\/join\/)[A-Za-z0-9]+(?:\?ref=[\w-]+)?/gi, XYZ = /-?\d+(?:\.\d+)?(\s*\/\s*)-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?/g;
-    // text the game made (names, chat) is swapped freely. In buttons and labels a player called "Play" shouldn't rename Play.
     const sure = (v, hit, whole) => v.kind === 'code' || (hit === v.name && (whole || v.kind !== 'other' || /[^a-z]/.test(v.name) || v.name.length > 6));
     function hits(s, game) {
         const out = []; if (!RE) return out;
@@ -181,22 +172,19 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (!s || s.length < 3) return s;
         return patterns(cut(s, hits(s, game)), game);
     }
-    // for names that end up on a canvas (world map, replays, the scoreboard)
     Y.mask = s => { if (!on() || typeof s !== 'string') return s; if (dirty) build(); return maskText(s, true); };
     Y.learnName = (n, kind) => { learn(n, kind); };
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // the page's own text
-    const was = new WeakMap();   // text node -> what it said and what we wrote
+    const was = new WeakMap();
     const SKIP = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
     const said = n => { const w = was.get(n), v = n.nodeValue; return w && w.now === v ? w.real : v; };
     function write(n, real, now) {
         if (now === real) { was.delete(n); if (n.nodeValue !== real) n.nodeValue = real; return; }
         was.set(n, { real, now }); if (n.nodeValue !== now) n.nodeValue = now;
     }
-    // a head next to a name gives the player away too. Its picture usually loads a moment after the text.
-    const named = new WeakSet();   // lines with a swapped name in them
+    const named = new WeakSet();
     function head(im) {
         if (im.tagName !== 'IMG' || !/^blob:/.test(im.src) || im.closest('#yeti-root')) return;
         for (let el = im.parentElement, i = 0; el && i < 5; i++, el = el.parentElement) {
@@ -204,7 +192,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         }
     }
     const heads = el => { if (S.o.skins && el.nodeType === 1) { if (el.tagName === 'IMG') head(el); else el.querySelectorAll('img[src^="blob:"]').forEach(head); } };
-    function run(box) {   // one line of game text. A name can be split over several colored pieces, so they are read as one
+    function run(box) {
         const nodes = [];
         for (const c of box.children) if (c.tagName === 'SPAN' && c.hasAttribute('data')) for (const t of c.childNodes) if (t.nodeType === 3) nodes.push(t);
         const real = nodes.map(said), all = real.join('');
@@ -240,13 +228,12 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         done.clear();
         for (const m of list) { if (m.type === 'characterData') sweep(m.target); else if (m.type === 'childList') for (const n of m.addedNodes) sweep(n); }
         if (S.o.skins) for (const m of list) { if (m.type === 'attributes') { m.target.classList.remove('yt-sm-head'); head(m.target); } else for (const n of m.addedNodes) heads(n); }
-        done.clear(); eyes.takeRecords();   // those were ours
+        done.clear(); eyes.takeRecords();
     });
     function sweepAll() { if (!document.body) return; if (dirty) build(); done.clear(); sweep(document.body); done.clear(); heads(document.body); inputs(); eyes.takeRecords(); }
     let queued = false;
     const soon = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; if (on()) sweepAll(); }, 0); };
 
-    // boxes you can type or copy from
     const holders = new WeakMap();
     function inputs() {
         for (const i of document.querySelectorAll('input,textarea')) {
@@ -260,7 +247,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         }
     }
 
-    // the address bar has the join code in it
     let realUrl = null;
     const isJoin = u => { try { return /^\/join\//.test(new URL(u, location.origin).pathname); } catch (e) { return false; } };
     for (const k of ['pushState', 'replaceState']) {
@@ -276,12 +262,11 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         else if (realUrl && location.pathname === '/' && Y.inWorld()) { const u = realUrl; realUrl = null; history.replaceState(history.state, '', u); }
     }
 
-    // name tags
     let tags = null;
     async function hookTags() {
         if (tags) return;
         const ns = await Y.importModule(await Y.indexReady());
-        for (const v of Y.exportsOf(ns)) { try { if (v && typeof v === 'object' && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') { tags = v; break; } } catch (e) { /* not this one */ } }
+        for (const v of Y.exportsOf(ns)) { try { if (v && typeof v === 'object' && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') { tags = v; break; } } catch (e) {} }
         if (!tags) return;
         const orig = tags.submit;
         tags.submit = function (id, d) {
@@ -295,8 +280,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     }
     Y.on('settings', () => { hookTags().catch(e => Y.WARN('streamer tags', e)); });
 
-    // skins
-    const swapped = new Map();   // material -> the skin it had
+    const swapped = new Map();
     function skins() {
         const g = G(); if (!g || !g.world || !g.world.players) return;
         const want = on() && S.o.skins;
@@ -317,13 +301,10 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         for (const m of swapped.keys()) if (!live.has(m)) swapped.delete(m);
     }
 
-    // chat, whispers and desktop notifications
-    // Somebody who left is not in the player list any more, but their name is still in the chat
     const FRONT = '^(?:\\[[^\\]]*\\] ?|\\(\\d+\\) ?)*([A-Za-z0-9_.]{3,24})';
     const SAID = new RegExp(FRONT + ' ?[:>»]');
     const DID = new RegExp(FRONT + ' (?:(?:has )?(?:joined|left)|was|died|fell|burned|drowned|tried|went|walked|hit|blew|suffocated|starved|froze)\\b');
     const NOT_NAMES = /^(?:server|party|whisper|from|you|your|planet|map|team|game|round|match|the|this|that|there|everyone|nobody|someone|red|blue|green|yellow|aqua|pink|gray|white|black|orange|purple)$/i;
-    // "Map: Castle" looks just like somebody talking, but only real players come with a sender
     function heard(c) { const m = (c.from ? SAID : DID).exec(Y.fmt(c.text, true).trim()); if (m && !NOT_NAMES.test(m[1])) learn(m[1], 'other'); }
     const PRIVATE = /^(?:\\[^\\]+\\)*(?:Whisper|Party) ?>/i;
     function hookChat() {
@@ -331,7 +312,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         const c = g.chat;
         if (c && !c.__ytStream && typeof c.addChat === 'function') {
             const orig = c.addChat; Object.defineProperty(c, '__ytStream', { value: true });
-            try { for (const m of c.log || []) if (m && typeof m.text === 'string') heard(m); } catch (e) { /* nothing said yet */ }
+            try { for (const m of c.log || []) if (m && typeof m.text === 'string') heard(m); } catch (e) {}
             c.addChat = function (m) { try { if (m && typeof m.text === 'string') heard(m); } catch (e) {} if (on() && S.o.dms && m && typeof m.text === 'string' && PRIVATE.test(m.text)) return; return orig.apply(this, arguments); };
         }
         const w = g.whispers;
@@ -339,7 +320,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
             const orig = w.showAlert; Object.defineProperty(w, '__ytStream', { value: true });
             w.showAlert = function () { if (on() && S.o.dms) return; return orig.apply(this, arguments); };
         }
-        // Miniblox has a setting for this one. What you had it on is kept, also over a reload.
         const s = Y.settings(), hc = s && s.hideChat, kept = Y.data('chatWas');
         if (!hc) return;
         if (on() && S.o.chat) { if (kept == null) Y.data('chatWas', !!hc.value); if (!hc.value) hc.value = true; }
@@ -349,7 +329,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // the Social window has the friends list, messages and requests in it
     const MAIL_TITLE = /^(Messages|Mensajes|Mensagens|Nachrichten|Messaggi|Berichten|Wiadomości|Сообщения|Mesajlar|Pesan|Tin nhắn|メッセージ|메시지|消息|訊息)/;
     function social() {
         if (!on() || !(S.o.friends || S.o.dms)) return;
@@ -360,7 +339,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
             let hit = false;
             if (S.o.friends) for (let q = f, i = 0; q && i < 60 && !hit; q = q.return, i++) {
                 const v = q.memoizedProps && q.memoizedProps.value; if (!v || typeof v !== 'object') continue;
-                if ('outlet' in v) break;   // from here on it is the whole page
+                if ('outlet' in v) break;
                 hit = 'inboundRequests' in v && 'friends' in v;
             }
             if (hit || dms) {
@@ -390,7 +369,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     }
     Y.on('tick', () => { hookChat(); if (!on()) return; look(); social(); if (dirty) sweepAll(); else inputs(); address(); skins(); });
 
-    // settings page
     let show = false;
     function people(into, ui, el) {
         look();

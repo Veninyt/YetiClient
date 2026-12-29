@@ -25,8 +25,6 @@
         } finally { clearTimeout(t); }
     }
 
-    // finding the song
-    // "Somebody - Something (Official Video) [4K]" is what videos are called
     const NOISE = /\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|8k|m\/?v|remaster(ed)?|explicit|clip|colou?r coded|subtitles?|sub)\b[^)\]]*[)\]]/gi;
     const GUEST = /\s*[([]\s*(feat|ft|featuring|with|prod)\b[^)\]]*[)\]]|\s+(feat|ft|featuring)\.?\s.*$/gi;
     const VERSION = /\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo|soundtrack)\b[^-]*$/i;
@@ -48,7 +46,6 @@
         const t = like(tidy(x.trackName), w.title), a = w.by ? like(x.artistName, w.by) : 0.5, d = off(x, w);
         if (t < 0.5 || w.by && a < 0.3) return -1;
         let p = t * 3 + a * 3 + (d === null ? 0 : d <= 2 ? 3 : d <= 5 ? 1.5 : d <= 15 ? 0 : -3) + (x.syncedLyrics ? 2 : x.plainLyrics ? 0.5 : 0) + (x.hasWordSync && (d === null || d <= 2) ? 0.8 : 0);
-        // no idea who it's by: the one that is in there the most often is most likely it
         if (!w.by) p += all.filter(y => plain(y.artistName) === plain(x.artistName) && (d === null || off(y, w) <= 2)).length / all.length * 3;
         return p;
     }
@@ -59,14 +56,13 @@
         const tries = [() => ask('search', w.by ? { track_name: w.title, artist_name: w.by } : { track_name: w.title })];
         if (w.by && w.len) tries.push(() => ask('get', { track_name: w.title, artist_name: w.by, duration: Math.round(w.len) }));
         tries.push(() => ask('search', { q: (w.by + ' ' + w.title).trim() }));
-        if (s.video && s.by && like(s.by, w.by) < 0.3) tries.push(() => ask('search', { track_name: w.by, artist_name: w.title }));   // "Song - Artist"
+        if (s.video && s.by && like(s.by, w.by) < 0.3) tries.push(() => ask('search', { track_name: w.by, artist_name: w.title }));
         let went = 0, err = null;
         for (const go of tries) { try { add(await go()); went++; } catch (e) { err = e; } if (sure()) break; }
         if (!went) throw err;
         return { list, pick: best() };
     }
 
-    // reading the words: [{at, end, text, words: [{at, text}]}], times in seconds
     const CJK = /[\u3040-\u30ff\u3400-\u9fff]/, RTL = /[\u0590-\u08ff]/;
     const pieces = s => RTL.test(s) ? [s] : CJK.test(s) ? s.match(/[\u3040-\u30ff\u3400-\u9fff][^\w\u3040-\u30ff\u3400-\u9fff]*|[^\u3040-\u30ff\u3400-\u9fff]+/g) : s.match(/\S+\s*/g) || [];
     function unquote(v) {
@@ -75,7 +71,6 @@
         if (v[0] === '"') return JSON.parse(v);
         return v;
     }
-    // LRCLIB's own format has a time for every word, for some songs. It's YAML, but always these few keys
     function fromFile(y) {
         const out = []; let on = false, line = null, word = null;
         for (const raw of String(y || '').split('\n')) {
@@ -83,7 +78,7 @@
             if (!raw.trim()) continue;
             const m = /^(\s*)(- )?(\w+):(?: (.*))?$/.exec(raw); if (!m) return null;
             const [, pad, dash, key, val = ''] = m;
-            if (!pad && !dash) break;   // the next part of the file
+            if (!pad && !dash) break;
             if (dash && !pad) { line = { words: [] }; word = null; out.push(line); } else if (dash) { word = {}; line.words.push(word); }
             const o = word && pad.length + (dash ? 2 : 0) > 2 ? word : line;
             if (key === 'text') { if (/^[|>]/.test(val)) return null; o.text = unquote(val); } else if (key === 'start_ms') o.at = val / 1000; else if (key === 'end_ms') o.end = val / 1000;
@@ -99,7 +94,6 @@
         }
         return out.sort((a, b) => a.at - b.at);
     }
-    // no times for the words: long ones take longer to sing
     function spread(l, till) {
         const p = pieces(l.text), all = p.reduce((n, w) => n + w.length + 1, 0), len = Math.min((till - l.at) * 0.9, 0.5 + all * 0.085);
         let n = 0;
@@ -107,7 +101,7 @@
     }
     function read(x) {
         if (!x) return { lines: [], timed: false };
-        let lines = null; try { lines = x.hasWordSync ? fromFile(x.lyricsfile) : null; } catch (e) { /* the normal ones will do */ }
+        let lines = null; try { lines = x.hasWordSync ? fromFile(x.lyricsfile) : null; } catch (e) {}
         lines = lines || fromLrc(x.syncedLyrics);
         if (!lines.length) return { lines: String(x.plainLyrics || '').split(/\r?\n/).map(t => ({ text: t.trim() })), timed: false };
         lines.forEach((l, i) => {
@@ -119,10 +113,8 @@
         });
         return { lines, timed: true };
     }
-    // the same words with the times you pressed yourself, one for every line that isn't empty
     function retime(w, mine, len) {
         const L = w.lines.filter(l => l.text), n = Math.min(mine.length, L.length); if (!n) return w;
-        // stopped halfway: the lines after that move along with the last one, or share what's left of the song
         const last = mine[n - 1], by = w.timed ? last - L[n - 1].at : 0, gap = Math.max(1.5, ((len || last + (L.length - n + 1) * 4) - last) / (L.length - n + 1));
         const at = []; L.forEach((l, i) => { const t = i < n ? mine[i] : w.timed ? l.at + by : last + (i - n + 1) * gap; at.push(i ? Math.max(t, at[i - 1] + 0.05) : Math.max(0, t)); });
         const lines = L.map((l, i) => {
@@ -135,10 +127,9 @@
         return { lines, timed: true, mine: true };
     }
 
-    // the song that's on
     const S = { id: '', song: null, since: 0, state: '', list: [], pick: null, words: read(null), shift: 0, speed: 1, i: -1 };
     const cache = new Map();
-    const fixes = () => Y.data('lyricFixes') || {};   // what you changed: other words, or earlier and later
+    const fixes = () => Y.data('lyricFixes') || {};
     function fix(more) {
         const f = fixes(), had = f[S.id] || {}, all = Object.keys(f);
         delete f[S.id]; f[S.id] = Object.assign(had, more); if (all.length > 100) delete f[all[0]];
@@ -169,13 +160,11 @@
         if (!s) { if (S.id) { reset(); fill(); } return; }
         if (s.id !== S.id) { reset(); Object.assign(S, { id: s.id, since: t, state: 'wait' }); fill(); }
         S.song = s;
-        // the players say what's on a moment before they know how long it is
         if (S.state === 'wait' && s.title && t - S.since > (s.mine ? 0 : 900) && (s.len || s.cut || t - S.since > 4303)) start();
     }, 250);
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Where the song is. The players only say it now and then, so count on by yourself in between
     const ck = { raw: NaN, t: 0, pos: 0, on: false };
     function where() {
         const c = M.clock(), t = now();
@@ -186,7 +175,6 @@
     }
     const lead = () => S.shift - (mod.o.late || 0);
     const seekTo = l => { V.hands = 0; ck.pos = 0; M.seek(Math.max(0, (l.at - lead()) / S.speed)); };
-    // timing
     const say = v => { v = Math.round(v * 100) / 100; return v ? Math.abs(v) + 's ' + (v > 0 ? 'earlier' : 'later') : 'on time'; };
     function shiftTo(v) { S.shift = Math.round(Math.min(600, Math.max(-600, v)) * 100) / 100; S.i = -1; fix({ shift: S.shift }); clocks(); }
     const lineNow = l => shiftTo(S.shift + l.at - where());
@@ -197,7 +185,6 @@
         return best;
     }
     const byKey = f => () => { if (!follows()) { Y.toast('No words with times right now'); return; } f(); Y.toast('Words ' + say(S.shift)); };
-    // the line for that spot, -1 before the first one
     function lineAt(p) {
         const L = S.words.lines; let i = S.i;
         if (i >= L.length || i >= 0 && L[i].at > p) i = -1;
@@ -206,7 +193,6 @@
     }
     const follows = () => S.state === 'ok' && S.words.timed && !(S.song && S.song.cut);
 
-    // the page
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-lyr{height:min(420px,48vh);min-height:180px;overflow-y:auto;background:rgba(0,0,0,.22);padding:14px 8px}
@@ -263,8 +249,7 @@
         f.appendChild(h(`<span>${say || (x ? esc(x.trackName + ' by ' + x.artistName) + '. ' : '')}${say ? ' ' : ''}Words from <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">lrclib.net</a>.</span>`));
         if (S.id && S.state !== 'wait' && S.state !== 'looking') f.appendChild(btn(V.other ? 'Back' : 'Wrong song?', '', () => { V.other = !V.other; V.found = null; V.q = ''; fill(); }));
     }
-    // everything about when the words come
-    let clocks = () => {};   // puts the numbers in there right again
+    let clocks = () => {};
     function timing() {
         const box = V.time; if (!box) return; box.textContent = ''; clocks = () => {};
         if (S.state !== 'ok' || V.other || V.tap || S.song && S.song.cut) return;
@@ -287,7 +272,6 @@
         ui.optionRows(mod, s.rows, l => /every song|Words earlier|Words later|starts now/.test(l));
         box.appendChild(s);
     }
-    // your own times: the song starts over, and every press is the next line
     function tapStart() {
         const rows = []; S.words.lines.forEach((l, i) => { if (l.text) rows.push(i); });
         V.aim = false; V.tap = { rows, at: [] }; ck.pos = 0; M.seek(0); if (!M.clock().on) M.toggle();
@@ -306,7 +290,6 @@
         const T = V.tap;
         const hit = () => { if (V.tap !== T) return; where(); T.at.push(Math.round((ck.pos - (mod.o.late || 0)) * 100) / 100); if (T.at.length === T.rows.length) tapEnd(true); else tapDraw(); };
         const b = btn('Next line', 'Space does the same', null);
-        // when it goes down, not when it comes back up
         b.addEventListener('pointerdown', e => { if (e.button === 0) hit(); });
         b.addEventListener('keydown', e => { if (['Space', 'Enter', 'ArrowDown'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) hit(); } });
         b.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
@@ -314,7 +297,6 @@
         f.append(h('<span>Press Space or the button when the yellow line starts.</span>'), b, back, btn('Save', 'Lines you didn\'t get to follow the last one', () => tapEnd(true)), btn('Cancel', '', () => tapEnd(false)));
         b.focus({ preventScroll: true }); V.box.scrollIntoView({ block: 'start' }); tapDraw();
     }
-    // pick the right song yourself
     function others(box) {
         const w = S.song ? wanted(S.song) : { title: '', by: '' };
         const r = h('<div style="display:flex;gap:6.8px;margin:0 6px 10px"><input class="yt-in" type="text" placeholder="Song and artist" style="flex:1"><button type="button" class="yt-btn go">Search</button></div>'), i = r.querySelector('input');
@@ -331,7 +313,6 @@
         if (!list.children.length) list.appendChild(h('<div class="yt-empty">Nothing found</div>'));
         box.appendChild(list);
     }
-    // keeps the line in the middle, unless you scrolled a moment ago
     function follow() {
         if (!page() || V.other || V.tap || !follows()) return;
         const i = lineAt(where()); if (i === V.cur) return;
@@ -352,7 +333,6 @@
     }
     setInterval(() => { try { follow(); } catch (e) { Y.WARN('lyrics page', e); } }, 100);
 
-    // nothing playing: next time the page starts with your songs again
     Y.on('menu', shown => { if (!shown && !M.song()) V.open = false; });
 
     const mod = Y.define({
@@ -378,7 +358,6 @@
         },
         extraRows(into, ui) { if (!V.open) into.appendChild(ui.buttonsRow('The whole song', 'Also on the Music page.', [{ label: 'Open', onClick: () => show(true) }])); }
     });
-    // this was one setting before
     const old = Y.mods.opt(mod, 'where');
     if (old) { Y.mods.setOpt(mod, 'world', old !== 'sky'); Y.mods.setOpt(mod, 'sky', old !== 'world'); Y.mods.setOpt(mod, 'where', undefined); }
     Y.lyrics = { mod, open: () => V.open, show, button, render, state: S, where, lineAt, follows, read, retime, closest, shiftTo, find, wanted };

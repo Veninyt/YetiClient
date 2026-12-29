@@ -15,8 +15,6 @@ const DIR = process.argv[2], CAPTURE = process.argv[3], PREVIEW = process.argv[4
 const { KEYS } = require('./fetch-mocap.js');
 const FPS = 20;
 
-// file, name, group, options
-// hold: stay on the last frame. trim: [from, to] in seconds. still: ignore the walking distance. loops: how often to play it
 const LIST = [
     ['dance-simple', 'Two Step', 'dance', { loops: 5 }],
     ['dance-charleston', 'Charleston', 'dance', { loops: 5 }],
@@ -165,7 +163,6 @@ const LIST = [
 
 // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-// vectors and quaternions
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -177,9 +174,7 @@ const qnorm = q => { const l = Math.hypot(...q) || 1; return q.map(v => v / l); 
 const qrot = (q, v) => { const u = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, mul(t, q[3])), cross(u, t)); };
 const qaxis = (ax, an) => { const s = Math.sin(an / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(an / 2)]; };
 const slerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; if (d < 0) { b = b.map(v => -v); d = -d; } if (d > 0.9995) return qnorm(a.map((v, i) => lerp(v, b[i], t))); const th = Math.acos(d), s = Math.sin(th); return a.map((v, i) => (v * Math.sin((1 - t) * th) + b[i] * Math.sin(t * th)) / s); };
-// the shortest turn from one direction to another
 function qfrom(a, b) { a = norm(a); b = norm(b); const d = dot(a, b); if (d < -0.99999) { const ax = Math.abs(a[0]) < 0.9 ? cross(a, [1, 0, 0]) : cross(a, [0, 1, 0]); return qaxis(norm(ax), Math.PI); } const c = cross(a, b); return qnorm([c[0], c[1], c[2], 1 + d]); }
-// from three axes (columns)
 function qbasis(x, y, z) {
     const m00 = x[0], m10 = x[1], m20 = x[2], m01 = y[0], m11 = y[1], m21 = y[2], m02 = z[0], m12 = z[1], m22 = z[2], tr = m00 + m11 + m22;
     if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; return qnorm([(m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, s / 4]); }
@@ -189,7 +184,6 @@ function qbasis(x, y, z) {
 }
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-// EXT_meshopt_compression, attribute mode: bytes are split per column and stored as small steps from the row above
 function unpack(src, count, stride, filter) {
     const out = Buffer.alloc(count * stride), prev = src.slice(src.length - stride), row = Buffer.from(prev), size = Math.min((0x2000 / stride) & ~15, 256);
     if (src[0] !== 0xa0) throw new Error('not a version 0 attribute stream');
@@ -248,7 +242,6 @@ function load(file) {
         const b2 = Array.from(v.slice((i + 1) * n, (i + 1) * n + n)), f = (time - t[i]) / (t[i + 1] - t[i]);
         return isQ ? slerp(a, b2, f) : a.map((x, k) => lerp(x, b2[k], f));
     };
-    // world position and rotation of every bone (time null = the rest pose)
     const pose = time => {
         const W = {};
         const get = i => {
@@ -262,25 +255,23 @@ function load(file) {
             return (W[i] = { p: add(u.p, mul(qrot(u.q, p), u.s)), q: qnorm(qmul(u.q, q)), s: u.s * s });
         };
         const out = {};
-        for (const k in id) { const w = get(id[k]); out[k] = { p: [-w.p[0], w.p[1], -w.p[2]], q: qmul([0, 1, 0, 0], qmul(w.q, [0, -1, 0, 0])) }; }   // turned around: Miniblox's player faces -z
+        for (const k in id) { const w = get(id[k]); out[k] = { p: [-w.p[0], w.p[1], -w.p[2]], q: qmul([0, 1, 0, 0], qmul(w.q, [0, -1, 0, 0])) }; }
         return out;
     };
     return { pose, end };
 }
 
-// a motion capture clip, cut to the part that is wanted and set down on the spot facing forward
 function loadCapture(file, opt) {
     const b = fs.readFileSync(file), v = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), J = KEYS.length * 7, n = v.length / J - 1;
     const read = f => { const o = {}; KEYS.forEach((k, i) => { const a = f * J + i * 7; o[k] = { p: [-v[a], v[a + 1], -v[a + 2]], q: qmul([0, 1, 0, 0], qmul(Array.from(v.slice(a + 3, a + 7)), [0, -1, 0, 0])) }; }); return o; };
     const rest = read(0), all = []; for (let i = 1; i <= n; i++) all.push(read(i));
     const FEET = ['ball_l', 'ball_r'], down = Math.min(...FEET.map(k => rest[k].p[1])) - 0.02;
     for (const k in rest) rest[k].p[1] -= down;
-    const side = P => norm(sub(P.thigh_r.p, P.thigh_l.p)), face = P => { const s = side(P); return Math.atan2(-s[2], s[0]); };   // 0 = looking at -z
+    const side = P => norm(sub(P.thigh_r.p, P.thigh_l.p)), face = P => { const s = side(P); return Math.atan2(-s[2], s[0]); };
     let a = 0, e = all.length - 1;
     if (opt.from !== undefined) { a = Math.round(opt.from * FPS); e = Math.min(e, Math.round(opt.to * FPS)); }
     else if (opt.loops || opt.stay) [a, e] = bestLoop(all, face, opt);
     else [a, e] = busyPart(all, opt);
-    // blend the end into what came before the start, so a loop has no jump in it
     const seg = all.slice(a, e + 1).map(P => { const o = {}; for (const k in P) o[k] = { p: P[k].p.slice(), q: P[k].q }; return o; });
     const heads = seg.map(face); for (let i = 1; i < heads.length; i++) { while (heads[i] - heads[i - 1] > Math.PI) heads[i] -= 2 * Math.PI; while (heads[i] - heads[i - 1] < -Math.PI) heads[i] += 2 * Math.PI; }
     const avg = (arr, r) => arr.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - r); k <= Math.min(arr.length - 1, i + r); k++) { s += arr[k]; c++; } return s / c; });
@@ -291,13 +282,12 @@ function loadCapture(file, opt) {
         for (const k in P) { const r = qrot(t, [P[k].p[0] - c[0], 0, P[k].p[2] - c[2]]); P[k] = { p: [r[0], P[k].p[1] - floor, r[2]], q: qmul(t, P[k].q) }; }
         P.path = qrot(qaxis([0, 1, 0], -yaw[0]), [c[0], 0, c[2]]);
     });
-    if (!opt.walk) {   // small steps stay, wandering off doesn't
+    if (!opt.walk) {
         const px = avg(seg.map(P => P.path[0]), FPS), pz = avg(seg.map(P => P.path[2]), FPS);
         seg.forEach((P, i) => { const d = [clamp(P.path[0] - px[i], -0.5, 0.5), 0, clamp(P.path[2] - pz[i], -0.5, 0.5)]; for (const k of KEYS) P[k].p = add(P[k].p, d); });
     }
     return { pose: t => t === null ? rest : seg[Math.min(seg.length - 1, Math.round(t * FPS))], end: (seg.length - 1) / FPS, fixed: true };
 }
-// the stretch whose last pose looks most like its first one, with something happening in between
 function bestLoop(all, face, opt) {
     const lo = Math.round((opt.min || 3) * FPS), hi = Math.round((opt.max || 8) * FPS), KS = ['head', 'hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'];
     const f = all.map(P => { const t = qaxis([0, 1, 0], -face(P)), o = []; for (const k of KS) o.push(...qrot(t, sub(P[k].p, P.pelvis.p))); return o; });
@@ -314,14 +304,13 @@ function bestLoop(all, face, opt) {
     return best;
 }
 
-// a one-off move without the standing around before and after it
 function busyPart(all, opt) {
     const KS = ['head', 'hand_l', 'hand_r', 'foot_l', 'foot_r', 'pelvis'];
     const v = all.map((P, i) => i ? KS.reduce((s, k) => s + len(sub(P[k].p, all[i - 1][k].p)), 0) * FPS : 0);
     const sm = v.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(v.length - 1, i + 2); k++) { s += v[k]; c++; } return s / c; });
     const lim = Math.max(...sm) * 0.12, on = sm.map(x => x > lim), most = Math.round((opt.max || 6) * FPS);
     let a = on.indexOf(true), e = on.lastIndexOf(true); a = Math.max(0, a - 4); e = Math.min(all.length - 1, e + 5);
-    if (e - a > most) {   // keep the busiest stretch
+    if (e - a > most) {
         let s = 0, best = -1, at = a; for (let i = a; i <= e; i++) { s += sm[i]; if (i - a >= most) s -= sm[i - most]; if (i - a >= most - 1 && s > best) { best = s; at = i - most + 1; } }
         a = at; e = at + most;
     }
@@ -330,11 +319,9 @@ function busyPart(all, opt) {
 
 // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-// Miniblox's player, in the model's own units (the hips are the root)
 const M = { hip: 0.125, hipDown: 0.35, shX: 0.375, shUp: 0.30, neck: 0.375, elbow: 0.3, armEnd: 0.675, armTop: 0.075, knee: 0.4, legEnd: 0.775, stand: 0.775 };
 const DOWN = [0, -1, 0];
 
-// bends a limb: natural turn of the upper part, twisted so the joint folds the way Miniblox's does (arms forward, legs back)
 function limb(R, lowerDir, fwd) {
     const l = qrot(qinv(R), lowerDir), bend = Math.acos(clamp(-l[1], -1, 1));
     const tw = fwd ? Math.atan2(-l[0], -l[2]) : Math.atan2(l[0], l[2]);
@@ -343,7 +330,6 @@ function limb(R, lowerDir, fwd) {
     const l2 = qrot(qinv(U), lowerDir);
     return { U, J: qfrom(DOWN, l2) };
 }
-// where every corner of the boxes ends up, to put the lowest one on the ground
 function corners(T, H, LA, RA, LL, RL) {
     const out = [];
     const box = (o, q, x0, x1, y0, y1, z0, z1) => { for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) out.push(add(o, qrot(q, [x, y, z]))); };
@@ -390,10 +376,8 @@ function convert(file, opt) {
         const pos = [(P.pelvis.p[0] - first[0] - drift[0]) * k, air - min - M.stand, (P.pelvis.p[2] - first[2] - drift[1]) * k];
         out.push({ pos, q: [T, H, LA.U, LA.J, RA.U, RA.J, LL.U, LL.J, RL.U, RL.J] });
     });
-    // take small jitters out of the height
     const ys = out.map(o => o.pos[1]);
     out.forEach((o, i) => { const a = ys[Math.max(0, i - 1)], b = ys[i], c = ys[Math.min(ys.length - 1, i + 1)]; o.pos[1] = (a + 2 * b + c) / 4; });
-    // keep each rotation on the same side as the frame before
     for (let i = 0; i < out.length; i++) for (let b = 0; b < 10; b++) { const q = out[i].q[b], p = i ? out[i - 1].q[b] : [0, 0, 0, 1]; if (q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3] < 0) out[i].q[b] = q.map(v => -v); }
     return out;
 }
@@ -408,9 +392,8 @@ for (const [f, name, group, opt] of [...LIST, ...CLIPS.map(c => [c[1], c[2], c[3
     const fr = convert(file, opt);
     if (opt.loops === 'auto') opt.loops = Math.max(1, Math.round(5 * FPS / fr.length));
     all[f] = fr;
-    // each frame is 3 position numbers and 10 quaternions, stored as steps from the frame before
     const W = 43, vals = new Int16Array(fr.length * W);
-    fr.forEach((o, i) => { o.pos.forEach((v, k) => { vals[i * W + k] = Math.round(clamp(v, -3.9, 3.9) * 8192); }); o.q.forEach((q, b) => q.forEach((v, k) => { vals[i * W + 3 + b * 4 + k] = opt.clip ? Math.round(v * 1024) * 8 : Math.round(v * 8192); })); });   // recorded motion is noisy, finer steps only cost space
+    fr.forEach((o, i) => { o.pos.forEach((v, k) => { vals[i * W + k] = Math.round(clamp(v, -3.9, 3.9) * 8192); }); o.q.forEach((q, b) => q.forEach((v, k) => { vals[i * W + 3 + b * 4 + k] = opt.clip ? Math.round(v * 1024) * 8 : Math.round(v * 8192); })); });
     const enc = Buffer.alloc(vals.length * 2);
     for (let c = 0; c < W; c++) for (let i = 0; i < fr.length; i++) {
         const d = (vals[i * W + c] - (i ? vals[(i - 1) * W + c] : 0)) & 0xffff, n = c * fr.length + i;

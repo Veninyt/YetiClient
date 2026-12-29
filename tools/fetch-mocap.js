@@ -5,12 +5,9 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// node tools/fetch-mocap.js <folder to keep them in> [clip clip ...]
-// Gets motion capture clips from the CMU Graphics Lab database (mocap.cs.cmu.edu, free for any use) in Bruce Hahne's
-// BVH version (github.com/una-dinosauria/cmu-mocap) and keeps only what the emotes need: 17 joints, 20 times a second.
 'use strict';
 const fs = require('fs'), path = require('path');
-const OUT = process.argv[2], FPS = 20, UNIT = 0.056444;   // their unit in metres
+const OUT = process.argv[2], FPS = 20, UNIT = 0.056444;
 const WANT = () => process.argv.length > 3 ? process.argv.slice(3) : require('./mocap-list.js').map(x => x[0]);
 const NAMES = { Hips: 'pelvis', Spine: 'spine_02', Neck: 'neck_01', Head: 'head', LeftArm: 'upperarm_l', LeftForeArm: 'lowerarm_l', LeftHand: 'hand_l', RightArm: 'upperarm_r', RightForeArm: 'lowerarm_r', RightHand: 'hand_r',
     LeftUpLeg: 'thigh_l', LeftLeg: 'calf_l', LeftFoot: 'foot_l', LeftToeBase: 'ball_l', RightUpLeg: 'thigh_r', RightLeg: 'calf_r', RightFoot: 'foot_r', RightToeBase: 'ball_r' };
@@ -46,9 +43,9 @@ function parse(text) {
         const out = []; for (const k in NAMES) { const at = w[J.findIndex(j => j.name === k)]; out.push(...at.p.map(x => x * UNIT), ...at.q); }
         return out;
     };
-    const frames = [pose(null)];   // the first one is the rest pose
+    const frames = [pose(null)];
     const n = Math.min(Math.floor((rows.length - 1) * dt * FPS), FPS * 60);
-    for (let i = 1; i <= n; i++) frames.push(pose(rows[Math.min(rows.length - 1, Math.round(i / FPS / dt))].trim().split(/\s+/).map(Number)));   // row 0 is a T-pose
+    for (let i = 1; i <= n; i++) frames.push(pose(rows[Math.min(rows.length - 1, Math.round(i / FPS / dt))].trim().split(/\s+/).map(Number)));
     return frames;
 }
 async function one(id) {

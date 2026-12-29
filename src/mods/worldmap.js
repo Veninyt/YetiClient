@@ -5,26 +5,22 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// World map and waypoints. Chunks are scanned a little at a time, closest first, and saved in IndexedDB.
 (function () {
     'use strict';
     if (window.__BLOXMAP__) return;
     try { performance.setResourceTimingBufferSize(5000); } catch (e) {}
 
     const VERSION = '2.1.0';
-    // pixel icons from YetiClient (falls back to plain text when loaded on its own)
     const IC = (name, color, size) => { const Y = window.__YETI__; return Y ? Y.icon(name, color || '#fff', size || 12) : ''; };
-    // false while YetiClient has the World Map switched off
     const enabled = () => { const Y = window.__YETI__; return !Y || !Y.mods.get('worldmap') || Y.mods.isOn('worldmap'); };
     const LOG = (...a) => console.log('%c[BloxMap]', 'color:#5fd3ff;font-weight:bold', ...a);
-    const R = 256;                       // region size in blocks
+    const R = 256;
     const now = () => performance.now();
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const stripCodes = s => String(s == null ? '' : s).replace(/§./g, '').replace(/\\[a-z0-9_+#]+\\/gi, '').trim();
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isMapLike = v => !!v && typeof v === 'object' && typeof v.get === 'function' && typeof v.entries === 'function';
 
-    // settings
     const SKEY = 'bloxmap.settings.v1';
     const DEFAULTS = {
         mapKey: 'KeyJ', waypointKey: 'KeyK',
@@ -33,11 +29,9 @@
     };
     const S = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } })());
     const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
-    // 2.1: the old M / B defaults opened the map instead of Miniblox's messages and shop; move anyone still on them
     if (!S.keysV2) { if (S.mapKey === 'KeyM') S.mapKey = 'KeyJ'; if (S.waypointKey === 'KeyB') S.waypointKey = 'KeyK'; S.keysV2 = true; saveSettings(); }
     const keyLabel = code => String(code || '').replace(/^Key/, '').replace(/^Digit/, '');
 
-    // bridge
     const Bridge = {
         game: null, nextFind: 0,
         find() {
@@ -89,13 +83,11 @@
             const a = document.activeElement;
             return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
         },
-        // camera world matrix elements (Miniblox's camera sits at 0,0,0 inside a player rig)
         camWorld() {
             const c = this.camera;
             try { if (c && c.matrixWorld && c.matrixWorld.elements) return c.matrixWorld.elements; } catch (e) {}
             return null;
         },
-        // horizontal facing: angle in radians, 0 = +X, π/2 = +Z
         heading() {
             const m = this.camWorld();
             if (m) { const fx = -m[8], fz = -m[10]; if (fx || fz) return Math.atan2(fz, fx); }
@@ -118,13 +110,11 @@
         }
     };
 
-    // game assets
-    // The game's own sprite atlas + block models, used to color blocks like Xaero's map.
     const _imports = new Map();
     function importModule(abs) {
         if (_imports.has(abs)) return _imports.get(abs);
         const p = (async () => {
-            try { return await import(abs); } catch (e) { /* page route below */ }
+            try { return await import(abs); } catch (e) {}
             return await new Promise((res, rej) => {
                 const id = 'bm' + Math.random().toString(36).slice(2);
                 const sc = document.createElement('script'); sc.type = 'module';
@@ -158,7 +148,6 @@
                 if (idx && (!u.spritesheet || !u.blockmodels || !u.atlas || !u.gamedata)) { try { scan(await (await fetch(idx)).text()); } catch (e) { this.errors.push('index: ' + e.message); } }
                 const imp = async url => url ? importModule(new URL(url, location.origin).href).catch(e => { this.errors.push(url + ': ' + e.message); return null; }) : null;
                 const [ss, bm, gd] = await Promise.all([imp(u.spritesheet), imp(u.blockmodels), imp(u.gamedata)]);
-                // block table (id -> name, state-id ranges) in case chunks hand back numbers
                 for (const v of Object.values(gd || {})) {
                     if (Array.isArray(v) && v.length > 50 && v[0] && 'hardness' in v[0] && 'name' in v[0]) {
                         this.blocksById = new Map(v.map(b => [b.id, b.name]));
@@ -184,7 +173,6 @@
             Colors.clear();
             LOG('textures:', { frames: this.frames ? Object.keys(this.frames).length : 0, models: !!this.models, atlas: !!this.px, errors: this.errors });
         },
-        // average color of a sprite (first square frame), alpha-weighted; null if unknown
         avg(tex) {
             if (!this.frames || !this.px || !tex) return null;
             const f0 = this.frames[tex + '.png'] || this.frames[tex];
@@ -201,7 +189,6 @@
             if (a === 0) return null;
             return [r / a, g / a, b / a, a / (w * h * 255)];
         },
-        // texture name used for a block's top face
         topTexture(name) {
             const M = this.models; if (!M || !M[name]) return this.frames && (this.frames[name + '.png'] ? name : this.frames[name + '_top.png'] ? name + '_top' : null);
             const chain = []; let m = M[name], g = 0;
@@ -217,8 +204,7 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // colors
-    const AIR = 0x1000000;   // sentinel: skip (air / invisible)
+    const AIR = 0x1000000;
     const LIQUID_WATER = 1, LIQUID_LAVA = 2;
     const AIR_NAMES = /^(air|cave_air|void_air|barrier|light|structure_void|moving_piston)$/;
     const TINTS = [
@@ -237,8 +223,6 @@
             } catch (e) {}
             return null;
         },
-        // { rgb: [r,g,b] | AIR, liquid } for a block object, cached per block
-        // block-state -> block (Miniblox may hand back either)
         norm(b) {
             if (b && typeof b === 'object' && typeof b.getBlock === 'function' && !this.material(b) && !b.name) { try { const x = b.getBlock(); if (x) return x; } catch (e) {} }
             return b;
@@ -273,25 +257,24 @@
             if (/^lava$/.test(name)) liquid = LIQUID_LAVA;
             let rgb = null;
             if (AIR_NAMES.test(name) || (!name && block.id === 0)) rgb = AIR;
-            else if (mat && mat.materialMapColor === 0 && !liquid) rgb = AIR;          // glass etc., invisible on vanilla maps too
+            else if (mat && mat.materialMapColor === 0 && !liquid) rgb = AIR;
             if (rgb == null && name) {
                 const tex = liquid === LIQUID_WATER ? 'water_still' : liquid === LIQUID_LAVA ? 'lava_still' : Assets.topTexture(name);
                 const a = tex && Assets.avg(tex);
                 if (a) {
                     rgb = [a[0], a[1], a[2]];
                     for (const [re, t] of TINTS) if (re.test(tex)) { rgb = [rgb[0] * t[0] / 255, rgb[1] * t[1] / 255, rgb[2] * t[2] / 255]; break; }
-                    if (a[3] < 0.35 && !liquid) rgb = rgb.map(v => v * 0.9); // sparse sprites (flowers): slightly darker
+                    if (a[3] < 0.35 && !liquid) rgb = rgb.map(v => v * 0.9);
                 }
             }
             if (rgb == null && mat) { const m = mat.materialMapColor; rgb = [(m >> 16) & 255, (m >> 8) & 255, m & 255]; }
-            if (rgb == null) rgb = name ? [128, 128, 128] : AIR;   // unknown object with no name/material -> treat as air
+            if (rgb == null) rgb = name ? [128, 128, 128] : AIR;
             c = { rgb, liquid, name };
             this.cache.set(block, c);
             return c;
         }
     };
 
-    // region store
     const DB = {
         db: null, opening: null,
         open() {
@@ -358,7 +341,7 @@
                             if (r.rgba[j + 3] === 0 && d[j + 3] !== 0) { r.rgba[j] = d[j]; r.rgba[j + 1] = d[j + 1]; r.rgba[j + 2] = d[j + 2]; r.rgba[j + 3] = 255; if (rec.h) r.h[i] = rec.h[i]; if (rec.g) r.g[i] = rec.g[i]; }
                         }
                         r.bmpDirty = true;
-                    } catch (e) { /* corrupt record: ignore */ }
+                    } catch (e) {}
                 }
                 r.state = 'ready'; MapUI.dirty = true;
             });
@@ -366,7 +349,6 @@
             this.evict();
             return r;
         },
-        // g: how high the ground under a tree or a plant is, 0 when there is none on it
         set(wx, wz, r8, g8, b8, h, g) {
             const rx = Math.floor(wx / R), rz = Math.floor(wz / R);
             const reg = this.region(rx, rz, true);
@@ -374,7 +356,7 @@
             reg.rgba[j] = r8; reg.rgba[j + 1] = g8; reg.rgba[j + 2] = b8; reg.rgba[j + 3] = 255;
             reg.h[i] = clamp(h, 0, 255); reg.g[i] = clamp(g || 0, 0, 255);
             reg.dirty = true; reg.bmpDirty = true;
-            reg.q[(lz >> 7) * 2 + (lx >> 7)]++;   // Distant Land looks at this to see what changed
+            reg.q[(lz >> 7) * 2 + (lx >> 7)]++;
         },
         height(wx, wz) {
             const rx = Math.floor(wx / R), rz = Math.floor(wz / R);
@@ -423,7 +405,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // scanner
     const GROWS = /leaves|_log$|_wood$|_stem$|vine|mushroom_block|sapling|^snow(_layer)?$|(short|tall)_grass|^grass$|fern|bush|^seagrass|flower|tulip|dandelion|poppy|orchid|allium|bluet|daisy|lilac|peony|rose|sugar_cane|bamboo/;
     const Scanner = {
         seen: new Map(), queue: new Map(), mode: null, lastNear: 0, scanned: 0, msTotal: 0, idleHandle: 0,
@@ -452,7 +433,6 @@
             const run = deadline => {
                 this.idleHandle = 0;
                 const p = Bridge.player; if (!p) return;
-                // real idle time -> up to 6 ms; starved (game renders every frame) -> 2 ms every 100 ms (~2% CPU)
                 const idle = deadline && !deadline.didTimeout && deadline.timeRemaining ? deadline.timeRemaining() : 0;
                 const end = now() + (idle > 1 ? Math.min(6, idle) : 2);
                 const px = p.pos.x / 16, pz = p.pos.z / 16;
@@ -467,8 +447,6 @@
             this.idleHandle = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 100 }) : setTimeout(() => run(null), 100);
         },
         isAir(b) { const c = b && Colors.of(b); return !c || c.rgb === AIR; },
-        // how to read a block out of a chunk. Tried in order against the column you're
-        //      standing in; the first one that finds "air above, solid below" wins.
         access: null, accessName: null, probe: null,
         posClass() {
             if (this._BP !== undefined) return this._BP;
@@ -476,7 +454,7 @@
             try { cands.push(Bridge.world.spawnPoint); } catch (e) {}
             try { cands.push(Bridge.game.controller.objectMouseOver.block); } catch (e) {}
             for (const c of cands) if (c && typeof c.x === 'number' && typeof c.y === 'number' && typeof c.z === 'number' && c.constructor && c.constructor !== Object) { this._BP = c.constructor; return this._BP; }
-            return null;   // not cached: retry later
+            return null;
         },
         pos(x, y, z) {
             const BP = this.posClass();
@@ -557,7 +535,6 @@
                         if (fc) { r = r * a + fc[0] * (1 - a); g = g * a + fc[1] * (1 - a); bl = bl * a + fc[2] * (1 - a); }
                         const dk = 1 - Math.min(d, 16) * 0.012; r *= dk; g *= dk; bl *= dk;
                     } else {
-                        // Xaero/vanilla-style slope shading against the block to the north
                         let hn = Store.height(wx, wz - 1);
                         if (hn < 0 && lz > 0) hn = h;
                         if (hn >= 0) { const f = clamp(1 + (h - hn) * 0.07, 0.72, 1.22); r *= f; g *= f; bl *= f; }
@@ -569,7 +546,6 @@
         }
     };
 
-    // waypoints
     const COLORS = ['#ff5555', '#ffaa00', '#ffff55', '#55ff55', '#00aa00', '#55ffff', '#00aaaa', '#5555ff', '#0000aa', '#ff55ff', '#aa00aa', '#ffffff', '#aaaaaa', '#555555', '#aa0000', '#c46200'];
     const Waypoints = {
         world: null, list: [],
@@ -589,7 +565,6 @@
         update(id, patch) { const w = this.list.find(x => x.id === id); if (w) { Object.assign(w, patch); this.save(); } },
         remove(id) { this.list = this.list.filter(x => x.id !== id); this.save(); },
         initials: n => (String(n).trim().split(/\s+/).map(s => s[0]).join('').slice(0, 2) || '?').toUpperCase(),
-        // death points
         wasDead: false, lastAlive: null,
         tick() {
             const p = Bridge.player; if (!p || !p.pos) return;
@@ -609,8 +584,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // three.js
-    // The game's own three.js module (same URL -> same instance as its renderer).
     const Three = {
         state: 'idle', C: {}, url: null, errors: [],
         async load() {
@@ -648,9 +621,6 @@
         }
     };
 
-    // 3d waypoint icons
-    // Floating icons placed in the game's 3D scene (camera-facing sprites). They keep a
-    // constant on-screen size like Xaero's, and show the name when you look at them.
     const World3D = {
         group: null, items: new Map(), scene: null,
         get active() { return Three.state === 'ready' && !!this.sceneObj(); },
@@ -660,7 +630,7 @@
             const sc = this.sceneObj(); if (!sc) return false;
             if (!this.group) {
                 const G = Three.C.Group;
-                this.group = G ? new G() : new Three.C.Sprite();   // a bare Object3D works as a parent too
+                this.group = G ? new G() : new Three.C.Sprite();
                 this.group.name = 'bloxmap-waypoints';
                 if (!G) this.group.material = new Three.C.SpriteMaterial({ opacity: 0, transparent: true });
                 this.group.frustumCulled = false;
@@ -709,14 +679,12 @@
             const m = cam && cam.matrixWorld && cam.matrixWorld.elements; if (!m) return;
             const w = it.w, px = w.x + .5, py = w.y + 1.6, pz = w.z + .5;
             const dx = px - m[12], dy = py - m[13], dz = pz - m[14], dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
-            // constant on-screen size: world units per screen pixel at this distance
             let vh = 0; try { vh = renderer.domElement.clientHeight || renderer.domElement.height; } catch (e) {}
             vh = vh || innerHeight;
             const fov = (cam.fov || 70) * Math.PI / 180, wpp = 2 * dist * Math.tan(fov / 2) / vh;
-            const iconPx = 34 * (S.beaconScale || 1);                   // icon box height on screen
-            const h = Math.max(256 / 72 * iconPx * wpp, 0.35);          // texture is 256 px tall, icon box 72 px
+            const iconPx = 34 * (S.beaconScale || 1);
+            const h = Math.max(256 / 72 * iconPx * wpp, 0.35);
             it.sprite.scale.set(h * 2, h, 1);
-            // focused = looking roughly at it (name shown), like Xaero
             const fwx = -m[8], fwy = -m[9], fwz = -m[10];
             const focused = (dx * fwx + dy * fwy + dz * fwz) / dist > Math.cos(7 * Math.PI / 180) || dist < 6;
             const d = dist < 1000 ? Math.round(dist) + 'm' : (dist / 1000).toFixed(1) + 'km';
@@ -729,7 +697,6 @@
             c.clearRect(0, 0, W, H);
             c.textAlign = 'center'; c.textBaseline = 'middle';
             const ff = (MapUI.font || getComputedStyle(document.body).fontFamily || 'sans-serif');
-            // icon box (centre of the texture = waypoint position)
             const label = w.type === 'death' ? '☠' : Waypoints.initials(w.name);
             c.font = `bold 44px ${ff}`;
             const bw = Math.max(72, c.measureText(label).width + 28), bx = (W - bw) / 2, by = H / 2 - 36;
@@ -737,7 +704,6 @@
             c.fillStyle = w.color; c.fillRect(bx, by, bw, 72);
             c.lineWidth = 6; c.strokeStyle = '#000'; c.fillStyle = '#fff';
             c.strokeText(label, W / 2, H / 2 + 2); c.fillText(label, W / 2, H / 2 + 2);
-            // distance under the icon, name above it when focused
             c.font = `bold 34px ${ff}`; c.lineWidth = 7;
             c.strokeText(distText, W / 2, H / 2 + 72); c.fillText(distText, W / 2, H / 2 + 72);
             if (focused) {
@@ -750,8 +716,6 @@
         }
     };
 
-    // FALLBACK 2D BEACONS (overlay)
-    // Only used if the game's three.js can't be reached (e.g. Offscreen Rendering is ON).
     const Beacons = {
         root: null, els: new Map(), raf: 0, canvasEl: null, rectAt: 0, rect: null,
         ensureRoot() {
@@ -822,7 +786,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // map ui
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 #bloxmap-beacons{position:fixed;inset:0;pointer-events:none;z-index:2147483000}
@@ -1015,7 +978,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             btn.textContent = '...';
             const h = e => {
                 e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', h, true);
-                S[btn.dataset.k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : e.code; saveSettings();   // Esc takes the key off
+                S[btn.dataset.k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : e.code; saveSettings();
                 this.renderSettings();
             };
             window.addEventListener('keydown', h, true);
@@ -1154,7 +1117,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             }
             const ff = this.font || (this.font = getComputedStyle(this.el).fontFamily || 'sans-serif');
             c.font = `12px ${ff}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-            // other players
             if (S.showPlayers) for (const o of Bridge.otherPlayers()) {
                 const s = this.toScreen(o.x, o.z);
                 if (s.x < -20 || s.y < -20 || s.x > W + 20 || s.y > H + 20) continue;
@@ -1162,7 +1124,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 c.beginPath(); c.arc(s.x, s.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
                 if (o.name) { c.lineWidth = 3; c.strokeText(o.name, s.x, s.y - 12); c.fillText(o.name, s.x, s.y - 12); }
             }
-            // waypoints
             for (const w of Waypoints.list) {
                 const s = this.toScreen(w.x + .5, w.z + .5);
                 if (s.x < -30 || s.y < -30 || s.x > W + 30 || s.y > H + 30) continue;
@@ -1180,7 +1141,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 }
                 if (z >= 0.5 || this.hoverWp === w) { c.font = `12px ${ff}`; c.strokeText(w.name, s.x, s.y + 18); c.fillText(w.name, s.x, s.y + 18); }
             }
-            // me
             const p = Bridge.player;
             if (p) {
                 const s = this.toScreen(p.pos.x, p.pos.z), a = Bridge.heading();
@@ -1192,7 +1152,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
     };
 
-    // dialog
     const Dialog = {
         wrap: null, editing: null, color: COLORS[0],
         build() {
@@ -1259,13 +1218,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // input
     window.addEventListener('keydown', e => {
         if (e.repeat) return;
-        if (Dialog.isOpen) return;                         // the dialog handles its own keys
+        if (Dialog.isOpen) return;
         if (MapUI.open) {
             if (e.target && e.target.closest && e.target.closest('#bloxmap-ui')) return;
-            // the map owns the keyboard while it's open (like Xaero's)
             if ((S.mapKey && e.code === S.mapKey) || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); MapUI.close(); return; }
             if (e.code === 'KeyF') { MapUI.follow = !MapUI.follow; MapUI.dirty = true; MapUI.syncButtons(); }
             else if (S.waypointKey && e.code === S.waypointKey) { const p = Bridge.player; if (p) Dialog.openNew(p.pos.x, p.pos.z, p.pos.y); }
@@ -1280,7 +1237,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     window.addEventListener('beforeunload', () => Store.flush(true));
     document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(true); });
 
-    // heartbeat
     let lastSave = now();
     function heartbeat() {
         try {
@@ -1301,11 +1257,10 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     (function registerWithYeti() {
         const Y = window.__YETI__;
         if (!Y) return;
-        // the map keeps plain key codes (KeyM); YetiClient speaks "M"
         const toId = code => String(code || '').replace(/^Key/, '').replace(/^Digit/, '');
         const toCode = id => { const p = String(id || '').split('+').pop(); return /^[A-Z]$/.test(p) ? 'Key' + p : /^[0-9]$/.test(p) ? 'Digit' + p : p; };
         const kb = (k, label) => ({ label, get: () => toId(S[k]), set: v => { S[k] = toCode(v); saveSettings(); MapUI.renderSettings(); } });
-        const set = (k, v) => { S[k] = v; saveSettings(); MapUI.dirty = true; Beacons.start(); try { World3D.sync(); World3D.visibility(); } catch (e) { /* not ready */ } MapUI.renderSettings(); };
+        const set = (k, v) => { S[k] = v; saveSettings(); MapUI.dirty = true; Beacons.start(); try { World3D.sync(); World3D.visibility(); } catch (e) {} MapUI.renderSettings(); };
         const rows = (into, ui) => {
             into.appendChild(ui.buttonsRow('Map', Bridge.inWorld() ? '' : 'Join a world first.', [{ label: 'Open', icon: 'map', kind: 'go', onClick: () => { Y.menu.close(); MapUI.show(); } }]));
             into.appendChild(ui.toggleRow({ label: 'Beacons', desc: 'Light beams over your waypoints.', get: () => S.showBeacons, set: v => set('showBeacons', v) }));
@@ -1343,7 +1298,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     const boot = () => { injectCSS(); heartbeat(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-    // debug
     window.__BLOXMAP__ = {
         version: VERSION, settings: S, store: Store, scanner: Scanner, waypoints: Waypoints, beacons: Beacons, three: Three, world3d: World3D, assets: Assets, bridge: Bridge, colors: Colors,
         status() {

@@ -1,5 +1,5 @@
 /*!
- * YetiClient 1.18.1
+ * YetiClient 1.19.0
  * Copyright (c) 2026 Venin. All rights reserved.
  * https://github.com/Veninyt/YetiClient
  *
@@ -24,14 +24,11 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// YetiClient core: settings, mods, keybinds, menu, HUD and chat commands.
-// The client and the single-mod extensions all ship it. Whichever loads first puts it on window.__YETI__ and the rest add their mods to that.
 (function () {
     'use strict';
     const BUNDLE = (typeof YETI_BUNDLE === 'object' && YETI_BUNDLE) || { id: 'client', name: 'YetiClient' };
-    if (window.__YETI__) { try { window.__YETI__.addBundle(BUNDLE); } catch (e) { /* older core */ } return; }
+    if (window.__YETI__) { try { window.__YETI__.addBundle(BUNDLE); } catch (e) {} return; }
 
-    // Signing in to Spotify comes back here, to a page without the game on it. Hand the answer to the tab that asked and close.
     if (location.pathname === '/robots.txt' && /[?&]state=yeti/.test(location.search)) {
         const q = new URLSearchParams(location.search), line = new BroadcastChannel('yeti-spotify');
         line.postMessage({ state: q.get('state'), code: q.get('code'), error: q.get('error') });
@@ -40,10 +37,9 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         return;
     }
 
-    const VERSION = '1.18.1', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
+    const VERSION = '1.19.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
-    // the last things that went wrong, for a bug report. They stay on this page until somebody sends one
     const troubles = [];
     function trouble(text) {
         text = String(text).replace(/\s+/g, ' ').slice(0, 160);
@@ -55,14 +51,19 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const CSS_OK = (p, v) => { try { return window.CSS.supports(p, v); } catch (e) { return false; } };
-    // Miniblox writes colours as \red\, \bold\, \reset\ and so on. People also write \bold\red\ or \red=gold\
     const DARK = { gold: '#ffaa00', dark_red: '#aa0000', dark_green: '#00aa00', dark_blue: '#0000aa', dark_aqua: '#00aaaa', dark_purple: '#aa00aa', dark_gray: '#555555', light_purple: '#ff55ff' };
     const isStyle = t => t === t.toLowerCase() && (/^(|bold|italic|underline|glow|shiny|reset|[biu])$/.test(t) || t.split('=').every(c => DARK[c] || CSS_OK('color', c)));
-    // the text when every piece between two backslashes is a style, null when there's more to it
     const allStyles = s => { const p = s.split('\\'); return p.length > 2 && p.slice(1, -1).every(isStyle) ? p[0] + p[p.length - 1] : null; };
+    const bareText = s => String(s || '').replace(/§./g, '').split('\\').filter((t, i, p) => p.length < 3 || !isStyle(i < p.length - 1 ? t.toLowerCase() : t)).join('');
     function strip(s) {
         s = String(s == null ? '' : s).replace(/§./g, ''); const t = s.replace(/\\[^\\]*\\/g, '');
         return (t.includes('\\') && allStyles(s) || t).trim();
+    }
+    function who(raw, real) {
+        const s = strip(raw).replace(/\s+/g, ' ');
+        if (real && s.toLowerCase().split(' ').includes(String(real).toLowerCase())) return real;
+        const bare = s.replace(/^(?:[[(<{][^\])>}]*[\])>}]\s*)+/, '') || s;
+        return bare.split(' ').filter(w => /^[\w.]{2,32}$/.test(w)).pop() || bare;
     }
     function fmt(s, plain) {
         let out = '', col = '', bold = false, it = false, un = false;
@@ -82,7 +83,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
     const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
 
-    // store
     const SKEY = 'yeti.v1';
     const Store = {
         d: null, timer: 0, last: '',
@@ -92,7 +92,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             for (const k of ['on', 'opt', 'keys', 'hud', 'data']) if (!this.d[k] || typeof this.d[k] !== 'object') this.d[k] = {};
             return this.d;
         },
-        // Miniblox is open in another tab too and that one saved something. Whatever wasn't changed here comes from there
         join(saved) {
             let was, now; try { was = JSON.parse(this.last); now = JSON.parse(saved); } catch (e) { return; }
             for (const k of ['on', 'opt', 'keys', 'hud', 'data']) {
@@ -117,7 +116,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
     };
     Store.load();
 
-    // bridge
     const Bridge = {
         game: null, next: 0,
         find() {
@@ -141,7 +139,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         inWorld() {
             const g = this.find(); if (!g) return false;
             try {
-                if (typeof g.inGame === 'function' && !g.inGame()) return false;   // the old world object stays around after leaving
+                if (typeof g.inGame === 'function' && !g.inGame()) return false;
                 const w = g.world, p = g.player;
                 return !!(w && p && p.pos && w.chunkProvider && typeof w.chunkProvider.loadedChunks === 'function' && w.entities && g.serverInfo && (g.serverInfo.serverId || g.serverInfo.serverName));
             } catch (e) { return false; }
@@ -151,11 +149,9 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             const a = document.activeElement;
             return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable));
         },
-        // in a world, mouse captured, nothing typed into, the moment gameplay keys should act
         playing() { return this.inWorld() && !this.typing() && !!document.pointerLockElement && !Menu.isOpen(); }
     };
 
-    // game modules
     const _imports = new Map();
     function importModule(url) {
         const abs = new URL(url, location.origin).href;
@@ -164,8 +160,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         _imports.set(abs, p); p.catch(() => _imports.delete(abs));
         return p;
     }
-    // What a game file exports. Leaves out the few things from its page library that claim to have whatever you ask
-    // them for, "then" included: awaiting one of those never ends.
     function exportsOf(ns) {
         return Object.values(ns).filter(v => { try { return v != null && v.yetiAsks === undefined; } catch (e) { return false; } });
     }
@@ -177,8 +171,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             return null;
         },
         indexUrl() { return this.url(/\/assets\/(index-[\w-]+\.js)/); },
-        /** the game's main script URL, once it is on the page. An installed extension starts before the game's
-         *  scripts exist, so everything that needs the game waits here instead of failing once and giving up. */
         indexReady() {
             const u = this.indexUrl(); if (u) return Promise.resolve(u);
             if (this._idxWait) return this._idxWait;
@@ -200,7 +192,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
                 const u = await this.indexReady();
                 let t = '';
                 if (u) try { t = await (await fetch(u)).text(); } catch (e) { WARN('bundle fetch', e); }
-                if (t) this.idxText = t;   // never cache an empty answer
+                if (t) this.idxText = t;
                 this._srcP = null;
                 return t;
             })();
@@ -212,8 +204,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             if (!u) { const m = (await this.src()).match(re); if (m) u = '/assets/' + m[1]; }
             return u;
         },
-        // Something the game exports, found by what it looks like. Its files get new names in updates, so names don't help.
-        // Only looks in the main script and what that loads itself, those are running already.
         async part(test) {
             const main = await this.indexReady(); if (!main) return null;
             const urls = [...(await this.src()).slice(0, 60000).matchAll(/(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)].map(m => '/assets/' + m[1]).filter(u => !/\/(three|gamedata|rolldown|preload)/.test(u));
@@ -227,17 +217,15 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
     let _settings = null, _settingsP = null, _threeP = null;
     let _skins = null;
     const Game = {
-        // Miniblox's skin and cape textures: .skins[id].atlasMat.map, .capes[id]. Null until the game has started.
         async findSkins() {
             const ns = await importModule(await Assets.indexReady());
             for (const v of exportsOf(ns)) { try { if (v && v.skinManager && v.skinManager.skins) { _skins = v.skinManager; return; } } catch (e) {} }
         },
-        // the game's static settings class: every option has .value / .onChange / .reset
         settingsReady() {
             if (_settingsP) return _settingsP;
             _settingsP = (async () => {
                 for (let i = 0; i < 60 && !_settings; i++) {
-                    try { _settings = await Assets.part(v => v.showHitboxes && typeof v.showHitboxes === 'object' && 'value' in v.showHitboxes); } catch (e) { /* not loaded yet */ }
+                    try { _settings = await Assets.part(v => v.showHitboxes && typeof v.showHitboxes === 'object' && 'value' in v.showHitboxes); } catch (e) {}
                     if (!_settings) await new Promise(r => setTimeout(r, 2111));
                 }
                 return _settings;
@@ -270,11 +258,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // item icons
-    // The game's own icon pipeline, the same one every inventory slot uses (<GuiItemStack>):
-    //   describe(stack) -> { kind: 'canvas' | 'image' | 'atlas', backgroundImage, backgroundSize, backgroundPosition }
-    //   draw(ctx, 0, 0, stack, size, false) paints 3D blocks for the 'canvas' kind.
-    // Icons follow the active texture pack. html() returns a ready <span> (cached), or '' until the pipeline is found.
     const Items = {
         state: 'idle', describe: null, draw: null, ItemStack: null, cache: new Map(), tried: 0, redone: 0,
         importMap(src) {
@@ -296,7 +279,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
                 for (const k in names) { const v = names[k] && ns[names[k]]; if (typeof v === 'function') this[k] = v; }
                 if (!this.describe || !this.draw) throw new Error('icon renderer not found ' + JSON.stringify(names));
                 this.registry = exportsOf(ns).find(v => { try { return typeof v === 'function' && typeof v.getItemByName === 'function' && v.nameToItem; } catch (e) { return false; } }) || null;
-                // the game counts this up whenever its texture sheet changes, also when the first one has loaded
                 this.packs = exportsOf(ns).find(v => { try { return v && typeof v === 'object' && typeof v.importResourcePack === 'function' && 'epoch' in v; } catch (e) { return false; } }) || null;
                 this.epoch = this.packs ? this.packs.epoch : 0;
                 this.state = 'ready';
@@ -307,25 +289,22 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             let sub = 0; try { if (st.getHasSubtypes && st.getHasSubtypes()) sub = st.itemDamage || 0; } catch (e) {}
             let pack = ''; try { pack = _settings && _settings.texturePack ? _settings.texturePack.value : ''; } catch (e) {}
             let glint = ''; try { glint = st.isItemEnchanted && st.isItemEnchanted() ? 'e' : ''; } catch (e) {}
-            let own = ''; try { own = Object.hasOwn(st.item, 'getTextureName') ? st.getTextureName() : ''; } catch (e) {}   // looks different by name (editor.js)
+            let own = ''; try { own = Object.hasOwn(st.item, 'getTextureName') ? st.getTextureName() : ''; } catch (e) {}
             return st.item.name + ':' + sub + ':' + px + ':' + pack + glint + own;
         },
         check() {
             if (this.state !== 'ready' || !this.packs || this.packs.epoch === this.epoch) return;
             this.epoch = this.packs.epoch; this.cache.clear(); Events.emit('items');
         },
-        // Blocks come from one small 3D renderer the whole game shares. Asked too early it hands out an empty picture, and the
-        // game remembers that one. Then its drawings get thrown away and made again.
         empty(c, s) { const d = c.getImageData(0, 0, s, s).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; },
         redo() {
             if (this.redoing || this.redone >= 4) return;
             this.redoing = setTimeout(() => {
                 this.redoing = 0; this.redone++; this.cache.clear();
-                try { this.packs.invalidateCaches(); this.epoch = this.packs.epoch; } catch (e) { /* no texture packs here */ }
+                try { this.packs.invalidateCaches(); this.epoch = this.packs.epoch; } catch (e) {}
                 Events.emit('items');
             }, 1500 * (this.redone + 1));
         },
-        // CSS background for a stack's icon, or null
         style(st, px) {
             if (!st || !st.item) return null;
             if (this.state !== 'ready') { this.load(); return null; }
@@ -346,13 +325,10 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             this.cache.set(k, css);
             return css;
         },
-        // same, by item name ('diamond_sword')
         named(name, px) {
             if (this.state !== 'ready') { this.load(); return ''; }
             try { const it = this.registry.getItemByName(name); return it ? this.html(new this.ItemStack(it), px) : ''; } catch (e) { return ''; }
         },
-        // a texture that isn't an item, like fire. An animated one shows its first picture. It sits in the same big picture
-        // as the flat items, 64 squares wide, so one of those tells where that picture is
         texture(name, px) {
             const f = window.spriteMap && window.spriteMap.get && window.spriteMap.get(name);
             if (this.state !== 'ready') { this.load(); return ''; }
@@ -363,14 +339,12 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
                 return `<span class="yt-ic" style="${`width:${px}px;height:${px}px;background-image:${T.backgroundImage};background-size:${T.backgroundSize};background-position:${f.x / 63 * 100}% ${f.y / 63 * 100}%`.replace(/"/g, "'")}"></span>`;
             } catch (e) { return ''; }
         },
-        // an inline icon <span> for a stack (empty string until icons are available)
         html(st, px = 18, extra = '') {
             const css = this.style(st, px);
             return css ? `<span class="yt-ic" style="width:${px}px;height:${px}px;${css}${extra ? ';' + extra : ''}"></span>` : '';
         }
     };
 
-    // events
     const listeners = {};
     const Events = {
         on(ev, fn) { (listeners[ev] || (listeners[ev] = [])).push(fn); return () => this.off(ev, fn); },
@@ -378,7 +352,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         emit(ev, a, b) { const l = listeners[ev]; if (!l) return; for (const fn of l.slice()) { try { fn(a, b); } catch (e) { WARN(ev + ' handler', e); } } }
     };
 
-    // keys
     const MODS = ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'];
     function keyId(e) {
         const code = e.code || '';
@@ -393,8 +366,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         PageUp: 'Pg Up', PageDown: 'Pg Dn', CapsLock: 'Caps Lock', Mouse3: 'Middle Click', Mouse4: 'Mouse 4', Mouse5: 'Mouse 5' };
     const keyLabel = id => !id ? 'None' : String(id).split('+').map(p => KEY_NAMES[p] || p.replace(/^Numpad/, 'Num ')).join(' + ');
 
-    // Miniblox's own controls (its Settings -> Controls), so a Yeti key that would also open the shop or the emote
-    // wheel shows up red. Miniblox maps key codes to action names and keeps changes in localStorage "keybinds".
     const GAME_ACTIONS = { w: 'Move', a: 'Move', s: 'Move', d: 'Move', up: 'Move', down: 'Move', left: 'Move', right: 'Move', space: 'Jump', shift: 'Sprint',
         alt: 'Sneak', e: 'Inventory', q: 'Drop item', f: 'Swap offhand', p: 'Release the mouse', m: 'Messages', x: 'Zoom', b: 'Shop', v: 'Emotes', g: 'Guide',
         r: 'Recipes', u: 'Uses', n: 'Next game', enter: 'Chat', slash: 'Commands', tab: 'Player list', esc: 'Pause menu', f1: 'Hide HUD', f2: 'Screenshot',
@@ -405,7 +376,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
     const gameDefault = code => GAME_SPECIAL[code] || (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : /^F\d{1,2}$/.test(code) ? code.toLowerCase() : null);
     const GameKeys = {
         _raw: undefined, _map: null,
-        // key code -> Miniblox action, the way Miniblox builds it (saved binds, then defaults whose action is still free)
         map() {
             let raw = null; try { raw = localStorage.getItem('keybinds'); } catch (e) {}
             if (raw === this._raw && this._map) return this._map;
@@ -424,19 +394,17 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             } };
             return this._map;
         },
-        // the Miniblox action a Yeti key id would also trigger, or null
         clash(id) {
             const last = String(id || '').split('+').pop(); if (!last || /^Mouse/.test(last)) return null;
             const code = /^[A-Z]$/.test(last) ? 'Key' + last : /^\d$/.test(last) ? 'Digit' + last : last;
             const a = this.map().get(code);
             return a && GAME_ACTIONS[a] ? GAME_ACTIONS[a] : null;
         },
-        // key codes Miniblox uses for an action (e.g. 'alt' = sneak -> KeyC, AltLeft)
         codes(action) { return this.map().codes(action); }
     };
     const Keys = {
-        binding: null, first: [],   // first: for two keys at once, they get to look before everybody else
-        all() {   // [{mod, act, def, full}]
+        binding: null, first: [],
+        all() {
             const out = [];
             for (const m of Mods.list()) for (const act in m.keys) out.push({ mod: m, act, def: m.keys[act], full: m.id + '.' + act });
             return out;
@@ -460,9 +428,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             if (!(mine && mine.def.shared)) { const g = GameKeys.clash(id); if (g) out.push('Miniblox (' + g + ')'); }
             return out;
         },
-        // wakes: also works while the mod is off, to turn it on with
         live: (m, d) => !!(Mods.isOn(m) || m.always || d.wakes),
-        // Shift is sprint and Alt is sneak in Miniblox, so a plain key still has to work while you hold them
         plain: id => id.replace(/\b(Shift|Alt)\+/g, ''),
         hit(e, bind) {
             const id = keyId(e);
@@ -479,12 +445,12 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
                 for (const act in m.keys) {
                     const d = m.keys[act];
                     if (!this.live(m, d)) continue;
-                    if (d.get || d.set || !(d.down || d.up)) continue;   // mods that read their own keys
+                    if (d.get || d.set || !(d.down || d.up)) continue;
                     const b = this.get(m, act); if (!b) continue;
                     const match = down ? b === id : (b.split('+').pop() === id.split('+').pop());
                     if (!match) continue;
                     const ctx = d.ctx || 'play';
-                    if (!down) { if (!d.up) continue; }   // letting go always counts, or a held key gets stuck
+                    if (!down) { if (!d.up) continue; }
                     else if (ctx === 'play' && !Bridge.playing()) continue;
                     else if (ctx === 'world' && (!Bridge.inWorld() || Bridge.typing())) continue;
                     else if (ctx === 'any' && Bridge.typing()) continue;
@@ -504,7 +470,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
                     if (MODS.includes(e.code) && this.binding.waitMod !== e.code) { this.binding.waitMod = e.code; return; }
                     e.preventDefault(); e.stopImmediatePropagation();
                     const b = this.binding; this.binding = null;
-                    b.done(['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e));   // Esc takes the key off
+                    b.done(['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e));
                     return;
                 }
                 for (const f of this.first) if (f(e, down)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -512,7 +478,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             };
             window.addEventListener('keydown', e => onKey(e, true), true);
             window.addEventListener('keyup', e => {
-                if (this.binding && this.binding.waitMod === e.code) {   // a lone modifier (e.g. Right Shift) as the bind
+                if (this.binding && this.binding.waitMod === e.code) {
                     e.preventDefault(); e.stopImmediatePropagation();
                     const b = this.binding; this.binding = null; b.done(e.code); return;
                 }
@@ -520,21 +486,19 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
             }, true);
             const mouse = (e, down) => {
                 if (e.button < 1 || e.button > 4 || e.button === 2) return;
-                const id = 'Mouse' + (e.button + 2 === 3 ? 3 : e.button + 1);   // 1 -> Mouse3 (middle), 3 -> Mouse4, 4 -> Mouse5
+                const id = 'Mouse' + (e.button + 2 === 3 ? 3 : e.button + 1);
                 if (this.binding) { if (down) { e.preventDefault(); e.stopImmediatePropagation(); const b = this.binding; this.binding = null; b.done(id); } return; }
                 this.dispatch(e, down, id);
             };
             window.addEventListener('mousedown', e => mouse(e, true), true);
             window.addEventListener('mouseup', e => mouse(e, false), true);
         },
-        // null means nothing was picked, '' means no key
         capture(done) { this.cancel(); this.binding = { done, waitMod: null }; },
         cancel() { const b = this.binding; this.binding = null; if (b) b.done(null); }
     };
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // mods
     const mods = new Map();
     const CATS = [
         { id: 'hud', label: 'HUD', icon: 'hud' },
@@ -584,8 +548,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         }
     };
 
-    // icons
-    // 12x12 icons. # is the color, + a darker one, r R w are red, dark red and white
     const ART = {
         yetiXmas: ['.........ww.', '.......rrww.', '....rrrrR...', '..rrrrrrrr..', '.wwwwwwwwww.', '.##########.', '##+##++##+##', '############', '#.##++++##.#', '#..######..#', '...######...', '...##..##...', '...##..##...', '..###..###..'],
         yeti: ['..########..', '.##########.', '##+##++##+##', '############', '#.##++++##.#', '#..######..#', '...######...', '...##..##...', '...##..##...', '..###..###..'],
@@ -666,9 +628,9 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         bulb: ['..#####..', '.#.....#.', '#..+.+..#', '#...+...#', '#...+...#', '.#..+..#.', '..#...#..', '..#####..', '...###...'],
         grid: ['###.###.###', '###.###.###', '###.###.###', '...........', '###.###.###', '###.###.###', '###.###.###', '...........', '###.###.###', '###.###.###']
     };
-    const iconAlias = {};   // e.g. the snow theme sets yeti -> yetiXmas
+    const iconAlias = {};
     const FIXED = { r: '#d33b35', R: '#9c2722', w: '#f4f7ff' };
-    const drawn = new Map();   // name -> the paths, so each picture is only worked out once
+    const drawn = new Map();
     function pxIcon(name, color, size) {
         const key = ART[iconAlias[name] || name] ? iconAlias[name] || name : 'info';
         let d = drawn.get(key);
@@ -682,7 +644,6 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         return `<svg class="yt-ico" viewBox="0 0 ${d.w} ${d.h}" width="${s}" height="${Math.round(s * d.h / d.w)}" fill="${color || 'currentColor'}" shape-rendering="crispEdges" style="flex:none">${d.svg}</svg>`;
     }
 
-    // css
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 #yeti-root{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font-family:'Miniblox-Regular',sans-serif;color:#fff;letter-spacing:1.088px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
@@ -794,7 +755,7 @@ select.yt-in option{background:#14151f;color:#fff}
 #yeti-hud{position:fixed;inset:0;contain:strict;pointer-events:none;z-index:900;font-family:'Miniblox-Regular',sans-serif;color:#fff;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #yeti-hud.edit{pointer-events:auto;z-index:2147482000;background:rgba(0,0,0,.25)}
 .yt-hc{position:absolute;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
-.yt-hc.tl{left:var(--yt-left,8px);top:8px}
+.yt-hc.tl{left:8px;top:8px}
 #yeti-hud.tab .yt-hc.tc,#yeti-hud.tab.narrow .yt-hc.tl{visibility:hidden}
 .yt-hc.tr{right:8px;top:var(--yt-top,8px);align-items:flex-end}
 .yt-hc.bl{left:8px;bottom:var(--yt-bot,90px);flex-direction:column-reverse}
@@ -828,7 +789,6 @@ select.yt-in option{background:#14151f;color:#fff}
     }
     const swallow = el => { for (const t of ['keydown', 'keyup', 'keypress', 'wheel', 'mousedown', 'mouseup', 'click', 'contextmenu', 'pointerdown', 'pointerup', 'dblclick']) el.addEventListener(t, e => { if (t.startsWith('key') && Keys.binding) return; e.stopPropagation(); }); };
 
-    // a small card with buttons, for one-time questions; shown only while the mouse is free so it can be clicked
     function offer(o) {
         if (!ensureRoot()) return null;
         const el = h(`<div class="yt-offer" data-offer="${esc(o.id || '')}"><div class="yt-ot"><b>${esc(o.title || '')}</b>${esc(o.text || '')}</div><div class="yt-ob"></div></div>`);
@@ -847,7 +807,6 @@ select.yt-in option{background:#14151f;color:#fff}
         const t = h(`<div class="yt-toast">${esc(text)}</div>`);
         if (ms) t.style.animationDuration = ms + 'ms';
         root.appendChild(t);
-        // the newest one is at the bottom, older ones move up
         let up = 120;
         for (const [i, o] of [...root.querySelectorAll('.yt-toast')].reverse().entries()) {
             if (i > 3 || (o !== t && o.textContent === t.textContent)) { o.remove(); continue; }
@@ -858,7 +817,6 @@ select.yt-in option{background:#14151f;color:#fff}
 
     const hasOptions = m => !!(m.page || m.firstRows || m.extraRows || (m.options || []).some(o => !o.hidden) || Object.keys(m.keys || {}).length);
 
-    // ui kit
     const UI = {
         icon: pxIcon,
         section(title, desc) {
@@ -915,7 +873,6 @@ select.yt-in option{background:#14151f;color:#fff}
                 Keys.capture(v => { if (v !== null) set(v); paint(); });
                 b.textContent = 'Press a key'; b.classList.add('wait'); w.classList.remove('none');
             });
-            // while it waits for a key the x is the same as pressing Esc
             x.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); Keys.binding = null; set(''); paint(); });
             w.paint = paint; paint();
             return w;
@@ -947,7 +904,6 @@ select.yt-in option{background:#14151f;color:#fff}
             }
             return r;
         },
-        // editable string list (items, sounds, players, particles ...)
         listEditor(o) {
             const box = h(`<div class="yt-row" style="flex-direction:column;align-items:stretch;padding:8px 12px"><div style="display:flex;gap:8px;align-items:center">${this.label(o.label, o.desc)}<input class="yt-in" type="text" style="width:220px" list=""><button class="yt-btn" type="button">Add</button></div><div class="yt-list"></div></div>`);
             const inp = box.querySelector('input'), list = box.querySelector('.yt-list');
@@ -974,7 +930,6 @@ select.yt-in option{background:#14151f;color:#fff}
             paint();
             return box;
         },
-        // rows for one mod's options + keys
         optionRows(m, into, only) {
             if (m.firstRows && !only) { try { m.firstRows(into, UI); } catch (e) { WARN(m.id + ' rows', e); } }
             for (const o of m.options || []) {
@@ -996,7 +951,6 @@ select.yt-in option{background:#14151f;color:#fff}
             }
             if (m.extraRows && !only) { try { m.extraRows(into, UI); } catch (e) { WARN(m.id + ' rows', e); } }
         },
-        // a mod as one row: options button and switch
         modRow(m, into) {
             const r = h(`<div class="yt-row" data-mod="${esc(m.id)}">${this.label(m.name, m.desc)}</div>`);
             if (hasOptions(m)) {
@@ -1012,8 +966,7 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // menu
-    const pages = [];   // {id, label, icon, color, order, render(el, ui), show?()}
+    const pages = [];
     const Menu = {
         el: null, page: null, mod: null, cat: 'all', q: '', box: null,
         isOpen() { return !!(this.el && this.el.style.display !== 'none'); },
@@ -1078,7 +1031,6 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
-    // mod tile, laid out like the mod menus of the usual Minecraft clients: icon, name, on/off bar
     function tile(m) {
         const t = h(`<div class="yt-tile" data-mod="${esc(m.id)}" title="${esc(m.desc || '')}"><div class="ic"></div><div class="nm">${esc(m.name)}</div>${hasOptions(m) && !m.always ? `<span class="yt-tg">${pxIcon('gear', '#fff', 11)}</span>` : ''}<button type="button"></button></div>`);
         t.querySelector('.ic').innerHTML = (m.texture && Items.texture(m.texture, 34)) || (m.item && Items.named(m.item, 34)) || pxIcon(m.icon || CATS.find(c => c.id === catOf(m)).icon, '#dfe6ee', 28);
@@ -1093,7 +1045,6 @@ select.yt-in option{background:#14151f;color:#fff}
         paint();
         return t;
     }
-    // finds pages, mods and single settings by what they are called
     function searchPage(el) {
         const q = Menu.q.trim().toLowerCase(), has = t => !!t && t.toLowerCase().includes(q);
         const a = UI.section(''), found = [];
@@ -1188,8 +1139,7 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // game settings-modal tabs
-    const tabs = [];   // {id, label, icon, color, render(el)}
+    const tabs = [];
     const SettingsTabs = {
         active: null, panel: null, body: null, quietUntil: 0,
         add(t) { if (!tabs.some(x => x.id === t.id)) tabs.push(t); },
@@ -1261,8 +1211,7 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
-    // main-menu buttons
-    const navBtns = [];   // {id, label, icon, color, onClick, order}
+    const navBtns = [];
     const Nav = {
         items: navBtns,
         add(b) { if (!navBtns.some(x => x.id === b.id)) { navBtns.push(b); navBtns.sort((x, y) => (x.order || 50) - (y.order || 50)); } },
@@ -1281,7 +1230,7 @@ select.yt-in option{background:#14151f;color:#fff}
         update() {
             const show = !Bridge.inWorld() && !!Bridge.find();
             for (const b of navBtns) {
-                if (b.own) continue;   // puts itself in the menu
+                if (b.own) continue;
                 const want = show && (!b.show || b.show());
                 if (!want) { if (b.el) b.el.style.display = 'none'; continue; }
                 if (!b.el || !b.el.isConnected) {
@@ -1299,7 +1248,6 @@ select.yt-in option{background:#14151f;color:#fff}
                     if (label) label.textContent = b.label;
                     el.title = b.title || b.label;
                     el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); b.onClick(); }, true);
-                    // after Planets, then after any Yeti / Replays buttons already placed
                     let anchor = f.after;
                     if (b.underNews) { let n = [...document.querySelectorAll('#react button')].find(x => x.offsetParent && x.textContent.trim() === 'News'); while (n && n.parentElement && n.parentElement !== f.box) n = n.parentElement; if (n && n.parentElement === f.box) anchor = n; }
                     if (anchor) { while (anchor.nextElementSibling && (anchor.nextElementSibling.hasAttribute('data-yeti-nav') || anchor.nextElementSibling.hasAttribute('data-mbr'))) anchor = anchor.nextElementSibling; anchor.after(el); }
@@ -1311,12 +1259,8 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
-    // esc menu: yeti button
-    // Miniblox keeps its Game Menu mounted and hides it with visibility, so a button put inside it shows and
-    // hides together with it. It goes at the right end of the bottom-right row (Report Player, Copy Invite),
-    // cloned from one of those so it looks the same; without that row, in the menu's bottom-right corner.
     const Pause = {
-        el: null, ov: null,   // ov: the Game Menu's own fixed layer
+        el: null, ov: null,
         isOpen() { try { return !!(this.el && this.el.isConnected && getComputedStyle(this.el).visibility === 'visible'); } catch (e) { return false; } },
         dress(el, label) {
             for (const a of [...el.attributes]) if (a.name === 'id' || a.name.startsWith('data-') || a.name.startsWith('aria-')) el.removeAttribute(a.name);
@@ -1344,7 +1288,6 @@ select.yt-in option{background:#14151f;color:#fff}
             this.ov = ov;
             const H = ov.getBoundingClientRect().height || innerHeight;
             const mine = btns.filter(b => ov.contains(b) && b !== back && !b.hasAttribute('data-yeti-esc'));
-            // the bottom-right row: the lowest, right-most button and its siblings
             let corner = null, best = -1;
             for (const b of mine) { const r = b.getBoundingClientRect(); if (!r.width || r.bottom < H * 0.8) continue; const sc = r.bottom * 4 + r.right; if (sc > best) { best = sc; corner = b; } }
             if (corner && corner.parentElement) {
@@ -1364,10 +1307,9 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // hud
-    const huds = [];   // {id, mod, anchor:'tl'|'tr'|'bl'|'br'|'tc'|'bc'|'mr', order, every (ms between redraws, 100 if left out), render() -> html|null, bg?}
+    const huds = [];
     const HUD = {
-        el: null, editing: false, drag: null, box: {}, hidden: new Set(),   // hidden: ids streamer mode keeps off the screen
+        el: null, editing: false, drag: null, box: {}, hidden: new Set(),
         add(o) { if (!huds.some(x => x.id === o.id)) huds.push(o); },
         ensure() {
             if (this.el && this.el.isConnected) return this.el;
@@ -1400,22 +1342,19 @@ select.yt-in option{background:#14151f;color:#fff}
             const el = this.ensure(); if (!el) return;
             const inWorld = Bridge.inWorld();
             let f1 = false; try { f1 = !!(_settings && _settings.f1Mode && _settings.f1Mode.value); } catch (e) {}
-            // the inventory and chests cover the screen, so the readouts step aside (they sat on top of the creative items)
             let inv = false; try { inv = inWorld && !!Bridge.game.info.menus.isOpen('inventory'); } catch (e) {}
             const showAll = (inWorld && !f1 && !inv) || this.editing;
             const disp = showAll ? '' : 'none';
             if (this._disp !== disp) { el.style.display = disp; this._disp = disp; }
             if (!showAll) return;
-            // the player list opens at the top in the middle, so what is under it waits
             let tab = false; try { tab = !!Bridge.game.info.displayPlayerTab && !this.editing; } catch (e) {}
             if (this._tab !== tab) {
                 this._tab = tab;
                 el.classList.toggle('narrow', tab && this.box.tl.getBoundingClientRect().right > window.innerWidth / 2 - 225);
                 el.classList.toggle('tab', tab);
             }
-            // each readout has its own pace, and they start a little apart so they don't all land on the same frame
-            const t = now(), all = this.editing || this.layoutSoon;
-            if (this.layoutSoon || t - (this._insAt || 0) > 5000) { this._insAt = t; this.insets(); }
+            const t = now(), all = this.editing || this.layoutSoon, room = this.layoutSoon || t - (this._insAt || 0) > 5000; let other = room;
+            if (room) { this._insAt = t; this.insets(); }
             for (let i = 0; i < huds.length; i++) {
                 const o = huds[i];
                 if (!all && t < (o.due || 0)) continue;
@@ -1424,17 +1363,18 @@ select.yt-in option{background:#14151f;color:#fff}
                 let html = null;
                 if (on) { try { html = o.render ? o.render(this.editing) : null; } catch (e) { html = null; } }
                 if ((html == null || html === '') && this.editing && on) html = `<span class="yt-dim">${esc(o.label || o.id)}</span>`;
-                if (html == null || html === '') { if (o.el) { o.el.remove(); o.el = null; } continue; }
-                if (!o.el) { o.el = h(`<div class="yt-hel${o.bg !== false ? ' bg' : ''}" data-hud="${esc(o.id)}"></div>`); o.el.style.order = o.order || 50; this.place(o); }
+                if (html == null || html === '') { if (o.el) { o.el.remove(); o.el = null; other = true; } continue; }
+                if (!o.el) { o.el = h(`<div class="yt-hel${o.bg !== false ? ' bg' : ''}" data-hud="${esc(o.id)}"></div>`); o.el.style.order = o.order || 50; this.place(o); other = true; }
                 else if (this.layoutSoon) this.place(o);
                 if (o.el.__html !== html) { o.el.innerHTML = html; o.el.__html = html; }
+                if (o.after) o.after(o.el);
             }
             this.layoutSoon = false;
+            if (other) this.guide();
         },
-        // room taken by Miniblox's own HUD: the hotbar strip along the bottom, the minimap in the top right and the guide for new players on the left
         insets() {
             const W = window.innerWidth, H = window.innerHeight;
-            let bottom = 90, top = 8, left = 8;
+            let bottom = 90, top = 8;
             try {
                 let best = 0;
                 for (const x of [W / 2, W - 24]) for (const e of document.elementsFromPoint(x, H - 10)) {
@@ -1443,22 +1383,31 @@ select.yt-in option{background:#14151f;color:#fff}
                     if (r.top > H * 0.55 && r.height < H * 0.4 && r.bottom >= H - 2) best = Math.max(best, H - r.top);
                 }
                 if (best) bottom = best + 6;
-            } catch (e) { /* keep the default */ }
+            } catch (e) {}
             try {
                 const s = _settings;
                 if (s && s.showMinimap && s.showMinimap.value) top = Math.round((+s.minimapSize.value || 160) * ((+s.guiScale.value || 100) / 100)) + 20;
             } catch (e) {}
-            for (const b of document.getElementsByTagName('button')) {
-                if (!/^.{0,4}survival guide/i.test(b.textContent)) continue;
-                const r = b.getBoundingClientRect();
-                if (r.width > 60 && r.left < 60 && r.top < H * 0.6) left = r.right + 8;
-            }
-            for (const [k, v] of [['--yt-bot', clamp(bottom, 8, 220)], ['--yt-top', clamp(top, 8, 400)], ['--yt-left', clamp(left, 8, W * 0.5)]]) {
+            for (const [k, v] of [['--yt-bot', clamp(bottom, 8, 220)], ['--yt-top', clamp(top, 8, 400)]]) {
                 const px = Math.round(v) + 'px';
                 if (this[k] !== px) this.el.style.setProperty(k, this[k] = px);
             }
         },
-        // CSS does the stacking, so nothing here has to be measured
+        guide() {
+            const H = window.innerHeight, box = this.box.tl; let g = null;
+            for (const b of document.getElementsByTagName('button')) {
+                if (!/^.{0,4}(survival|skyblock) guide/i.test(b.textContent)) continue;
+                const r = b.getBoundingClientRect();
+                if (r.width > 60 && r.left < 60 && r.top < H * 0.6) g = r;
+            }
+            if (this.pushed) { this.pushed.style.marginTop = ''; this.pushed = null; }
+            if (!g) return;
+            const all = [...box.children].map(e => [e, e.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
+            const hit = all.find(([, r]) => r.height && r.bottom > g.top - 4 && r.top < g.bottom);
+            if (!hit) return;
+            this.pushed = hit[0];
+            hit[0].style.marginTop = Math.round((g.bottom + 8 - hit[1].top) / (+hit[0].style.zoom || 1)) + 'px';
+        },
         place(o) {
             const p = Store.d.hud[o.id], st = o.el.style, moved = !!(p && p.moved);
             const home = moved ? this.el : this.box[o.anchor || 'tl'];
@@ -1500,7 +1449,6 @@ select.yt-in option{background:#14151f;color:#fff}
             if (!this.drag) return;
             const { o, dx, dy } = this.drag, r = o.el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
             let x = clamp(e.clientX - dx, 0, W - r.width), y = clamp(e.clientY - dy, 0, H - r.height);
-            // snap to edges and centre lines
             if (Math.abs(x) < 8) x = 0; if (Math.abs(W - r.width - x) < 8) x = W - r.width;
             if (Math.abs(x + r.width / 2 - W / 2) < 8) x = W / 2 - r.width / 2;
             if (Math.abs(y) < 8) y = 0; if (Math.abs(H - r.height - y) < 8) y = H - r.height;
@@ -1511,8 +1459,7 @@ select.yt-in option{background:#14151f;color:#fff}
     };
     window.addEventListener('resize', () => { HUD.layoutSoon = true; });
 
-    // chat + cmds
-    const cmds = new Map();   // name -> {fn(args, raw), help}
+    const cmds = new Map();
     const Chat = {
         hooked: null,
         local(text) {
@@ -1520,14 +1467,13 @@ select.yt-in option{background:#14151f;color:#fff}
             try { if (g && g.chat && typeof g.chat.addChat === 'function') { g.chat.addChat({ text: String(text), yeti: true }); return true; } } catch (e) {}
             toast(strip(text)); return false;
         },
-        // sends a chat line or /command exactly as if typed
         send(text) {
             const g = Bridge.find(); if (!g || !g.chat) return false;
             const c = g.chat;
             try {
                 if (typeof c.setInputValue === 'function') c.setInputValue(text); else c.inputValue = text;
                 c.__ytBypass = true;
-                c.submit(g);   // Miniblox's Enter key calls chat.submit(game); without the game it quietly does nothing
+                c.submit(g);
                 c.__ytBypass = false;
                 if (c.showInput && typeof c.closeInput === 'function') c.closeInput();
                 return true;
@@ -1542,7 +1488,7 @@ select.yt-in option{background:#14151f;color:#fff}
             if (typeof orig !== 'function') return;
             c.submit = function () {
                 let v = '';
-                try { v = (this.isInputCommandMode ? (this.isInputWorldEditMode ? '//' : '/') : '') + String(this.inputValue == null ? '' : this.inputValue); } catch (e) {}   // Miniblox keeps the leading / as a flag
+                try { v = (this.isInputCommandMode ? (this.isInputWorldEditMode ? '//' : '/') : '') + String(this.inputValue == null ? '' : this.inputValue); } catch (e) {}
                 if (!this.__ytBypass && v.startsWith('/')) {
                     const m = v.slice(1).match(/^(\S+)\s*([\s\S]*)$/);
                     const cmd = m && cmds.get(m[1].toLowerCase());
@@ -1564,7 +1510,6 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // heartbeat
     let lastWorld = null, lastInWorld = false;
     function tick() {
         Bridge.find();
@@ -1588,26 +1533,23 @@ select.yt-in option{background:#14151f;color:#fff}
         requestAnimationFrame(frame);
     }
 
-    // asks the extension's worker something, through bridge.js. '' when nobody answers
     function askWorker(what) {
         return new Promise(res => {
             const id = Math.random().toString(36).slice(2), on = e => { if (e.source === window && e.data && e.data.yetiAnswer === id) end(e.data.data); };
-            const end = v => { clearTimeout(t); window.removeEventListener('message', on); res(v || ''); }, t = setTimeout(end, 15000);   // the worker may have to wake up first
+            const end = v => { clearTimeout(t); window.removeEventListener('message', on); res(v || ''); }, t = setTimeout(end, 15000);
             window.addEventListener('message', on);
             window.postMessage({ yetiAsk: id, what }, location.origin);
         });
     }
 
-    // api
     const Y = {
         version: VERSION, copyright: COPYRIGHT, licence: LICENCE, troubles, bundles: new Map(), brand: 'YetiClient',
-        clamp, esc, strip, allStyles, fmt, mask: s => s, learnName() {}, h, num, now, LOG, WARN, keyId, keyLabel,
+        clamp, esc, strip, who, bareText, allStyles, fmt, mask: s => s, learnName() {}, h, num, now, LOG, WARN, keyId, keyLabel,
         store: Store, events: Events, on: (e, f) => Events.on(e, f), emit: (e, a, b) => Events.emit(e, a, b),
         game: () => Bridge.find(), inWorld: () => Bridge.inWorld(), playing: () => Bridge.playing(), typing: () => Bridge.typing(),
         settings: () => _settings, settingsReady: () => Game.settingsReady(), skins: () => _skins, three: () => Game.three(), src: () => Assets.src(), chunkUrl: n => Assets.chunkUrl(n), part: test => Assets.part(test),
         indexUrl: () => Assets.indexUrl(), indexReady: () => Assets.indexReady(), importModule, exportsOf,
         define: d => Mods.define(d), mods: Mods, items: Items, keys: Keys, gameKeys: GameKeys, ui: UI, menu: Menu, hud: HUD, tabs: SettingsTabs, nav: Nav, chat: Chat, cmd: Cmd, toast, offer, askWorker, icon: pxIcon, iconAlias, pause: Pause,
-        // redraws everything that has icons baked in (after a theme changes iconAlias)
         restyle() { for (const b of navBtns) if (b.el) { b.el.remove(); b.el = null; } if (Pause.el) { Pause.el.remove(); Pause.el = null; } try { Nav.update(); Pause.update(); } catch (e) {} SettingsTabs.restyle && SettingsTabs.restyle(); Menu.refresh(); Events.emit('restyle'); },
         data(k, v) { if (v === undefined) return Store.d.data[k]; Store.d.data[k] = v; Store.save(); return v; },
         addBundle(b) {
@@ -1625,7 +1567,6 @@ select.yt-in option{background:#14151f;color:#fff}
     window.__YETI__ = Y;
     Y.addBundle(BUNDLE);
 
-    // the core "mod": menu key + the two Settings tabs
     Mods.define({
         id: 'yeti', name: 'YetiClient', always: true, hiddenInMenu: true,
         keys: { menu: { label: 'Open menu', def: 'ShiftRight', ctx: 'any', down: () => { if (Menu.isOpen()) Menu.close(); else if (!Bridge.typing()) Menu.open(); } } }
@@ -1646,7 +1587,7 @@ select.yt-in option{background:#14151f;color:#fff}
     Game.settingsReady().then(s => {
         Game.findSkins().catch(e => WARN('skins', e));
         if (s) Events.emit('settings', s);
-        setTimeout(() => Items.load(), 2000);   // so the menu has its icons the first time it opens
+        setTimeout(() => Items.load(), 2000);
     });
     const boot = () => { ensureRoot(); HUD.ensure(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
@@ -1666,32 +1607,28 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The terms, the privacy policy and the copyright notice, and the question whether somebody agrees to them.
-// The texts are in src/legal, tools/build.js puts them in here and next to the extension.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.legal || !Y.texts) return;
     const { esc, h } = Y;
-    const VERSION = 4;   // one higher when people should be asked again
-    const ONLINE = ['online', 'voice'];   // the mods that send something to other players
+    const VERSION = 4;
+    const ONLINE = ['online', 'voice'];
 
     const ok = () => (Y.data('terms') || {}).v === VERSION;
     const using = () => ONLINE.map(id => Y.mods.get(id)).filter(m => m && m._on);
     let card = null;
-    // online.js tells the Yeti server about both, so there is a record of who agreed and until when
     function agree() { Y.data('terms', { v: VERSION, on: Date.now() }); Y.store.save(false); paint(); Y.emit('terms', true); }
     function refuse() { Y.data('terms', { no: VERSION, off: Date.now() }); for (const m of using()) Y.mods.setOn(m, false); Y.store.save(false); paint(); Y.emit('terms', false); }
     function ask() {
         if (ok() || (card && card.isConnected)) return;
         const voice = !Y.mods.get('online');
-        const again = (Y.data('terms') || {}).v;   // agreed to an older version
+        const again = (Y.data('terms') || {}).v;
         const o = Y.offer({ id: 'terms', title: again ? 'The terms and the privacy policy changed' : voice ? 'Voice chat needs your OK' : 'Play together with other YetiClient players?',
             text: again ? (again < 2 ? 'New are events, ratings, reports and bans, and Spotify and YouTube in the music player. ' : again < 3 && !voice ? 'New: the Yeti server saves your player name and when you agreed or took it back, and only Venin sees that list. ' : '') + 'Voice chat has an auto mod now. While you talk it listens for slurs, on your own computer, and nothing you say is saved or sent for it. The online parts wait until you agree.' : (voice ? 'It sends your voice, your name and where you are to the voice chat relay. You have to be 13 or older.' : 'They see your Yeti skin, cape, hat and emotes, and you see theirs. For that, and for events, ratings and reports, the client sends your name and your world to the Yeti server. It also saves when you agreed.') + ' If you are fine with that, agree to the Terms and the Privacy Policy.',
             actions: [{ label: 'Agree', kind: 'go', onClick: agree }, { label: 'No thanks', onClick: refuse }, { label: 'Read them', onClick: () => { tab = 'PRIVACY'; asked = false; Y.menu.open('legal'); } }] });
         card = o && o.el;
     }
-    // once, when the mouse is free
     let asked = false;
     Y.on('tick', () => {
         if (card && ok()) { card.remove(); card = null; }
@@ -1701,7 +1638,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     });
     Y.on('mod', (m, on) => { if (on && ONLINE.includes(m.id) && !ok()) ask(); });
 
-    // texts: "# " starts a heading, "- " a list
     const link = s => esc(s).replace(/https:\/\/[^\s<]*[^\s<.,:;)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.replace(/^https:\/\//, '').replace(/\/$/, '')}</a>`);
     function article(name) {
         const box = h('<div class="yt-text"></div>');
@@ -1761,8 +1697,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Graphics presets, entity culling and the fast inventory. The rest is in perf-world.js.
-// Don't touch the resolution every second or remove fog here, both made chunks flash.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -1772,7 +1706,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const G = () => Y.game();
     const S = () => Y.settings();
 
-    // GPU choice (must run before the game makes its canvas)
     const early = (() => { try { return JSON.parse(localStorage.getItem('yeti.v1') || '{}') || {}; } catch (e) { return {}; } })();
     const wantGpu = !early.on || early.on.gpu !== false;
     if (wantGpu) {
@@ -1793,7 +1726,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         desc: 'For laptops with two graphics cards. Reload after changing it.',
         enable() { if (!wantGpu) Y.toast('Reload the page to switch GPUs'); }, disable() { if (wantGpu) Y.toast('Reload the page to switch GPUs'); } });
 
-    // presets
     const PRESETS = {
         max: { label: 'Max FPS', desc: 'Every heavy effect off.', v: {
             renderDistance: 3, particles: 20, footstepParticles: false, inventoryParticles: false, otherPlayerEffects: false, clouds: 'None', stars: false,
@@ -1838,7 +1770,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         Y.toast('Your old graphics settings are back');
     }
 
-    // entity culling
     const cull = { hidden: new WeakMap(), roots: new Set(), frame: 0 };
     const cullMod = Y.define({
         id: 'entcull', name: 'Entity Culling', item: 'creeper_spawn_egg', cat: 'perf', defaultOn: false,
@@ -1872,9 +1803,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         for (const o of cull.roots) if (o.parent !== ents) cull.roots.delete(o);
     });
 
-    // fast inventory
     const inv = { css: null, animate: null };
-    // Up to 1.5.1 these three were worded the other way around ("Turn off the blur"), so on meant off
     const oldInv = Y.store.d.opt.fastinv;
     if (oldInv) {
         for (const [was, is] of [['blur', 'showBlur'], ['particles', 'showParticles'], ['anim', 'showAnim']]) {
@@ -1904,14 +1833,14 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
                                 const o = typeof opt === 'number' ? { duration: 0 } : Object.assign({}, opt || {}, { duration: 0, delay: 0 });
                                 return orig.call(this, kf, o);
                             }
-                        } catch (e) { /* fall through */ }
+                        } catch (e) {}
                         return orig.apply(this, arguments);
                     };
                 }
             }
             Y.settingsReady().then(s => {
                 if (!s || !Y.mods.isOn('fastinv')) return;
-                const prev = Y.data('fastinvPrev') || {};   // what you had in Miniblox's own settings
+                const prev = Y.data('fastinvPrev') || {};
                 for (const [k, want] of [['acrylicEffect', this.o.showBlur], ['inventoryParticles', this.o.showParticles]]) {
                     if (!s[k] || s[k].value === want) continue;
                     if (prev[k] === undefined) prev[k] = s[k].value;
@@ -1931,15 +1860,13 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // FPS meter for the page
     let fps = 0, n = 0, acc = 0;
     Y.on('frame', dt => { n++; acc += dt; if (acc >= 1) { fps = Math.round(n / acc); n = 0; acc = 0; } });
 
-    // first run: offer Max FPS once (never changes settings without a click)
     let offerShown = false;
     Y.on('tick', () => {
         if (offerShown || Y.data('perfOffered') || Y.data('perfPreset')) return;
-        if (document.pointerLockElement || Y.typing() || !document.body) return;   // wait until the mouse is free to click it
+        if (document.pointerLockElement || Y.typing() || !document.body) return;
         offerShown = true;
         Y.settingsReady().then(s => {
             if (!s || !s.renderDistance) { offerShown = false; return; }
@@ -1950,31 +1877,26 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         });
     });
 
-    // no shiny names
-    // Miniblox's shiny, flair and glow texts are a moving gradient clipped to the letters, painted again every frame.
-    // This stops each one the moment it starts (the browser's animationstart event, so nothing runs in a loop) and
-    // gives the text one plain color. The options say what is stopped, and where.
     const SHINY = new Set(['shine', 'shineUp', 'flair', 'flairUp', 'glow']);
     const stillProps = ['animation', 'background-image', '-webkit-text-fill-color', 'color', 'box-shadow', 'filter'];
     const RANKS = /^\s*\[?(owner|admin|mod|helper|youtube|builder|og|retired|eternus|immortal|legend|pro|bot)\]?\s*$/i;
     function firstColor(bg) { const m = String(bg || '').match(/(rgba?\([^)]*\)|#[0-9a-f]{3,8})/i); return m ? m[1] : null; }
-    // a rank, somebody's name, or the shine around names and boxes, like the cosmetics in the shop
     function whatIs(el, name) {
         if (name === 'glow') return 'boxes';
         const t = (el.textContent || '').trim();
         if (RANKS.test(t)) return 'ranks';
         const n = t.replace(/^\[[^\]]*\]\s*/, '').replace(/\s*[:>»]\s*$/, '');
-        try { for (const d of Y.game().playerList.playerDataMap.values()) if (d && d.name && (d.name === n || Y.strip(d.name) === n)) return 'names'; } catch (e) { /* not in a world */ }
+        try { for (const d of Y.game().playerList.playerDataMap.values()) if (d && d.name && (d.name === n || Y.strip(d.name) === n)) return 'names'; } catch (e) {}
         return /^[\w.]{3,32}$/.test(n) ? 'names' : 'boxes';
     }
     function whereIs(el) {
         if (el.closest('[data-chat-ui]')) return 'chat';
         const box = el.closest('body>div'), s = box && box.style;
         if (s && s.position === 'fixed' && s.zIndex === '3' && s.pointerEvents === 'none') return 'tags';
-        for (let e = el, i = 0; i < 6 && e && e !== document.body; i++, e = e.parentElement) if (/\d\s*ms\s*$/.test(e.textContent || '')) return 'tab';   // rows in the tab list end in the ping
+        for (let e = el, i = 0; i < 6 && e && e !== document.body; i++, e = e.parentElement) if (/\d\s*ms\s*$/.test(e.textContent || '')) return 'tab';
         return 'menus';
     }
-    const was = new WeakMap();   // what the text was when it got its plain color
+    const was = new WeakMap();
     const look = el => el.className + '|' + el.textContent;
     function thaw(el) { for (const p of stillProps) el.style.removeProperty(p); delete el.dataset.ytStill; }
     function freeze(el, name) {
@@ -1991,7 +1913,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (!o.glow) el.style.setProperty('filter', 'none', 'important');
     }
     function onShinyStart(e) { if (SHINY.has(e.animationName)) freeze(e.target, e.animationName); }
-    function freezeAll() { try { for (const a of document.getAnimations()) if (SHINY.has(a.animationName)) freeze(a.effect && a.effect.target, a.animationName); } catch (e) { /* older browser */ } }
+    function freezeAll() { try { for (const a of document.getAnimations()) if (SHINY.has(a.animationName)) freeze(a.effect && a.effect.target, a.animationName); } catch (e) {} }
     const thawAll = () => { for (const el of document.querySelectorAll('[data-yt-still]')) thaw(el); };
     const shiny = Y.define({
         id: 'noshiny', name: 'No Shiny Names', item: 'emerald', cat: 'perf', defaultOn: false,
@@ -2008,14 +1930,11 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         ],
         enable() { document.addEventListener('animationstart', onShinyStart, true); freezeAll(); },
         disable() { document.removeEventListener('animationstart', onShinyStart, true); thawAll(); },
-        // put everything back first. The animations run again after that, so the new choice finds them all
         onOption() { if (shiny._on) { thawAll(); requestAnimationFrame(() => { if (shiny._on) freezeAll(); }); } }
     });
 
-    // Miniblox uses the same piece of the page again for the next name, that one may have another color or none
     Y.on('tick', () => { if (shiny._on) for (const el of document.querySelectorAll('[data-yt-still]')) if (was.get(el) !== look(el)) thaw(el); });
 
-    // page
     Y.define({
         id: 'perf', name: 'Graphics Presets', cat: 'perf', always: true, hiddenInMenu: true,
         extraRows(into, ui) { presetRows(into, ui); }
@@ -2058,7 +1977,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// More performance mods. Each one goes after something that showed up in Miniblox's own profiler.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -2068,13 +1986,9 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const P = () => { const g = G(); return g && g.player; };
     const none = () => {};
 
-    // FPS counted here, so far away mobs can be animated less the more frames you have
     let fps = 60, n = 0, acc = 0, frame = 0;
     Y.on('frame', dt => { frame++; n++; acc += dt; if (acc >= 1) { fps = Math.round(n / acc); n = 0; acc = 0; } });
 
-    // minimap
-    // Four times a second it looks up 384 columns of blocks again in case one changed, which is a small freeze
-    // each time. This does fewer per round. Ground you walk into is new to the map and is still read at once.
     const ALL = 384;
     const mapMod = Y.define({
         id: 'minimapfps', name: 'Lighter Minimap', item: 'item_frame', cat: 'perf', defaultOn: true,
@@ -2103,7 +2017,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const sample = m.sampleColumn, build = m.rebuildTerrain;
         let old = 0, n = 0;
         m.rebuildTerrain = function (w, x, z, r) {
-            n = 0; old = Math.min(ALL, (r * 2 + 1) ** 2);   // the re-checks come first, new ground after them
+            n = 0; old = Math.min(ALL, (r * 2 + 1) ** 2);
             try { return build.call(this, w, x, z, r); } finally { old = 0; }
         };
         m.sampleColumn = function (w, x, z) {
@@ -2112,7 +2026,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         };
     }
 
-    // chests, signs, heads and banners
     const teMod = Y.define({
         id: 'chestcull', name: 'Hidden Chests', item: 'chest', cat: 'perf', defaultOn: true,
         desc: 'Chests, signs and heads you can\'t see stop using FPS.',
@@ -2128,8 +2041,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             orig.apply(this, arguments);
             if (!teMod._on) return;
             const p = P(), at = p && p.pos, far = teMod.o.dist < 16 && at ? teMod.o.dist ** 2 : 0;
-            // Only go over the values. The keys of this map are packed numbers, not positions, and anything that
-            // throws in here stops the whole picture.
             for (const m of this.tileEntityModels.values()) {
                 if (far && m.visible && m.pos) {
                     const x = m.pos.x + 0.5 - at.x, y = m.pos.y + 0.5 - at.y, z = m.pos.z + 0.5 - at.z;
@@ -2144,7 +2055,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         Object.defineProperty(t, '__ytCull', { value: true });
     }
 
-    // name tags (Miniblox collects them here every frame, then moves one page element for each)
     let tags = null, Pos = null;
     const near = { on: false, ids: new Set(), look: null, off: false, all: false, dim: new Map(), copy: new Map() };
     const plain = e => Y.strip((e.profile && e.profile.username) || e.name || '').trim();
@@ -2158,14 +2068,13 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             { id: 'walls', label: 'Tags behind walls', type: 'bool', def: true },
             { id: 'look', label: 'Always the one I look at', desc: 'Also when it\'s too far away.', type: 'bool', def: true },
             { id: 'yeti', label: 'Always other YetiClient players', type: 'bool', def: false, get hidden() { return !Y.online; } },
-            { id: 'keep', label: 'Always these players', type: 'list', def: [], placeholder: 'player name', empty: 'Nobody yet', suggest: () => { const me = P(), out = []; try { for (const e of G().world.entities.values()) if (e.profile && e.id !== me.id) out.push(plain(e)); } catch (e) { /* menu */ } return out.filter(Boolean).sort(); } },
+            { id: 'keep', label: 'Always these players', type: 'list', def: [], placeholder: 'player name', empty: 'Nobody yet', suggest: () => { const me = P(), out = []; try { for (const e of G().world.entities.values()) if (e.profile && e.id !== me.id) out.push(plain(e)); } catch (e) {} return out.filter(Boolean).sort(); } },
             { id: 'own', label: 'My own tag', desc: 'In third person.', type: 'bool', def: true },
             { id: 'size', label: 'Tag size', type: 'range', min: 50, max: 200, step: 10, def: 100, fmt: v => v + '%' },
             { id: 'fade', label: 'Fade out far tags', type: 'bool', def: false }],
         keys: { hide: { label: 'Hide or show every tag', def: '', ctx: 'world', down() { near.off = !near.off; Y.toast(near.off ? 'Name tags are hidden' : 'Name tags are back'); } } },
         disable() { near.off = false; }
     });
-    // is there a full block between your eyes and their head?
     function hidden(w, a, b) {
         const dx = b.pos.x - a.pos.x, dy = b.pos.y + (b.height || 1.8) * 0.9 - a.pos.y - 1.6, dz = b.pos.z - a.pos.z, n = Math.ceil(Math.hypot(dx, dy, dz) * 2.5);
         for (let i = 1; i < n; i++) {
@@ -2176,7 +2085,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     }
     function pickTags(p, w, list) {
         const o = tagMod.o, far = o.dist ** 2, keep = new Set((o.keep || []).map(n => String(n).toLowerCase())), ids = new Set();
-        let players = 0; try { players = G().playerList.playerDataMap.size; } catch (e) { /* loading */ }
+        let players = 0; try { players = G().playerList.playerDataMap.size; } catch (e) {}
         near.all = players < o.start; near.dim.clear();
         list.sort((a, b) => a[0] - b[0]);
         for (const [d, e] of list) {
@@ -2186,13 +2095,12 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             const name = isPlayer && (keep.size || o.yeti) ? plain(e) : '';
             if (name && (keep.has(name.toLowerCase()) || o.yeti && Y.online && Y.online.has(name))) { ids.add(e.id); continue; }
             if (d >= far || ids.size >= o.max) continue;
-            try { if (!o.walls && Pos && hidden(w, p, e)) continue; } catch (er) { /* that chunk isn't there */ }
+            try { if (!o.walls && Pos && hidden(w, p, e)) continue; } catch (er) {}
             ids.add(e.id);
         }
         if (o.own) ids.add(p.id);
         near.ids = ids;
     }
-    // the one closest to the crosshair, at any distance
     let lookAt = 0;
     Y.on('frame', (dt, t) => {
         if (!near.on || t < lookAt) return;
@@ -2221,7 +2129,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             if (!near.on) return orig.call(this, id, data);
             if (near.off || !near.ids.has(id) && id !== near.look) return;
             const k = tagMod.o.size / 100, f = id === near.look ? undefined : near.dim.get(id);
-            if (data && (k !== 1 || f !== undefined)) {   // a copy, the game keeps using its own one
+            if (data && (k !== 1 || f !== undefined)) {
                 let c = near.copy.get(id); if (!c) { if (near.copy.size > 200) near.copy.clear(); near.copy.set(id, c = {}); }
                 Object.assign(c, data); c.scale = (data.scale || 1) * k; if (f !== undefined) c.opacity = (data.opacity === undefined ? 1 : data.opacity) * f;
                 data = c;
@@ -2233,7 +2141,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // players and mobs far away
     const farMod = Y.define({
         id: 'faranim', name: 'Far Animations', item: 'armor_stand', cat: 'perf', defaultOn: true,
         desc: 'Players and mobs far away move at a lower frame rate.',
@@ -2247,7 +2154,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         m.render = function () {
             const f = m.__ytFar;
             if (f && f.every > 1 && (frame + e.id) % f.every) {
-                if (tags && tags.current.has(e.id)) tags.submit(e.id, m.nameTagData);   // the tag list starts empty every frame
+                if (tags && tags.current.has(e.id)) tags.submit(e.id, m.nameTagData);
                 return;
             }
             return orig.apply(this, arguments);
@@ -2271,13 +2178,11 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (near.on) pickTags(p, w, list);
     });
 
-    // particles
     const capMod = Y.define({
         id: 'particlecap', name: 'Particle Limit', item: 'gunpowder', cat: 'perf', defaultOn: false,
         desc: 'Limits how many particles there can be at once.',
         options: [{ id: 'max', label: 'At once', type: 'range', min: 0, max: 1000, step: 25, def: 200 }]
     });
-    // torch smoke, dripping leaves and so on. Miniblox looks at up to 1000 random blocks for these, 20 times a second.
     const fxMod = Y.define({
         id: 'blockfx', name: 'Fewer Block Effects', item: 'torch', cat: 'perf', defaultOn: false,
         desc: 'Less torch smoke, dripping water and other effects blocks make.',
@@ -2288,7 +2193,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         options: [{ id: 'hide', label: 'Hide', type: 'select', def: 'rain', choices: [['rain', 'Rain'], ['snow', 'Snow'], ['both', 'Rain and snow']] }]
     });
     const hides = kind => rainMod._on && (rainMod.o.hide === 'both' || rainMod.o.hide === kind);
-    // rain you can't see shouldn't splash or make noise. The Snow Theme turns rain into snow, same thing there.
     const dry = () => { if (hides('rain')) return true; const s = Y.mods.get('snow'); return !!(s && s._on && s.o.world); };
     let turn = 0;
     function hookWorld(w) {
@@ -2305,7 +2209,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             const orig = w.displayBarrierParticles;
             w.displayBarrierParticles = function () {
                 if (fxMod._on) {
-                    let bar = false; try { bar = P().getActiveItemStack().item.name === 'barrier'; } catch (e) {}   // barriers show up through this too
+                    let bar = false; try { bar = P().getActiveItemStack().item.name === 'barrier'; } catch (e) {}
                     const k = +fxMod.o.keep; if (!bar && (!k || ++turn % k)) return;
                 }
                 return orig.apply(this, arguments);
@@ -2314,15 +2218,12 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         }
         if (wt && !wt.__ytRain && typeof wt.update === 'function') {
             const orig = wt.update;
-            // hidden through the material: with the meshes themselves off, Miniblox would build them again every frame
             wt.update = function () {
                 for (const k of ['rain', 'snow']) if (this[k] && this[k].mesh) this[k].mesh.material.visible = !hides(k);
                 return orig.apply(this, arguments);
             };
             Object.defineProperty(wt, '__ytRain', { value: true });
         }
-        // The rain's sound and splashes come right after this in the world's update, and first ask how hard it rains.
-        // That one question gets a zero for an answer.
         if (w && !w.__ytDry && typeof w.updateWeatherStrengths === 'function' && typeof w.getRainStrength === 'function' && /updateWeatherStrengths\(\),[\w$]+\(this\)/.test(String(w.update))) {
             const step = w.updateWeatherStrengths, ask = w.getRainStrength;
             let next = false;
@@ -2333,8 +2234,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     }
     Y.on('join', w => { hookTiles(); hookWorld(w); });
 
-    // menus and the window being behind another one
-    // Both ask for a lower limit. It goes on top of the FPS setting, which stays what you set it to.
     const limits = new Map();
     let hooked = false;
     function hookFps() {
@@ -2368,12 +2267,10 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const menu = inW && menuMod._on && !document.pointerLockElement && !Y.typing();
         menuSince = menu ? menuSince || t : 0;
         ask('menu', menu && t - menuSince > 150 ? +menuMod.o.cap : 0);
-        // a replay being recorded, or a stream running in the other window, should stay smooth
         const away = inW && bgMod._on && !document.hasFocus() && !(Y.recording && Y.recording()) && !Y.mods.isOn('streamer');
         awaySince = away ? awaySince || t : 0;
         ask('away', away && t - awaySince > 1500 ? +bgMod.o.cap : 0);
     });
-    // 1.3 and older changed the setting itself, and so did the Unlock FPS mod until 1.14. Put it back if that was still going on.
     Y.settingsReady().then(s => {
         const was = Y.data('menuFpsSaved'), before = Y.data('fpsWas');
         if (before && s && s.maxFramerate) { if (s.maxFramerate.value === 'Unlimited') s.maxFramerate.value = before; Y.data('fpsWas', null); }
@@ -2391,7 +2288,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Lag Detector and Smooth Hits
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -2403,8 +2299,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const S = () => Y.settings();
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
-    // lag detector
-    // When the FPS drop it lists what is around, tries the likeliest thing first and leaves it off only if that helped.
     const mod = Y.define({
         id: 'lagfinder', name: 'Lag Detector', item: 'observer', cat: 'perf', defaultOn: false,
         desc: 'Finds out what makes you lag and turns it off until you leave the world.',
@@ -2424,7 +2318,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const off = [], tried = new Map();
     Y.on('frame', dt => { if (!mod._on && !running) return; if (dt > 0) frames.push(dt); if (frames.length > 400) frames.splice(0, 200); });
     const fpsNow = n => { const f = frames.slice(-n); if (f.length < 5) return 0; let t = 0; for (const x of f) t += x; return f.length / t; };
-    // average over a stretch of play, without the odd single hiccup
     async function measure(ms) {
         frames = []; await wait(ms);
         const f = frames.slice().sort((a, b) => a - b).slice(0, Math.max(3, Math.floor(frames.length * 0.94)));
@@ -2432,8 +2325,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         return f.length >= 3 ? f.length / t : 0;
     }
 
-    // hiding things
-    const hidden = new Map();   // entity id -> kind
+    const hidden = new Map();
     const root = e => e.mesh && (e.mesh.isObject3D ? e.mesh : e.mesh.group || e.mesh.object);
     const kindOf = e => { if (e === P() || e.profile || !e.mesh) return ''; if (typeof e.getEntityItem === 'function') return 'items'; return typeof e.getHealth === 'function' ? 'mobs' : 'other'; };
     function show(e) {
@@ -2456,10 +2348,9 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         for (const k in by) by[k].sort((a, b) => a[0] - b[0]).forEach(([d, e], i) => (i < KEEP[k] && d < 40 * 40 ? show : hide)(e));
     }
     let testing = '';
-    const count = kind => { let n = 0; try { for (const e of G().world.entities.values()) if (kindOf(e) === kind) n++; } catch (e) { /* loading */ } return n; };
+    const count = kind => { let n = 0; try { for (const e of G().world.entities.values()) if (kindOf(e) === kind) n++; } catch (e) {} return n; };
     const chests = () => { try { return G().gameScene.tileEntityRenderer.tileEntityModels.size || 0; } catch (e) { return 0; } };
 
-    // what could be it. "cost" is only a guess for the order, the test decides.
     const setting = (id, label, value, cost) => ({
         id, label, cost: () => { const s = S()[id]; return s && s.value !== value(s) ? cost : 0; },
         off() { const s = S()[id]; this.was = s.value; s.value = value(s); keepNote(id, this.was); },
@@ -2483,7 +2374,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         setting('antialiasing', 'Antialiasing', none(false), 6), setting('particles', 'Particles', lower(20), 6), setting('clouds', 'Clouds', none('None'), 4), setting('dynamicLighting', 'Dynamic lighting', none(false), 4),
         setting('grassWave', 'Waving grass', none(false), 3), setting('resolution', 'Sharpness (now 75%)', lower(75), 3), setting('renderDistance', 'Render distance (now 4)', lower(4), 2.5)
     ];
-    // Miniblox saves its settings, so remember the old ones in case the tab closes before they are back
     function keepNote(id, was) { const n = Object.assign({}, Y.data('lagWas')); if (was === undefined) delete n[id]; else if (!(id in n)) n[id] = was; Y.data('lagWas', Object.keys(n).length ? n : null); }
     Y.settingsReady().then(s => { const n = Y.data('lagWas'); if (!s || !n) return; for (const k in n) if (s[k]) s[k].value = n[k]; Y.data('lagWas', null); });
 
@@ -2496,7 +2386,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const over = () => !Y.inWorld() || G().world !== w || document.hidden || (!mod._on && !asked);
         try {
             let base = await measure(1000); const start = base, goal = Math.max(mod.o.below * 1.25, asked ? 0 : 1);
-            const list = [...(mod.o.things ? THINGS : []), ...(mod.o.gfx ? GFX : [])].filter(o => !off.includes(o)).map(o => { let c = 0; try { c = o.cost(); } catch (e) { /* not in this version */ } return [c, o]; })
+            const list = [...(mod.o.things ? THINGS : []), ...(mod.o.gfx ? GFX : [])].filter(o => !off.includes(o)).map(o => { let c = 0; try { c = o.cost(); } catch (e) {} return [c, o]; })
                 .filter(([c, o]) => c > 0 && !(tried.get(o.id) > now() - (asked ? 0 : 240000))).sort((a, b) => b[0] - a[0]).slice(0, asked ? 14 : 6);
             for (const [, o] of list) {
                 if (over()) break;
@@ -2523,16 +2413,12 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (!Y.inWorld()) return;
         if (off.some(o => o.kind) || testing) hideFar();
         const t = now(), gap = Math.min(1000, t - seenAt); seenAt = t;
-        // menus have their own FPS limit and a window in the back gets hardly any frames, neither of that is lag
         if (!mod._on || running || t - joined < 12000 || t < nextLook || document.hidden || !document.hasFocus() || !Y.playing()) { lowFor = 0; return; }
         const f = fpsNow(40); if (!f) return;
         lowFor = f < mod.o.below ? lowFor + gap : 0;
         if (lowFor > 3500) look(false);
     });
 
-    // smooth hits
-    // Around a hit a lot happens in the same frame: chunks that just came in, the map being drawn, crit particles if you want those gone.
-    // Your hits themselves are left alone, they go out at the same moment with or without this.
     const hits = Y.define({
         id: 'smoothhits', name: 'Smooth Hits', item: 'diamond_sword', cat: 'perf', defaultOn: false,
         desc: 'Keeps the game from stuttering while you fight. It doesn\'t change your hits.',
@@ -2545,9 +2431,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const fighting = () => hits._on && now() < fightTill;
     Y.fighting = () => fighting() && !hits.o.map;
     const isCrit = t => { try { return /^(magic_?)?crit(_?magic)?$/i.test(t.particleName || t.getParticleName()); } catch (e) { return false; } };
-    // Crit stars only for a hit that landed, and once for each. hurtTime starts at 10 when somebody gets hit and goes down one per
-    // tick, so it says when that was. The stars can come in a moment before it, then they wait for up to 3 ticks.
-    const starred = new WeakMap();   // who -> when the hit was that already got its stars, for both kinds
+    const starred = new WeakMap();
     function landed(e, kind) {
         const dead = e.deathTime > 0 || typeof e.getHealth === 'function' && e.getHealth() <= 0;
         if (!(e.hurtTime > 0) && !dead) return 0;
@@ -2564,7 +2448,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         }
         if (er && !er.__ytHits && typeof er.emitParticleAtEntity === 'function') {
             const emit = er.emitParticleAtEntity, spawn = er.spawnEffectParticle, yes = () => true;
-            let burst = false;   // the server said somebody crit, and these are the particles for it
+            let burst = false;
             const during = f => function () { const was = burst; burst = true; try { return f.apply(this, arguments); } finally { burst = was; } };
             const emitCrit = during(emit);
             er.emitParticleAtEntity = function (w, who, type) {
@@ -2573,16 +2457,13 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
                 const show = () => {
                     emitCrit.call(this, w, who, type);
                     const e = (this.particleEmitters || []).at(-1);
-                    if (e && e.attachedEntity === who && typeof e.update === 'function') e.update = during(e.update);   // it goes on for two more ticks
+                    if (e && e.attachedEntity === who && typeof e.update === 'function') e.update = during(e.update);
                 };
                 if (this !== er || !who || typeof who.hurtTime !== 'number') return show();
                 const kind = /magic/i.test(type.particleName || type.getParticleName()) ? 'magic' : 'crit';
                 let left = 3; const look = () => { const r = landed(who, kind); if (r > 0) show(); else if (!r && left--) setTimeout(look, 55); };
                 look();
             };
-            // The particle setting is a dice roll for each particle, and Max FPS puts it at 20%. That's fine for smoke, but you
-            // want to see every crit. Only the real ones: arrows and some trails use the same little stars, those follow the setting.
-            // Block Hunt never shows particles because they would give players away, so nothing changes there.
             if (typeof spawn === 'function') er.spawnEffectParticle = function () {
                 const s = burst && Y.settings(), full = s && s.particles && s.particles.value > 0 && G().serverInfo.serverCategory !== 'blockhunt';
                 if (!full) return spawn.apply(this, arguments);
@@ -2613,8 +2494,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Desync Fix: water and lava that isn't really there, golden apples that don't count, and chunks that got out of step.
-// Miniblox shows some things before its server agreed to them. Here the server always has the last word.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -2636,10 +2515,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Load the chunks around you again', 'For blocks that look wrong.', [{ label: 'Reload', onClick: refresh }])); }
     });
 
-    // water and lava
-    // Using a bucket sends no position, the server looks for the block itself. While you move or turn it can end up on another
-    // one than your game did, or on none at all. So everything your game changes by itself is a guess until the server answers.
-    const spots = new Map();   // "x,y,z" -> { pos, chunk, known: what the server has there, held, list: the guesses since then }
+    const spots = new Map();
     let collecting = null, bills = [], acks = false;
     const keyOf = p => p.x + ',' + p.y + ',' + p.z;
     const liquidOf = st => { try { const n = st.getBlock().name; return /water|lava/.test(n) ? (/water/.test(n) ? 'water' : 'lava') : ''; } catch (e) { return ''; } };
@@ -2653,7 +2529,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (!w || w.__ytSync || typeof w.setBlockState !== 'function' || typeof w.handleBlockUpdate !== 'function') return;
         const set = w.setBlockState, update = serverUpdate = w.handleBlockUpdate;
         w.setBlockState = function (pos, state) {
-            if (collecting && pos) { try { collecting.push({ pos, was: this.getBlockState(pos), now: state }); } catch (e) { /* not loaded */ } }
+            if (collecting && pos) { try { collecting.push({ pos, was: this.getBlockState(pos), now: state }); } catch (e) {} }
             return set.apply(this, arguments);
         };
         w.handleBlockUpdate = function (e) {
@@ -2662,20 +2538,18 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         };
         Object.defineProperty(w, '__ytSync', { value: true });
     }
-    // true: don't show it, something newer you did there is still on its way
     function fromServer(w, e) {
         const s = spots.get(keyOf(e));
         if (!s) { elsewhere(w, e); return false; }
         const last = s.list[s.list.length - 1], i = s.list.findIndex(g => g.id === e.id);
         if (chunkAt(w, s.pos) !== s.chunk || idAt(w, s.pos) !== last.id) { spots.delete(keyOf(e)); return false; }
-        if (i >= 0) s.list.splice(0, i + 1);                                  // a right guess
-        else if (e.id === (s.known.e || s.known.state).id) s.list.shift();    // nothing changed there: the server said no
+        if (i >= 0) s.list.splice(0, i + 1);
+        else if (e.id === (s.known.e || s.known.state).id) s.list.shift();
         s.known = { e }; s.held = true;
         if (s.list.length) return true;
         spots.delete(keyOf(e));
         return false;
     }
-    // the server put your water or lava next to where it looked like it went, so the first one was never there
     function elsewhere(w, e) {
         const p = P(); if (!p || !p.pos || Math.hypot(e.x + 0.5 - p.pos.x, e.y - 1 - p.pos.y, e.z + 0.5 - p.pos.z) > 8) return;
         let from = null, at = 0;
@@ -2687,7 +2561,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (wet) wet.at.push({ x: e.x, y: e.y, z: e.z });
     }
     function showKnown(w, s, shown) {
-        if (chunkAt(w, s.pos) !== s.chunk) return false;                      // the chunk came in again, so it is right already
+        if (chunkAt(w, s.pos) !== s.chunk) return false;
         const cur = idAt(w, s.pos), want = (s.known.e || s.known.state).id;
         if (cur === want || (!s.held && cur !== shown)) return false;
         if (s.known.e) serverUpdate.call(w, s.known.e); else w.setBlockState(s.pos, s.known.state);
@@ -2717,8 +2591,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         };
         Object.defineProperty(pr, '__ytSync', { value: true });
     }
-    // Servers that move you by your keys say which ones they already did. A bucket is used in between, so once they are past
-    // it and no block came with that, there won't be one. The others don't say it, there it's the ping and a bit.
     function answered(g, t) {
         const p = P(), list = p && p.pendingInputs;
         if (acks && list && p.inputSequenceNumber > g.seq) {
@@ -2742,20 +2614,17 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (bills.length) bills = bills.filter(b => { if (t < b.due) return true; giveBack(p, b); return false; });
         if (wet && !spots.size && t > wet.next) leftovers(w, t);
     }
-    // your bucket is full again and that wasn't you: the server didn't let you
     function refused(p, g) {
         if (!p || !g.liquid || g.off || p.abilities.creative || !g.after || g.after.item === g.before.item) return false;
         const st = p.inventory.main[g.slot];
         return !!st && st !== g.stack && st !== g.after && st.item === g.before.item;
     }
-    // no answer and still the bucket your game made up: put back what you had
     function giveBack(p, b) {
         const inv = p && p.inventory; if (!mod._on || !inv || p.abilities.creative || b.last.off || !b.last.after) return;
         if (inv.main[b.last.slot] !== b.last.after || b.last.after.item === b.first.before.item) return;
         inv.main[b.last.slot] = b.first.before; G().info.touchInventory();
     }
-    // Water that flowed out dries up by itself. What still stands there a while later without anything feeding it isn't real.
-    let wet = null;   // where you used a bucket: { at, next, seen, q: a position to look things up with }
+    let wet = null;
     function leftovers(w, t) {
         const found = new Map(), look = (x, y, z) => { wet.q.set(x, y, z); const s = w.getBlockState(wet.q), l = liquidOf(s); return l ? { l, id: s.id, level: +s.getProp('level') || 0 } : null; };
         const around = wet.at.slice(-6), done = new Set();
@@ -2772,17 +2641,15 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (!found.size || still.length) {
             wet = null;
             const chunks = new Set(still.map(([k]) => { const [x, , z] = k.split(',').map(Number); return (x >> 4) + ',' + (z >> 4); }));
-            for (const c of [...chunks].slice(0, 4)) { try { ask(...c.split(',').map(Number)); } catch (e) { /* unloaded */ } }
+            for (const c of [...chunks].slice(0, 4)) { try { ask(...c.split(',').map(Number)); } catch (e) {} }
             return;
         }
-        // lava takes 1.5 seconds for every block, water a quarter of that
         wet.seen = found; wet.next = t + ([...found.values()].some(b => b.l === 'lava') ? 3500 : 1000);
         if ((wet.tries = (wet.tries || 0) + 1) > 12) wet = null;
     }
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // asks the server for a chunk once more, past Miniblox's own chunk cache
     let asked = 0;
     function ask(cx, cz) {
         const cm = G().chunkManager, rm = G().chunkRenderManager;
@@ -2798,16 +2665,13 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const cx = Math.floor(p.pos.x) >> 4, cz = Math.floor(p.pos.z) >> 4, list = [];
         for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) list.push([cx + x, cz + z, x * x + z * z]);
         list.sort((a, b) => a[2] - b[2]);
-        const next = () => { if (!Y.inWorld()) return; for (const c of list.splice(0, 5)) { try { ask(c[0], c[1]); } catch (e) { /* unloaded */ } } if (list.length) setTimeout(next, 200); };
+        const next = () => { if (!Y.inWorld()) return; for (const c of list.splice(0, 5)) { try { ask(c[0], c[1]); } catch (e) {} } if (list.length) setTimeout(next, 200); };
         next();
         Y.toast('Loading the chunks around you again');
     }
     Y.reloadChunks = refresh;
 
-    // food
-    // The server finishes a bite, not your game. It runs about one ping behind, so letting go right when the animation ends
-    // is too early for it. The last bite holds on until the server says it's done.
-    let holding = null, through = false;   // through: waited long enough, don't hold it a second time
+    let holding = null, through = false;
     const eating = p => { const s = p && p.itemInUse; if (!s) return false; try { const a = s.item.getItemUseAction(s); return a === 1 || a === 2; } catch (e) { return false; } };
     const lastBite = p => mod._on && mod.o.food && eating(p) && p.itemInUseCount <= Math.min(8, 2 + Math.ceil(ping() / 50));
     function letGo(done) {
@@ -2844,7 +2708,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         c.onStoppedUsingItem = function (p) { if (p === P() && lastBite(p)) { hold({ release: stop }); return; } return stop.apply(this, arguments); };
         Object.defineProperty(c, '__ytSync', { value: true });
     }
-    // The server sends your held item again when its count changes. Miniblox takes that for a new item and starts over.
     function hookInfo(info) {
         if (!info || info.__ytSync || typeof info.touchInventory !== 'function') return;
         const touch = info.touchInventory;
@@ -2855,9 +2718,9 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
                     const st = p.inventory.main[p.itemInUseSlot];
                     if (st && st !== use && st.item === use.item && st.stackSize >= use.stackSize) p.itemInUse = st;
                 }
-            } catch (e) { /* not my problem */ }
+            } catch (e) {}
             const out = touch.apply(this, arguments);
-            if (spots.size) { try { settle(); } catch (e) { /* the next tick does it */ } }
+            if (spots.size) { try { settle(); } catch (e) {} }
             return out;
         };
         Object.defineProperty(info, 'touchInventory', { value: mine, configurable: true, writable: true });
@@ -2881,11 +2744,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Ping Fixer
-// Nothing here changes what goes to the server or when: your hits leave the moment you click, like always. It changes how long
-// your own game makes you wait. Fight packets don't queue behind chunks, and players on a bad connection get their steps spread
-// over the time they really take. The flash and the sound of a hit stay with the server's answer. Showing them on the click was
-// tried in 1.13.0, and with fast clicking you heard hits twice.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -2901,10 +2759,8 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const ping = () => { const g = G(), p = g && g.resourceMonitor && g.resourceMonitor.filteredPing; return p > 0 && p < 5000 ? p : 80; };
     let till = 0;
     const fight = () => now() < till;
-    Y.hitTries = () => 6 + Math.ceil(ping() / 50);   // how long the hit counters wait for the server's answer
+    Y.hitTries = () => 6 + Math.ceil(ping() / 50);
 
-    // Fight data first. New chunks that come in during a fight wait for a quiet frame, everything about players goes on. What
-    // could need one of those chunks (a block in it, somebody spawning, you getting moved) puts them all in first.
     const PASS = new Set(['EntityStatus', 'EntityVelocity', 'EntityPositionAndRotation', 'EntityRelativePositionAndRotation', 'EntityAction', 'EntityMetadata', 'EntityEquipment', 'EntityEffect', 'RemoveEntityEffect', 'EntityProperties', 'DestroyEntities', 'DamageIndicator', 'UpdateHealth', 'PlayerReconciliation', 'Animation', 'Emote', 'SoundEffect', 'StopSound', 'Particles', 'Message', 'Title', 'Pong', 'TimeUpdate', 'SetSlot', 'WindowItems', 'WindowProperty', 'SetExperience', 'PlayerList', 'PlayerListPing', 'PlayerListDelta', 'Scoreboard', 'UpdateScoreboard', 'Leaderboard', 'UpdateLeaderboard', 'ApplyRecoil', 'ScreenFlash', 'ChunkData', 'ChunkUnchanged'].map(n => 'CPacket' + n));
     const queue = [];
     const away = c => { const p = G().player; return Math.max(Math.abs(c.x - (Math.floor(p.pos.x) >> 4)), Math.abs(c.z - (Math.floor(p.pos.z) >> 4))); };
@@ -2928,7 +2784,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             if (!mod._on || !mod.o.first || !fight() || away(t) < 3 || document.hidden) return data.apply(this, arguments);
             const a = arguments; return new Promise(done => queue.push({ x: t.x, z: t.z, t: now(), done, run: () => data.apply(this, a) }));
         };
-        // far away chunks come in a few at a time, so they don't fill up your connection. With a high ping one by one was too slow
         if (typeof ask === 'function') cm.requestChunk = function (c, must) {
             if (!must && mod._on && mod.o.first && fight() && away(c) > 3 && this.requestedChunks.size >= Math.ceil((ping() + 50) / 100)) return;
             return ask.apply(this, arguments);
@@ -2942,15 +2797,13 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         sock = S.socket; sock.onAny(packet);
     }
 
-    // Laggy players. The game always takes 3 ticks to get somebody to their next spot. If their steps come every 250 ms they
-    // run, stop, run, stop. So it takes as long as their steps are apart, which is still only where the server says they are.
     const steps = new WeakMap();
     function ticks(e, x, y, z) {
         let s = steps.get(e); const t = now();
         if (!s) { steps.set(e, { t, x, y, z, gaps: [], moving: false }); return 3; }
         const d = (x - s.x) ** 2 + (y - s.y) ** 2 + (z - s.z) ** 2, gap = t - s.t, moving = d > 1e-4;
         s.x = x; s.y = y; s.z = z;
-        if (gap < 15) return s.n || 3;   // came in together with the last one
+        if (gap < 15) return s.n || 3;
         if (moving && s.moving && gap < 700) { s.gaps.push(gap); if (s.gaps.length > 12) s.gaps.shift(); }
         s.t = t; s.moving = moving;
         if (d > 36 || s.gaps.length < 6) return (s.n = 3);
@@ -3002,7 +2855,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The mods FireClient has in Minecraft: HUD, visuals, utility, kits and chat commands
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -3018,7 +2870,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const now = () => performance.now();
     const num = Y.num;
 
-    // game pieces found by shape
     const Ex = {
         items: null, stack: null, ctrl: null, hand: null, tried: 0,
         async load() {
@@ -3035,7 +2886,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
                             else if (!this.stack && v.PB_EMPTY !== undefined && typeof v.fromProto === 'function') this.stack = v;
                         } else if (v && typeof v === 'object') {
                             if (!this.ctrl && typeof v.giveHotbarItem === 'function') this.ctrl = v;
-                            else if (!this.hand && v.camera && v.camera.isCamera && 'fireMesh' in v) this.hand = v;   // the first-person hand view
+                            else if (!this.hand && v.camera && v.camera.isCamera && 'fireMesh' in v) this.hand = v;
                         }
                     } catch (e) {}
                 }
@@ -3052,7 +2903,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const dimName = id => ({ '-1': 'Nether', 0: 'Overworld', 1: 'End', 2: 'Aether' })[id] || 'Dimension ' + id;
     const local = t => Y.chat.local(t);
 
-    // keep a property at our value while a switch is on, without fighting the game every frame
     function pin(obj, prop, fn) {
         if (!obj) return null;
         const pins = obj.__ytPins || Object.defineProperty(obj, '__ytPins', { value: {}, enumerable: false }).__ytPins;
@@ -3066,21 +2916,17 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     }
     const unpin = (obj, prop) => { if (obj && obj.__ytPins && obj.__ytPins[prop]) obj.__ytPins[prop].release(); };
 
-    // hud
     const hudMod = (def, render, hud) => {
         const m = Y.define(Object.assign({ cat: 'hud', defaultOn: false }, def));
         if (m) Y.hud.add(Object.assign({ id: def.id, mod: def.id, label: def.name, render: () => render(m) }, hud || {}));
         return m;
     };
 
-    // FPS
-    // counts what the game really draws, which is less than the screen's own rate when there's an FPS limit
     let frames = 0, acc = 0, worst = 0, fps = 0, low = 0, drawn = 0, gap = 0;
     Y.on('frame', dt => { const g = Y.game(), at = g && g.lastRenderTime; acc += dt; gap += dt; if (at === undefined || at !== drawn) { drawn = at; frames++; if (gap > worst) worst = gap; gap = 0; } if (acc >= 1) { fps = Math.round(frames / acc); low = worst > 0 ? Math.round(1 / worst) : fps; frames = 0; acc = 0; worst = 0; } });
     hudMod({ id: 'fps', name: 'FPS', item: 'clock', defaultOn: true, options: [{ id: 'low', label: 'Show the lowest FPS too', type: 'bool', def: false }] },
         m => fps + ' FPS' + (m.o.low ? ` <span class="yt-dim">low ${low}</span>` : ''), { anchor: 'tl', order: 1, every: 250 });
 
-    // Coordinates
     const facing = yaw => {
         const i = ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4;
         return [['North', '-Z'], ['West', '-X'], ['South', '+Z'], ['East', '+X']][i];
@@ -3093,20 +2939,22 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const p = P(); if (!p || !p.pos) return null;
         const f = v => m.o.dec ? v.toFixed(1) : Math.floor(v);
         const lines = [`XYZ ${f(p.pos.x)} ${f(p.pos.y)} ${f(p.pos.z)}`];
-        // no Nether coordinates here: in Miniblox they are the same as in the overworld, not 8 times smaller
         if (m.o.facing) { const fc = facing(num(p.yaw, 0)); lines.push(`${fc[0]} <span class="yt-dim">(${fc[1]})</span>`); }
         if (m.o.biome) { let dim = 0; try { dim = num(G().world.dimensionId, 0); } catch (e) {} lines.push(`<span class="yt-dim">${dimName(dim)}</span>`); }
         return lines.join('<br>');
     }, { anchor: 'tl', order: 2, every: 50 });
 
-    // Angle
+    hudMod({ id: 'day', name: 'Day Counter', item: 'clock', desc: 'Which day it is on the planet you are on.', options: [{ id: 'time', label: 'Show the time too', type: 'bool', def: false }] }, m => {
+        const w = G() && G().world, t = w ? num(w.worldTime, NaN) : NaN; if (!(t >= 0)) return null;
+        const min = Math.floor((t % 24000) * 0.06), two = n => String(n).padStart(2, '0');
+        return `Day ${Math.floor(t / 24000) + 1}` + (m.o.time ? ` <span class="yt-dim">${two((Math.floor(min / 60) + 6) % 24)}:${two(min % 60)}</span>` : '');
+    }, { anchor: 'tl', order: 5, every: 1000 });
+
     hudMod({ id: 'angle', name: 'Angle Display', item: 'arrow', desc: 'Shows your yaw and pitch.' }, () => {
         const p = P(); if (!p) return null;
         return `Yaw ${wrap180(180 - deg(num(p.yaw, 0))).toFixed(1)} / Pitch ${(-deg(num(p.pitch, 0))).toFixed(1)}`;
     }, { anchor: 'tl', order: 3, every: 50 });
 
-    // Armor
-    // Miniblox keeps wear on the stack as itemDamage (getItemDamage()), and the limit on the item (getMaxDamage())
     const dmgOf = s => { try { return num(typeof s.getItemDamage === 'function' ? s.getItemDamage() : s.itemDamage, 0); } catch (e) { return 0; } };
     const durOf = s => {
         try {
@@ -3122,7 +2970,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         } catch (e) { return null; }
     };
     const durColor = p => p > 0.6 ? '#6fe06f' : p > 0.3 ? '#ffd24a' : '#ff6b6b';
-    // Armor Display: the game's real item icons (they follow your texture pack), with durability like an inventory slot
     const isBowLike = s => !!(s && s.item && /(^|:)(bow|crossbow)$/.test(String(s.item.name)));
     const countArrows = inv => {
         let n = 0;
@@ -3160,7 +3007,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             if (ic) {
                 const bar = d && o.bar && d.pct < 1 ? `<span class="yt-durbar"><span style="width:${Math.max(1, Math.round(d.pct * 100))}%;background:${col}"></span></span>` : '';
                 box = `<span class="yt-icbox" style="width:${sz}px;height:${sz}px">${ic}${bar}${count ? `<span class="yt-cnt">${count}</span>` : ''}</span>`;
-            } else box = `<span>${esc(titleCase(s.item.name))}${count ? ' x' + count : ''}</span>`;   // icons still loading
+            } else box = `<span>${esc(titleCase(s.item.name))}${count ? ' x' + count : ''}</span>`;
             let txt = '';
             if (d && o.dura === 'number') txt = `<span style="color:${col}">${d.left}</span>`;
             else if (d && o.dura === 'percent') txt = `<span style="color:${col}">${Math.round(d.pct * 100)}%</span>`;
@@ -3175,9 +3022,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // (Health Display and Saturation were replaced by the Health Indicator in combat.js)
 
-    // Reach
     let reach = null;
     const reachMod = hudMod({ id: 'reach', name: 'Reach Display', item: 'iron_sword', desc: 'How far away your last hit was.', defaultOn: true,
         options: [{ id: 'hitOnly', label: 'Only hits that landed', type: 'bool', def: true }, { id: 'secs', label: 'Show for', type: 'range', min: 1, max: 10, step: 1, def: 3, fmt: v => v + 's' }] },
@@ -3191,7 +3036,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     window.addEventListener('mousedown', e => {
         if (e.button !== 0 || !Y.playing()) return;
         const p = P(), t = looked(); if (!p || !t) return;
-        // Don't hit dead
         if (Y.mods.isOn('nodead') && (num(t.deathTime, 0) > 0 || (Number.isFinite(health(t)) && health(t) <= 0) || t.dead)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
         if (!Y.mods.isOn('reach')) return;
         const hurt = e => num(e.hurtTime, 0), d = distToBox(t, eyePos(p)), hurt0 = hurt(t), most = Y.hitTries ? Y.hitTries() : 6;
@@ -3202,7 +3046,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     }, true);
     Y.define({ id: 'nodead', name: "Don't Hit Dead", item: 'rotten_flesh', cat: 'utility', defaultOn: true, desc: 'Ignores clicks on things that are already dead.' });
 
-    // Ping, the same number the tab list shows
     const myPing = () => { try { const g = G(); return num(g.playerList.playerDataMap.get(g.player.id).ping, NaN); } catch (e) { return NaN; } };
     hudMod({ id: 'ping', name: 'Ping', item: 'clock', desc: 'Your connection to the server.', defaultOn: true,
         options: [{ id: 'color', label: 'Color it', type: 'bool', def: true }] },
@@ -3211,7 +3054,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         return `Ping ${m.o.color ? `<span style="color:${v < 90 ? '#6fe06f' : v < 180 ? '#ffd24a' : '#ff6b6b'}">${Math.round(v)} ms</span>` : Math.round(v) + ' ms'}`;
     }, { anchor: 'tl', order: 6, every: 500 });
 
-    // TPS
     let tps = null, tpsLast = null;
     Y.on('tick', () => {
         const g = G(); if (!g || !g.world || !Y.inWorld()) { tpsLast = null; return; }
@@ -3226,7 +3068,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     hudMod({ id: 'tps', name: 'TPS', item: 'repeater', desc: 'How fast the server is running. 20 is full speed.' },
         () => tps == null ? 'TPS ...' : `TPS <span style="color:${tps > 18 ? '#6fe06f' : tps > 14 ? '#ffd24a' : '#ff6b6b'}">${Math.min(20, tps).toFixed(1)}</span>`, { anchor: 'tl', order: 7, every: 500 });
 
-    // Highest block
     let bpCtor = null;
     function topY(x, z) {
         try { const bm = window.__BLOXMAP__; if (bm && bm.store && typeof bm.store.height === 'function') { const v = bm.store.height(x, z); if (v >= 0) return v; } } catch (e) {}
@@ -3244,7 +3085,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         return topCache.v == null ? null : `Highest block ${topCache.v}`;
     }, { anchor: 'tl', order: 8, every: 250 });
 
-    // Built-in Miniblox readouts (FPS, ping, coordinates, CPS) in one place
     Y.define({
         id: 'gamehud', name: 'Miniblox Counters', item: 'comparator', cat: 'hud', always: true, desc: 'The FPS, ping and CPS counters Miniblox already has.',
         extraRows(into, ui) {
@@ -3256,8 +3096,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         }
     });
 
-    // visuals
-    // Fullbright
     const fb = { pinned: [], mats: 0, retry: 0 };
     function fbApply(on) {
         for (const [o, k] of fb.pinned) unpin(o, k);
@@ -3265,7 +3103,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (!on) return;
         const g = G(); if (!g) return;
         try {
-            // chunks share one material per kind (solid, see-through like leaves and glass, water); light all of them
             const cm = g.chunkRenderManager, done = new Set();
             const lift = u => { if (u && !done.has(u)) { done.add(u); pin(u, 'value', x => typeof x === 'number' ? Math.max(x, 1) : x); fb.pinned.push([u, 'value']); } };
             if (cm && cm.meshes) for (const v of cm.meshes.values()) {
@@ -3282,13 +3119,27 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     Y.define({ id: 'fullbright', name: 'Fullbright', item: 'torch', cat: 'visual', defaultOn: false, desc: 'See in the dark.',
         enable() { fbApply(true); }, disable() { fbApply(false); } });
     Y.on('join', () => { if (Y.mods.isOn('fullbright')) setTimeout(() => fbApply(true), 1526); });
-    // pick up a material kind that wasn't loaded yet (no water or glass in view when it was turned on)
     Y.on('tick', () => { if (Y.mods.isOn('fullbright') && Y.inWorld() && (!fb.pinned.length || (fb.mats < 6 && ++fb.retry % 20 === 0))) fbApply(true); });
 
-    // Fire on your screen and the block texture inside walls
+    const left = { box: null, hand: null };
+    function swapHands() {
+        const hd = overlayGroups(), cam = hd && Ex.hand && Ex.hand.camera; if (!cam || left.hand === hd || !hd.offHandSwing) return;
+        swapBack();
+        const box = left.box = new hd.offHandSwing.constructor(); left.hand = hd;
+        box.scale.x = -1; cam.add(box); box.add(hd, hd.offHandSwing);
+    }
+    function swapBack() {
+        const { box, hand } = left; left.box = left.hand = null; if (!box) return;
+        const cam = box.parent; if (cam) cam.add(hand, hand.offHandSwing);
+        box.removeFromParent();
+    }
+    Y.define({ id: 'lefthand', name: 'Left Hand', item: 'iron_sword', cat: 'visual', defaultOn: false, desc: 'Hold your items in your left hand. The offhand goes to the right.',
+        enable() { swapHands(); }, disable() { swapBack(); } });
+    Y.on('tick', () => { if (Y.mods.isOn('lefthand') && Y.inWorld()) swapHands(); });
+
     const ov = { fire: false, wall: false, on: null };
     function overlayGroups() {
-        const find = cam => cam && cam.children ? cam.children.find(c => c && 'fireGroup' in c) : null;
+        const find = cam => cam && cam.children ? cam.children.find(c => c && 'fireGroup' in c) || (left.box && left.box.parent === cam ? left.hand : null) : null;
         if (!Ex.hand) Ex.load();
         const g = G();
         return find(Ex.hand && Ex.hand.camera) || find(g && g.gameScene && g.gameScene.camera) || null;
@@ -3311,14 +3162,12 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             const o = this.o;
             pin(hd.fireGroup, 'visible', v => { ov.fire = v; return o.mode === 'off' ? false : v; });
             pin(hd.suffocationGroup, 'visible', v => { ov.wall = v; return o.wall ? false : v; });
-            // squash the flames toward the bottom edge of the screen, which is about 0.4 down
             const low = o.mode === 'low' ? o.height / 100 : 1;
             hd.fireGroup.scale.y = low; hd.fireGroup.position.y = -0.4 * (1 - low);
             hd.fireGroup.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity = 1 - o.see / 100; } });
             ov.on = hd; ov.kids = hd.fireGroup.children.length;
         }
     });
-    // the game makes the flames the first time you burn, and a new hand after some reloads of the world
     Y.on('tick', () => { if (!Y.mods.isOn('overlays') || !Y.inWorld()) return; const hd = overlayGroups(); if (hd && (hd !== ov.on || hd.fireGroup.children.length !== ov.kids)) { ovMod.disable(); ovMod.apply(); } });
     Y.hud.add({ id: 'overlays', mod: 'overlays', anchor: 'bc', order: 30, label: 'On fire label', render: () => {
         if (!ovMod.o.label) return null;
@@ -3328,7 +3177,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Hit color
     const hit = { method: null, color: null, hex: '', wrapped: new WeakSet() };
     Y.src().then(src => { const m = src && src.match(/\.([\w$]+)\(\w\?[\w$]+:[\w$]+\),this\.prevHurtTint=/); if (m) hit.method = m[1]; });
     const hitMod = Y.define({
@@ -3351,7 +3199,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
                             if (!hit.color || hit.hex !== hitMod.o.color) { hit.color = new c.constructor(hitMod.o.color); hit.hex = hitMod.o.color; }
                             return orig.call(this, hit.color);
                         }
-                    } catch (er) { /* fall through */ }
+                    } catch (er) {}
                     return orig.call(this, c);
                 };
                 hit.wrapped.add(pr);
@@ -3359,7 +3207,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         } catch (e) {}
     });
 
-    // Big items
     const bigMod = Y.define({ id: 'bigitems', name: 'Big Items', item: 'apple', cat: 'visual', defaultOn: false, desc: 'Makes dropped items bigger.',
         options: [{ id: 'size', label: 'Size', type: 'range', min: 1.2, max: 3, step: 0.1, def: 1.8, fmt: v => v.toFixed(1) + 'x' }],
         disable() { const g = G(); try { for (const e of g.world.entities.values()) if (e.mesh && e.mesh.__ytBig) { e.mesh.scale.setScalar(1); e.mesh.__ytBig = false; } } catch (er) {} } });
@@ -3368,7 +3215,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         try { for (const e of G().world.entities.values()) { if (!(e.type === 'item' || (e.item && e.item.item)) || !e.mesh) continue; e.mesh.scale.setScalar(bigMod.o.size); e.mesh.__ytBig = true; } } catch (er) {}
     });
 
-    // Thick block outline
     const ol = { mesh: null, key: '', orig: null };
     const olMod = Y.define({
         id: 'outline', name: 'Block Outline', item: 'glass', cat: 'visual', defaultOn: false, desc: 'Changes the outline of the block you look at.',
@@ -3378,7 +3224,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         onOption() { ol.key = ''; if (ol.mesh) { ol.mesh.material.color.set(this.o.color); ol.mesh.material.opacity = this.o.opacity / 100; } },
         disable() { if (ol.mesh) ol.mesh.visible = false; if (ol.orig) unpin(ol.orig, 'visible'); }
     });
-    // the game's three.js classes; asked again if the first try came before the game had loaded them
     let Cthree = null, threeBusy = false;
     const needThree = () => { if (!Cthree && !threeBusy) { threeBusy = true; Y.three().then(c => { Cthree = c; }).catch(() => {}).then(() => { threeBusy = false; }); } return Cthree; };
     needThree();
@@ -3399,7 +3244,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         g.setIndex(new C.BufferAttribute(new Uint32Array(I), 1));
         return g;
     }
-    // the game's own selection box: a Box3Helper named "wireframe" (older builds drew a 24-point LineSegments)
     function findOutline(scene) {
         return scene.children.find(o => o.type === 'Box3Helper' || (o.isLineSegments && o.box && o.box.isBox3)) ||
             scene.children.find(o => o.isLineSegments && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count === 24) || null;
@@ -3420,32 +3264,29 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         if (!ol.want) { ol.mesh.visible = false; return; }
         const o = ol.orig;
         let bb;
-        if (o.box && o.box.isBox3) bb = o.box;   // already in world space
+        if (o.box && o.box.isBox3) bb = o.box;
         else { o.updateMatrixWorld(); o.geometry.computeBoundingBox(); bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); }
         if (!isFinite(bb.min.x) || bb.isEmpty()) { ol.mesh.visible = false; return; }
-        // half-thickness: the chosen width, but never under about one real pixel, so the line can't break into dots
-        // when Miniblox's dynamic resolution draws the world at a lower resolution
         let t = olMod.o.width * 0.0045;
         try {
             const cam = g.gameScene.camera, cv = ol.cv && ol.cv.isConnected ? ol.cv : (ol.cv = document.querySelector('#canvas-holder canvas'));
             if (cam && cv && cv.height) {
                 const e = cam.matrixWorld.elements, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
                 const d = Math.max(0.5, Math.hypot(cx - e[12], cy - e[13], cz - e[14]));
-                const ppu = cv.height / (2 * Math.tan((cam.fov || 70) * Math.PI / 360)) / d;   // drawing-buffer pixels per block at that distance
+                const ppu = cv.height / (2 * Math.tan((cam.fov || 70) * Math.PI / 360)) / d;
                 t = Math.max(t, (0.45 + olMod.o.width * 0.15) / ppu);
             }
-        } catch (e) { /* keep the plain width */ }
+        } catch (e) {}
         t = Math.round(t * 2000) / 2000;
         const key = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z, t, olMod.o.fill].map(v => typeof v === 'number' ? v.toFixed(4) : v).join();
         if (key !== ol.key) {
             ol.key = key; ol.mesh.geometry.dispose();
-            const o = t * 1.05;   // bars sit just outside the block, none of them buried in it
+            const o = t * 1.05;
             ol.mesh.geometry = outlineGeo(Cthree, [bb.min.x - o, bb.min.y - o, bb.min.z - o], [bb.max.x + o, bb.max.y + o, bb.max.z + o], t, olMod.o.fill);
         }
         ol.mesh.visible = true;
     });
 
-    // Particles
     const partNames = [];
     Y.src().then(src => { const re = /this\.[A-Z_]+=new \w+\(`([a-z_]+)`,\d+,!?[01]/g; let m; const s = new Set(); while ((m = re.exec(src || ''))) s.add(m[1]); partNames.push(...[...s].sort()); });
     const partMod = Y.define({
@@ -3472,21 +3313,19 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     }
     Y.on('join', w => wrapParticles(w));
 
-    // Sounds + subtitles (both through Howler, which the game plays every sound with)
     const soundNames = () => { const out = new Set(); try { for (const hw of (window.Howler && window.Howler._howls) || []) for (const k in hw._sprite || {}) if (k !== '__default') out.add(k.replace(/\d+$/, '')); } catch (e) {} return [...out].sort(); };
     const readable = k => { const parts = String(k).replace(/\d+$/, '').split('/').filter(Boolean); const last = parts.pop() || k; const grp = parts.pop(); return titleCase(last.replace(/[.]/g, ' ')) + (grp && grp !== 'random' ? ' (' + titleCase(grp) + ')' : ''); };
     const sndMod = Y.define({
         id: 'sounds', name: 'Sounds', item: 'note_block', cat: 'utility', defaultOn: false, desc: 'Turn single sounds up or down.',
         options: [{ id: 'rules', label: 'Sound volumes', type: 'list', def: [], placeholder: 'sound, e.g. random/explode', suggest: soundNames, empty: 'No sounds changed',
             parse: v => { v = String(v || '').trim().replace(/\d+$/, ''); return v ? { k: v, v: 0 } : null; }, show: r => readable(r.k) + ' (' + r.k + ')',
-            extra(li, r, i, paint, m) {   // volume picker on each rule
+            extra(li, r, i, paint, m) {
                 const sel = h(`<select class="yt-in" style="height:24px;padding:0 4px;width:auto">${[[0, 'Off'], [0.25, '25%'], [0.5, '50%'], [1.5, '150%'], [2, '200%']].map(([v, l]) => `<option value="${v}"${+r.v === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`);
                 sel.onchange = () => { const a = m.o.rules.slice(); a[i] = Object.assign({}, a[i], { v: +sel.value }); Y.mods.setOpt(m, 'rules', a); };
                 li.appendChild(sel);
             } }]
     });
     const subs = [];
-    // what a sound is, in the words Minecraft uses for it. Anything new in Miniblox falls back to its own name
     const MOBS = { irongolem: 'Iron golem', endermen: 'Enderman', zombiepig: 'Zombie pigman' };
     const DOES = { hurt: 'hurts', hit: 'hurts', death: 'dies', kill: 'dies', step: 'walks', walk: 'walks', 'cow/say': 'moos', 'pig/say': 'oinks', 'sheep/say': 'baahs', 'chicken/say': 'clucks', 'chicken/plop': 'lays an egg',
         'zombie/say': 'groans', 'zombie/metal': 'hits a door', 'zombie/wood': 'hits a door', 'zombie/woodbreak': 'breaks a door', 'zombie/remedy': 'snuffles', 'zombie/infect': 'infects', 'zombie/unfect': 'is cured', 'skeleton/say': 'rattles', 'skeleton/shoot': 'shoots', 'creeper/say': 'hurts',
@@ -3586,7 +3425,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         }).join('');
     } });
 
-    // Shadows (Miniblox's settings, remembered and restored)
     Y.define({ id: 'shadows', name: 'No Shadows', item: 'coal', cat: 'visual', defaultOn: false,
         enable() { Y.settingsReady().then(s => {
             if (!s || !Y.mods.isOn('shadows')) return;
@@ -3597,10 +3435,9 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         }); },
         disable() { const s = S(), was = Y.data('shadowsWas'); if (s && was) { for (const k in was) if (s[k]) s[k].value = was[k]; Y.data('shadowsWas', null); } } });
 
-    // Freelook: look around without turning
     const fl = { on: false, saved: null };
     function flMove(e) {
-        if (!fl.on || !document.pointerLockElement) return;   // menus still need the mouse
+        if (!fl.on || !document.pointerLockElement) return;
         e.stopImmediatePropagation();
         const rig = camRig(); if (!rig) return;
         const sens = 2e-5 * (num(S() && S().mouseSensitivity && S().mouseSensitivity.value, 100) || 100);
@@ -3608,7 +3445,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         rig.pitch.rotation.x = clamp(rig.pitch.rotation.x - (e.movementY || 0) * sens, -1.55, 1.55);
     }
     window.addEventListener('mousemove', flMove, true);
-    // change the camera view the way F5 does: set the number, then let the game move the camera and show or hide your model
     function setPerspective(p, v) {
         if (!p || p.perspective === v) return;
         p.perspective = v;
@@ -3645,8 +3481,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     window.addEventListener('blur', () => { if (!flToggle()) flStop(); });
     Y.on('leave', flStop); Y.on('death', flStop);
 
-    // utility
-    // Toggle sneak: tap crouch to stay crouched, tap again to stand
     const ts = { latched: false, eatUp: false };
     const tsMod = Y.define({
         id: 'togglesneak', name: 'Toggle Sneak', item: 'leather_boots', cat: 'utility', defaultOn: false, desc: 'Press once to sneak and again to stop.',
@@ -3657,10 +3491,10 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     });
     const isCrouch = e => {
         const c = tsMod.o.crouch;
-        if (!c) return Y.gameKeys.codes('alt').includes(e.code);   // Miniblox's own sneak keys
+        if (!c) return Y.gameKeys.codes('alt').includes(e.code);
         return e.code === c || Y.keyId(e).split('+').pop() === c.split('+').pop();
     };
-    if (tsMod && tsMod.o.crouch === 'ShiftLeft') Y.mods.setOpt(tsMod, 'crouch', '');   // old default; Shift is sprint in Miniblox
+    if (tsMod && tsMod.o.crouch === 'ShiftLeft') Y.mods.setOpt(tsMod, 'crouch', '');
     window.addEventListener('keydown', e => {
         if (!e.isTrusted || !isCrouch(e) || !Y.mods.isOn('togglesneak') || e.repeat || !Y.playing()) return;
         if (ts.latched) ts.latched = false; else { ts.latched = true; ts.eatUp = true; }
@@ -3672,7 +3506,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     Y.on('leave', () => { ts.latched = false; ts.eatUp = false; });
     Y.hud.add({ id: 'togglesneak', mod: 'togglesneak', anchor: 'tl', order: 20, label: 'Sneaking', render: () => tsMod.o.label && ts.latched ? 'Sneaking <span class="yt-dim">(toggled)</span>' : null });
 
-    // Toggle sprint: always sprinting until you press the sprint key. Miniblox still decides when you can (food, sneaking, eating).
     const spr = { off: false, input: null, down: false };
     async function sprInput() {
         if (spr.input) return;
@@ -3690,7 +3523,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     });
     window.addEventListener('keydown', e => {
         if (!e.isTrusted || !isSprintKey(e) || !spMod._on || !Y.playing()) return;
-        e.stopImmediatePropagation();   // the game would sprint for as long as the key is down
+        e.stopImmediatePropagation();
         if (e.repeat || spr.down) return;
         spr.down = true; spr.off = !spr.off;
         const p = P();
@@ -3704,9 +3537,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Flight speed (creative)
-    // Miniblox reads the player's own flySpeed. The one in abilities is only sent around and saved.
-    // Only in a private world with nobody else in it, so it never gives you an edge over anyone.
     const alone = () => { try { const g = G(); return g.serverInfo.accessControl === 'private' && g.playerList.playerDataMap.size < 2; } catch (e) { return false; } };
     let flyBase = null;
     const flyBack = () => { const p = P(); if (p && flyBase != null) p.flySpeed = flyBase; flyBase = null; };
@@ -3723,7 +3553,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     });
     Y.on('leave', flyBack);
 
-    // Death info
     let deadShown = false, lastPos = null;
     const deathMod = Y.define({ id: 'deathinfo', name: 'Death Info', item: 'bone', cat: 'utility', defaultOn: true, desc: 'Tells you in chat where you died.',
         options: [{ id: 'copy', label: 'Copy the coordinates', type: 'bool', def: false }] });
@@ -3741,11 +3570,8 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         Y.emit('death', at);
     });
 
-    // Coords to chat + auto message
-    // both open the chat with the text typed in (Enter sends it), unless "Send right away" is on
-    // All chat keys share one wait, so swapping between them doesn't get around it. Repeating a message takes longer.
     const WAIT = 3000, WAIT_SAME = 10000;
-    const said = new Map();   // message -> when
+    const said = new Map();
     let saidAt = -1e9, toldAt = 0;
     function mayTalk(text) {
         const t = performance.now(), again = text.startsWith('/') || !said.has(text) ? 0 : said.get(text) + WAIT_SAME - t;
@@ -3768,12 +3594,11 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             { id: 'now', label: 'Send right away', desc: 'Otherwise it waits in the chat box.', type: 'bool', def: false }],
         keys: { send: { label: 'Send', def: 'Y', ctx: 'world', down() { chatOut(amMod.o.text, amMod.o.now); } } } });
 
-    // Command keys: one key per command
     const ckMod = Y.define({
         id: 'cmdkeys', name: 'Command Keys', item: 'command_block', cat: 'utility', defaultOn: true, desc: 'Puts commands like /spawn on a key.',
         options: [{ id: 'list', label: 'Commands', type: 'list', def: [], placeholder: '/spawn', empty: 'No commands yet',
             parse: v => { v = String(v || '').trim(); if (!v) return null; return { cmd: v.startsWith('/') ? v : '/' + v, key: '' }; }, show: r => r.cmd,
-            extra(li, r, i, paint, m) {   // a key button on each command
+            extra(li, r, i, paint, m) {
                 const b = Y.ui.keyButton(() => (m.o.list[i] || {}).key || '', v => { const a = m.o.list.slice(); a[i] = Object.assign({}, a[i], { key: v }); Y.mods.setOpt(m, 'list', a); });
                 b.style.height = '26px'; b.style.minWidth = '64px'; b.style.fontSize = '12px';
                 li.appendChild(b);
@@ -3787,9 +3612,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         chatOut(r.cmd, true);
     }, true);
 
-    // kits
     const kits = () => Y.data('kits') || {};
-    // A kit from somebody else can have anything in it, so only what belongs in one is taken over
     function tidyData(v, deep) {
         if (v === null || typeof v === 'boolean' || typeof v === 'number') return v;
         if (typeof v === 'string') return v.slice(0, 4000);
@@ -3837,7 +3660,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             try { if (typeof inv.markDirty === 'function') inv.markDirty(); } catch (e) {}
         };
         const orig = inv.sendInventoryToServer, slot = inv.currentItem;
-        // the game sends the whole inventory after giving an item in creative; fill the kit in right before that
         inv.sendInventoryToServer = function () { inv.sendInventoryToServer = orig; fill(); return orig.call(this); };
         try { ctrl.giveHotbarItem(W.getItemByName('stone') || W.getItemByName((k.main.find(Boolean) || {}).n)); }
         finally { if (inv.sendInventoryToServer !== orig) inv.sendInventoryToServer = orig; }
@@ -3850,7 +3672,6 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         del(name) { const all = kits(); if (!all[name]) return false; delete all[name]; saveKits(all); return true; },
         async undo() { if (!undoInv) throw new Error('nothing to undo'); const u = undoInv; await applyKit(u); undoInv = null; },
         list: () => Object.keys(kits()).sort(), get: name => kits()[name], use: applyKit, tidy: tidyKit, count: k => kitCount(k),
-        // saves a kit under its name, or "name_2" when you already have one called that
         put(name, k) { const all = kits(), base = String(name || 'kit').trim().replace(/\s+/g, '_').slice(0, 40) || 'kit'; let n = base; for (let i = 2; Object.hasOwn(all, n); i++) n = base + '_' + i; all[n] = k; saveKits(all); return n; }
     };
     Y.kits = Kits;
@@ -3888,9 +3709,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // commands
     const SMALL = { a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ', s: 'ꜱ', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ' };
-    // a tiny calculator: + - * / % ^ and brackets, nothing else
     function calc(expr) {
         const s = String(expr).replace(/\s+/g, ''); let i = 0;
         const peek = () => s[i], eat = c => { if (s[i] === c) { i++; return true; } return false; };
@@ -3986,13 +3805,12 @@ window.__YETI__ && (window.__YETI__.effectIcons = {
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The effect pictures, 16 x 16. One letter is one color, a dot is see-through.
 window.__YETI__ && (window.__YETI__.effectArt = {
     colors: {
         k: '#17171d', w: '#ffffff', W: '#ccd3de', g: '#8f97a6', G: '#585f6e', r: '#ea3a3a', R: '#a01e25', p: '#ffa3ab', y: '#ffdf4a', Y: '#d2941a',
         o: '#ff8c22', O: '#c9520d', b: '#45a5ff', B: '#205fbd', c: '#9beaf5', C: '#2ba6ba', l: '#86e043', L: '#2f8c2b', n: '#9a6636', N: '#5f3b1b', t: '#e8bd86', v: '#b06cf0', V: '#6530a0', d: '#33333d'
     },
-    1: ['#4fc3f0', // speed
+    1: ['#4fc3f0',
         '................',
         '.......kkkkkk...',
         '.......kcccck...',
@@ -4009,7 +3827,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.......kkkkkkkk.',
         '................',
         '................'],
-    2: ['#7f8ba6', // slowness
+    2: ['#7f8ba6',
         '................',
         '................',
         '............k..k',
@@ -4026,7 +3844,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kkkkkkkkkk....',
         '................',
         '................'],
-    3: ['#f0c23a', // haste
+    3: ['#f0c23a',
         '................',
         '....kkkkkk......',
         '...kyyyyyykk....',
@@ -4043,7 +3861,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.knk............',
         '..k.............',
         '................'],
-    4: ['#6b6f45', // mining fatigue
+    4: ['#6b6f45',
         '................',
         '....kkkkkk......',
         '...kggggggkk....',
@@ -4060,7 +3878,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.krrkkrrk.......',
         'krrk..krrk......',
         '.kk....kk.......'],
-    5: ['#c8343a', // strength
+    5: ['#c8343a',
         '.............kkk',
         '............kwWk',
         '...........kwWWk',
@@ -4077,7 +3895,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.krRkkyyk.......',
         'kyRk..kkk.......',
         'kkk.............'],
-    8: ['#4fc36a', // jump boost
+    8: ['#4fc36a',
         '................',
         '..kkkkkk....k...',
         '..kllllk...kwk..',
@@ -4094,7 +3912,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..ww..ww..ww....',
         '................',
         '................'],
-    9: ['#6f8f3a', // nausea
+    9: ['#6f8f3a',
         '................',
         '.....kkkkkk.....',
         '...kkllllllkk...',
@@ -4111,7 +3929,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kllllllllllk..',
         '...kkllllllkk...',
         '.....kkkkkk.....'],
-    10: ['#f06aa8', // regeneration
+    10: ['#f06aa8',
         '................',
         '..kkkk....kkkk..',
         '.kppppkk.kppppk.',
@@ -4128,7 +3946,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......krrk......',
         '.......kk.......',
         '................'],
-    11: ['#4a78c8', // resistance
+    11: ['#4a78c8',
         '................',
         '.kkkkkkkkkkkkkk.',
         '.kwwwwwwwwwwwwk.',
@@ -4145,7 +3963,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.....kwwWWk.....',
         '......kkkk......',
         '................'],
-    12: ['#e07a26', // fire resistance
+    12: ['#e07a26',
         '................',
         '.kkkkkkkkkkkkkk.',
         '.kwwwwwwwwwwwwk.',
@@ -4162,7 +3980,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.....kwwWWk.....',
         '......kkkk......',
         '................'],
-    13: ['#2f8fd8', // water breathing
+    13: ['#2f8fd8',
         '..........www...',
         '..ww.....w..cw..',
         '.w.cw....w...w..',
@@ -4179,7 +3997,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.kk..kkOOkkk....',
         '.......kkk......',
         '................'],
-    14: ['#98a4b8', // invisibility
+    14: ['#98a4b8',
         '................',
         '.....kkkk.w.w...',
         '....kwwwww.w.w..',
@@ -4197,7 +4015,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kkkwwwww.w.w..',
         '....kkkkk.w.w...'],
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
-    15: ['#3a3a48', // blindness
+    15: ['#3a3a48',
         '.............rr.',
         '............rrr.',
         '...........rrr..',
@@ -4214,7 +4032,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         'rrr.............',
         'rr..............',
         '................'],
-    16: ['#27307c', // night vision
+    16: ['#27307c',
         '..........yyy...',
         '.........yyy....',
         '..w.....yyy.....',
@@ -4231,7 +4049,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '...kkwwwwwwkk...',
         '.....kkkkkk.....',
         '................'],
-    17: ['#5d6b2c', // hunger
+    17: ['#5d6b2c',
         '................',
         '.......kkkkk....',
         '......kLlllkk...',
@@ -4248,7 +4066,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         'kWwwk...........',
         '.kWwk...........',
         '..kk............'],
-    18: ['#6a5f78', // weakness
+    18: ['#6a5f78',
         '.............kkk',
         '............kgGk',
         '...........kgGGk',
@@ -4265,7 +4083,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.knnkkNNk.......',
         'kNnk..kkk.......',
         'kkk.............'],
-    19: ['#4a9a2c', // poison
+    19: ['#4a9a2c',
         '.......kk.......',
         '......kllk......',
         '......kllk......',
@@ -4282,7 +4100,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kllklklklLLk..',
         '...kkLLLLLLkk...',
         '.....kkkkkk.....'],
-    20: ['#2f2a30', // wither
+    20: ['#2f2a30',
         '................',
         '...wwwwwwwwww...',
         '..wGGGGGGGGGGw..',
@@ -4299,7 +4117,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '...wwwwwwwwww...',
         '................',
         '................'],
-    21: ['#d84848', // health boost
+    21: ['#d84848',
         '................',
         '..kkkk..kkkk....',
         '.krrrrkkrrrrk...',
@@ -4316,7 +4134,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kkkwwwk...',
         '........kkkkk...',
         '................'],
-    22: ['#d8a52a', // absorption
+    22: ['#d8a52a',
         '................',
         '................',
         '..kkkk....kkkk..',
@@ -4333,7 +4151,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kyYk......',
         '.......kk.......',
         '................'],
-    23: ['#c98a35', // saturation
+    23: ['#c98a35',
         '................',
         '.......kkkkkk...',
         '......kOoooook..',
@@ -4350,7 +4168,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         'kWwwk...........',
         '.kWwk...........',
         '..kk............'],
-    24: ['#e8d060', // glowing
+    24: ['#e8d060',
         '................',
         '..y....yy....y..',
         '...y.yyyyyy.y...',
@@ -4367,7 +4185,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.yyyyddddddyyyy.',
         '....yddddddy....',
         '....yyyyyyyy....'],
-    25: ['#9a5fd0', // levitation
+    25: ['#9a5fd0',
         '.......kk.......',
         '......kvvk......',
         '.....kvvvvk.....',
@@ -4384,7 +4202,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..WWWWWWWWWWWW..',
         '................',
         '................'],
-    26: ['#3f9a3a', // luck
+    26: ['#3f9a3a',
         '................',
         '....kkk.kkk.....',
         '...klllklllk....',
@@ -4401,7 +4219,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kLLk......',
         '.......kLLk.....',
         '........kk......'],
-    27: ['#6a4a3a', // bad luck
+    27: ['#6a4a3a',
         '................',
         '....kkk.kkk.....',
         '...knnnknnnk....',
@@ -4418,7 +4236,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kNNk......',
         '.......kNNk.....',
         '........kk......'],
-    28: ['#8fb6d8', // slow falling
+    28: ['#8fb6d8',
         '...........kkk..',
         '.........kkwwwk.',
         '.......kkwwwwwk.',
@@ -4447,8 +4265,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Effects, the scoreboard and WAILA (the box that says what you look at). They hide Miniblox's own version and draw
-// one you can move and resize.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -4500,7 +4316,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
     (document.head || document.documentElement).appendChild(css);
     const flag = (cls, on) => document.documentElement.classList.toggle(cls, on);
 
-    // finds Miniblox's own box once and marks it, so the style above can hide it
     const orig = {
         fx: { el: null, t: 0, hit: (e, s) => e.classList.contains('chakra-container') && s.maxWidth !== 'none' && parseFloat(s.top) < 80 && parseFloat(s.left) < 80 && !e.querySelector('[data-bottom-hud],input') && s.pointerEvents === 'none' && s.bottom !== '0px' },
         sb: { el: null, t: 0, hit: (e, s) => s.right === '0px' && s.pointerEvents === 'none' && e.children.length === 2 && !!e.querySelector('span[data]') && e.getBoundingClientRect().left > innerWidth / 2 }
@@ -4518,7 +4333,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         }
     }
 
-    // effects
     const NAMES = { 1: 'Speed', 2: 'Slowness', 3: 'Haste', 4: 'Mining Fatigue', 5: 'Strength', 8: 'Jump Boost', 9: 'Nausea', 10: 'Regeneration', 11: 'Resistance', 12: 'Fire Resistance', 13: 'Water Breathing', 14: 'Invisibility', 15: 'Blindness', 16: 'Night Vision', 17: 'Hunger', 18: 'Weakness', 19: 'Poison', 20: 'Wither', 21: 'Health Boost', 22: 'Absorption', 23: 'Saturation', 24: 'Glowing', 25: 'Levitation', 26: 'Luck', 27: 'Bad Luck', 28: 'Slow Falling' };
     const BAD = new Set([2, 4, 7, 9, 15, 17, 18, 19, 20, 25, 27]);
     const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -4531,9 +4345,8 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         }
         return out.length || !editing ? out : SAMPLE;
     }
-    // the picture for an effect: your own, one of ours (data/effect-art.js) or the plain symbol
     const ART = Y.effectArt || {}, OWN = 'yeti.effectpics', drawn = new Map();
-    let own = {}; try { own = JSON.parse(localStorage.getItem(OWN) || '{}') || {}; } catch (e) { /* start over */ }
+    let own = {}; try { own = JSON.parse(localStorage.getItem(OWN) || '{}') || {}; } catch (e) {}
     function paint(id) {
         if (drawn.has(id)) return drawn.get(id);
         const rows = ART[id]; if (!rows) return '';
@@ -4608,7 +4421,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
                 return `<div class="yt-fxi${o.low && e.t < o.low * 20 ? ' low' : ''}">${tile(e.id, name, o, { cls: e.amb ? ' amb' : '', css: `width:${o.size}px;height:${o.size}px;font-size:${Math.round(o.size * 0.36)}px;`, html: o.lvl && lv ? `<b>${lv}</b>` : '' })}${txt}</div>`;
             };
             const rows = o.split ? [list.filter(e => !BAD.has(e.id)), list.filter(e => BAD.has(e.id))].filter(r => r.length) : [list];
-            // the rows run the other way from the icons in them
             const pos = Y.store.d.hud.effects, right = !(pos && pos.moved) || pos.ax === 1;
             const wrap = o.split && rows.length > 1 ? ` style="flex-direction:${o.dir === 'row' || o.text === 'full' ? 'column' : 'row'};gap:${o.dir === 'col' && o.text === 'full' ? 9 : 4}px"` : '';
             return `<div class="yt-fx ${o.dir}${o.text === 'time' && o.dir === 'row' ? ' under' : ''}${o.frame ? '' : ' bare'}${right ? ' right' : ''}"${wrap}>${rows.map(r => `<div class="yt-fxr">${r.map(one).join('')}</div>`).join('')}</div>`;
@@ -4617,7 +4429,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // scoreboard
     const board = () => { const g = G(); const s = g && g.info && g.info.scoreboard; return s && (s.title || (s.content && s.content.length)) ? s : null; };
     const TIMED = ['pvp', 'kitpvp', 'oitq', 'parkour'];
     const plain = row => row.map(c => Y.strip(c)).join(' ').trim();
@@ -4665,8 +4476,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         }
     });
 
-    // waila
-    const faces = new WeakMap();   // skin picture -> the face cut out of it
+    const faces = new WeakMap();
     function face(e) {
         try {
             const im = e.mesh.meshes.head.material.map.image; if (!im || !im.width) return '';
@@ -4690,7 +4500,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         if (typeof e.getEntityItem === 'function') { const st = e.getEntityItem(); return { st, name: st.getDisplayName() + (st.stackSize > 1 ? ' (x' + st.stackSize + ')' : '') }; }
         const tag = typeof e.getCustomNameTag === 'function' && e.getCustomNameTag();
         const name = e.profile && typeof e.getDisplayName === 'function' ? e.getDisplayName() : tag || e.getName();
-        let hp = -1; try { hp = Math.max(0, Math.min(1, e.getHealth() / (e.getMaxHealth() || 1))); } catch (err) { /* boats and the like */ }
+        let hp = -1; try { hp = Math.max(0, Math.min(1, e.getHealth() / (e.getMaxHealth() || 1))); } catch (err) {}
         return { name, hp, pic: e.profile ? face(e) : '' };
     }
     const wa = Y.define({
@@ -4703,12 +4513,10 @@ window.__YETI__ && (window.__YETI__.effectArt = {
             { id: 'blocks', label: 'For blocks', type: 'bool', def: true },
             { id: 'mobs', label: 'For players, mobs and items', type: 'bool', def: true },
             { id: 'bg', label: 'Background', type: 'range', min: 0, max: 100, step: 5, def: 55, fmt: v => v ? v + '%' : 'None' }],
-        // Miniblox has its own switch for its box, so use that and put it back later
         enable() { Y.settingsReady().then(s => { if (!s || !s.hoverTooltip || !this._on) return; if (Y.data('wailaWas') == null) Y.data('wailaWas', !!s.hoverTooltip.value); s.hoverTooltip.value = false; Y.items.load(); }); },
         disable() { const s = Y.settings(), was = Y.data('wailaWas'); if (s && s.hoverTooltip && was != null) { s.hoverTooltip.value = was; Y.data('wailaWas', null); } },
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Position', '', [{ label: 'Move it', kind: 'go', onClick: () => { Y.menu.close(); Y.hud.edit(true); } }])); }
     });
-    // 1.7.0 could lose Miniblox's settings halfway and leave its box switched off
     Y.settingsReady().then(s => { const was = Y.data('wailaWas'); if (s && s.hoverTooltip && wa && !wa._on && was != null) { s.hoverTooltip.value = was; Y.data('wailaWas', null); } });
     if (wa) Y.hud.add({
         id: 'waila', mod: 'waila', label: 'WAILA', anchor: 'tc', order: 5, bg: false, every: 80,
@@ -4734,7 +4542,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Hitboxes, crosshair and health bars. Only changes what you see, hits are left alone.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -4745,7 +4552,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
     const P = () => { const g = G(); return g && g.player; };
     const now = () => performance.now();
 
-    // pieces of the game, found by shape
     const X = { hb: null, tags: null, tried: 0 };
     async function find() {
         if (X.hb && X.tags) return;
@@ -4760,12 +4566,11 @@ window.__YETI__ && (window.__YETI__.effectArt = {
                     else if (!X.tags && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') X.tags = v;
                 } catch (e) {}
             }
-        } catch (e) { /* try again on the next world */ }
+        } catch (e) {}
     }
     find();
     Y.on('join', find);
 
-    // who can be hit
     const isPlayer = e => !!(e && e.profile);
     const health = e => { try { if (typeof e.getHealth === 'function') return num(e.getHealth(), NaN); } catch (er) {} return num(e && e.health, NaN); };
     const maxHealth = e => { try { if (typeof e.getMaxHealth === 'function') return num(e.getMaxHealth(), 20); } catch (er) {} return num(e && e.maxHealth, 20) || 20; };
@@ -4777,7 +4582,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         const hp = health(e);
         return !(hp <= 0);
     }
-    // the game's reach: 5 in creative, otherwise what the held item allows (at least 3), never past the 4.5 pick ray
     function reachOf(p) {
         try { if (p.abilities && p.abilities.creative) return 5; } catch (e) {}
         let r = 0;
@@ -4789,7 +4593,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         try { if (typeof p.getEyeHeight === 'function') h = num(p.getEyeHeight(), 1.62); } catch (e) {}
         return { x: p.pos.x, y: p.pos.y + h, z: p.pos.z };
     }
-    // distance from a point to a box w wide and h tall standing at (x, y, z)
     function boxDist(e, x, y, z, w, h) {
         const hw = w / 2;
         const dx = Math.max(x - hw - e.x, 0, e.x - x - hw), dy = Math.max(y - e.y, 0, e.y - y - h), dz = Math.max(z - hw - e.z, 0, e.z - z - hw);
@@ -4798,7 +4601,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
     function targeted(me) {
         try { const o = G().controller.objectMouseOver, e = o && o.entity; return e && hittable(e, me) ? e : null; } catch (er) { return null; }
     }
-    // this frame's view of the fight, worked out at most once per frame
     const F = { t: -1, me: null, eye: null, reach: 3, target: null, byPos: new Map() };
     function frameState() {
         const t = now();
@@ -4812,7 +4614,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
     }
     const hexRgb = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); const n = m ? parseInt(m[1], 16) : 0xffffff; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
-    // combat hitboxes
     const HB = { r: null, col: null, rgb: { base: [1, 1, 1], reach: [1, 0.13, 0.13], aim: [1, 0.13, 0.13] } };
     function hbColors() { HB.rgb = { base: hexRgb(hb.o.base), reach: hexRgb(hb.o.color), aim: hexRgb(hb.o.aim ? hb.o.aimColor : hb.o.color) }; }
     function colorFor(pos, w, h) {
@@ -4824,12 +4625,11 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         if (e === f.target) return HB.rgb.aim;
         return boxDist(f.eye, pos.x, pos.y, pos.z, w, h) <= f.reach ? HB.rgb.reach : base;
     }
-    // gives Miniblox's hitbox renderer a color per box. Its submit/commit/grow are wrapped on the one instance.
     function hbPatch() {
         const g = G(), r = g && g.gameScene && g.gameScene.debugHitboxRenderer;
         if (!r) return false;
         if (r.__yt) { HB.r = r; return r.__yt === true; }
-        const proto = Object.getPrototypeOf(r), names = Object.getOwnPropertyNames(proto).filter(n => n !== 'constructor');   // the constructor's text is the whole class
+        const proto = Object.getPrototypeOf(r), names = Object.getOwnPropertyNames(proto).filter(n => n !== 'constructor');
         const src = n => { try { return typeof proto[n] === 'function' ? String(proto[n]) : ''; } catch (e) { return ''; } };
         const commit = names.find(n => /instanceCount\s*=\s*this\.count/.test(src(n)));
         const grow = names.find(n => /this\.capacity\s*\*\s*2/.test(src(n)));
@@ -4848,7 +4648,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
             const i = this.count;
             submit.call(this, pos, w, h);
             let c = null;
-            try { c = colorFor(pos, w, h); } catch (e) { /* draw it plain */ }
+            try { c = colorFor(pos, w, h); } catch (e) {}
             if (!c) { const u = mat.uniforms && mat.uniforms.color && mat.uniforms.color.value; c = u ? [u.r, u.g, u.b] : [1, 1, 1]; }
             const a = HB.col.array, k = i * 3;
             a[k] = c[0]; a[k + 1] = c[1]; a[k + 2] = c[2];
@@ -4858,20 +4658,17 @@ window.__YETI__ && (window.__YETI__.effectArt = {
             r[grow] = function () { og.call(this); const n = make(this.capacity); n.array.set(HB.col.array.subarray(0, Math.min(HB.col.array.length, n.array.length))); HB.col = n; this.geometry.setAttribute('ytColor', n); };
         }
         const oc = proto[commit];
-        r[commit] = function () { oc.call(this); if (this.count > 0) { try { HB.col.addUpdateRange(0, this.count * 3); } catch (e) { /* older three */ } HB.col.needsUpdate = true; } };
+        r[commit] = function () { oc.call(this); if (this.count > 0) { try { HB.col.addUpdateRange(0, this.count * 3); } catch (e) {} HB.col.needsUpdate = true; } };
         r.__yt = true; HB.r = r;
         return true;
     }
     function showingHitboxes() { try { return !!(X.hb && (X.hb.showHitboxes || X.hb.debug)); } catch (e) { return false; } }
-    /** Goes through Miniblox's setting. Flipping the renderer alone only reaches the players standing there right now:
-     *  anyone who respawns or walks back into view gets a new model, and that one reads the setting. */
     function setHitboxes(on) {
         const s = Y.settings();
         try { if (s && s.showHitboxes) s.showHitboxes.value = on; } catch (e) {}
         try { if (X.hb && X.hb.showHitboxes !== on) X.hb.showHitboxes = on; } catch (e) {}
         return !!((s && s.showHitboxes) || X.hb);
     }
-    // models that were made while the setting and the renderer disagreed
     function hbCatchUp() {
         if (!showingHitboxes()) return;
         try { for (const e of G().world.entities.values()) if (e && e.mesh && e.mesh.debugVisible === false) e.mesh.debug = true; } catch (e) {}
@@ -4892,7 +4689,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         onOption() { hbColors(); }
     });
     if (Y.data('hitboxKey') === 'F8') Y.data('hitboxKey', 'H');
-    // the key flips Miniblox's own "Show hitboxes", so it works the same with the mod on or off
     window.addEventListener('keydown', e => {
         if (e.repeat || Y.keys.binding || !Y.inWorld() || Y.typing() || Y.menu.isOpen()) return;
         if (!Y.keys.hit(e, Y.keys.get(hb, 'toggle'))) return;
@@ -4908,7 +4704,6 @@ window.__YETI__ && (window.__YETI__.effectArt = {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // crosshair indicator
     const XCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 svg.yt-xh > g:last-of-type{fill:var(--yt-xh)!important}
@@ -4963,7 +4758,6 @@ svg.yt-xhb{transition:transform 80ms linear}`;
     });
     Y.on('frame', () => { if (xh && (xh._on || (xsvg && xsvg.classList.contains('yt-xh')))) { try { xhFrame(); } catch (e) {} } });
 
-    // health indicator
     const HCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-hpb{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.1em;pointer-events:none;line-height:1;margin-bottom:.15em}
@@ -5054,8 +4848,6 @@ svg.yt-xhb{transition:transform 80ms linear}`;
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// A new main menu. Miniblox's own menu stays loaded but hidden, and everything you click here clicks the real button
-// there, so nothing about playing, friends or your account works differently. The right side is still Miniblox's own.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -5153,8 +4945,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         enable() { queueMicrotask(sync); }, disable() { queueMicrotask(sync); }, onOption() { sig = ''; sync(); }
     });
 
-    // Miniblox only moves its title picture and logo when the system allows animations. Say no while this menu is on,
-    // so their drawing loops never start.
     const realMedia = window.matchMedia;
     if (typeof realMedia === 'function') window.matchMedia = function (q) {
         const m = realMedia.call(window, q);
@@ -5162,8 +4952,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return { matches: true, media: m.media, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false };
     };
 
-    // Miniblox downloads the picture of every planet at once, about 50 of them. Ours load when you scroll to them, so stop
-    // the ones it is still waiting for, and give them back when the old menu returns.
     const held = new Map();
     function holdPictures(d) {
         for (const im of d.querySelectorAll('.titleTile img')) {
@@ -5176,10 +4964,8 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         held.clear();
     }
 
-    // reading Miniblox's menu
     const dash = () => { const d = document.querySelector('.titleDash'); return d && d.children.length >= 3 ? d : null; };
     const SHORT = { 'Top Games': 'Games', 'Top Custom Games': 'Custom games', 'New Games': 'New' };
-    // the picture a planet's owner picked, even when Miniblox gave up on loading it
     function art(t) {
         let f = t[Object.keys(t).find(k => k.startsWith('__reactFiber$'))];
         for (let i = 0; f && i < 5; i++, f = f.return) for (const v of Object.values(f.memoizedProps || {})) if (v && typeof v === 'object' && typeof v.splashArtUrl === 'string') return v.splashArtUrl;
@@ -5188,9 +4974,8 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const rating = place => { const s = place && Y.hub.stars(place); return s ? s[0].toFixed(1) : ''; };
     function readTile(t) {
         const img = t.querySelector('img'), label = t.querySelector('.titleTileLabel');
-        // Miniblox's own games can have a description under the title
         const title = t.tagName === 'A' && label && [...label.querySelectorAll('*')].find(e => !e.children.length && text(e)), name = text(title || label) || text(t.querySelector('p')) || text(t);
-        const n = [...t.querySelectorAll('p')].filter(p => (!label || !label.contains(p)) && /^\d[\d.,]*\s*[kmb]?$/i.test(text(p))).pop();   // the player count, big tiles have a description instead
+        const n = [...t.querySelectorAll('p')].filter(p => (!label || !label.contains(p)) && /^\d[\d.,]*\s*[kmb]?$/i.test(text(p))).pop();
         const badge = [...t.querySelectorAll('div,span')].find(e => !e.children.length && text(e) && !(label && label.contains(e)) && e.tagName !== 'P');
         const ico = n && n.parentElement && n.parentElement.querySelector('svg');
         const back = (/url\(["']?(.*?)["']?\)/.exec(getComputedStyle(t).backgroundImage) || [])[1] || '';
@@ -5226,13 +5011,11 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // drawing ours
     const ICONS = { Settings: 'gear', Social: 'users', Messages: 'chat', Planets: 'planet', Achievements: 'cup', Shop: 'cart', Rankings: 'medal', Unblocked: 'globe', Discord: 'headset', News: 'news' };
     const ORDER = ['Planets', 'Social', 'Messages', 'Achievements', 'Rankings', 'Shop'];
     let root = null, data = null, sig = '', tab = 'home', find = '', shownAt = 0, bad = false;
     const RATED = 'Rated', hasRated = () => !!(Y.hub && Y.hub.ratings());
     const press = el => { if (el && el.isConnected) el.click(); };
-    // a tile can be replaced by Miniblox at any time, so look it up again when it's clicked
     function open(t) {
         if (!t.el) { Y.hub.join(t.place); return; }
         if (t.el.isConnected) { t.el.click(); return; }
@@ -5243,7 +5026,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         open(t);
         const until = Date.now() + 5000;
         (function look() {
-            const box = document.querySelector('.chakra-dialog__content');   // a button, or a row in games with a list of worlds
+            const box = document.querySelector('.chakra-dialog__content');
             const b = box && ([...box.querySelectorAll('button')].find(x => /^(quick play|play|play now)$/i.test(text(x)) && !x.disabled) || [...box.querySelectorAll('p,span')].find(x => /^jump into the best/i.test(text(x))));
             if (b) b.click(); else if (Date.now() < until && !Y.inWorld()) setTimeout(look, 80);
         })();
@@ -5273,7 +5056,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         box.append(head, grid);
         return box;
     }
-    // Everything other players rated, best first. What isn't on this page can still be a planet Miniblox can take you to
     function rated() {
         const at = new Map(); for (const s of data.secs) for (const t of s.tiles) if (t.place && !(at.has(t.place) && (at.get(t.place).game || !t.game))) at.set(t.place, t);
         return Y.hub.best().filter(r => at.has(r.place) || r.can).map(r => ({
@@ -5306,7 +5088,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
                 for (const t of recent.tiles.slice(0, 8)) { const c = h(`<div title="${esc(t.name)}"><span class="im"></span><b>${esc(t.name)}</b></div>`); picture(c.firstChild, t); c.onclick = () => open(t); row.appendChild(c); }
                 el.appendChild(row);
             }
-            // Miniblox tries out different pages on new players. In some its own games come after everybody's planets
             const own = rest.filter(s => s.tiles.filter(t => t.game).length > s.tiles.length / 2).slice(0, 3), planets = rest.find(s => !own.includes(s));
             for (const s of own) el.appendChild(section(s));
             if (planets) el.appendChild(section(planets, 10));
@@ -5359,7 +5140,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
             else if (e.key === 'Enter' && find.trim()) { const first = root.querySelector('.ytm-tile'); if (first) first.click(); }
         });
     }
-    // the cards on the right have scrambled class names, so they are found by their border
     function rightSide(el) {
         const walk = (e, d) => { for (const c of e.children) { if (c.tagName !== 'BUTTON' && c.offsetWidth > 180 && c.offsetHeight > 40 && !c.classList.contains('ytm-card')) { const s = getComputedStyle(c); if (parseFloat(s.borderTopWidth) >= 0.8 && parseFloat(s.borderLeftWidth) >= 0.8 && s.borderTopStyle === 'solid') { c.classList.add('ytm-card'); continue; } } if (c.classList.contains('ytm-card') || d >= 3) continue; walk(c, d + 1); } };
         walk(el, 0);
@@ -5375,7 +5155,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         const next = read();
         if (!shownAt) shownAt = Date.now();
         if (!next || !next.nav.length || !next.secs.length) {
-            // Miniblox changed its menu too much, so give the old one back instead of an empty page
             if (Date.now() - shownAt > 9000) { bad = true; hide(); Y.WARN('main menu: could not read the page'); }
             return;
         }
@@ -5391,7 +5170,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         nav(); tabs(); eventButton(); body();
         b.scrollTop = top;
     }
-    if (mod._on && fits()) { html.classList.add('ytm'); if (mod.o.pic) html.classList.add('ytm-pic'); }   // so the old menu never flashes up
+    if (mod._on && fits()) { html.classList.add('ytm'); if (mod.o.pic) html.classList.add('ytm-pic'); }
     build();
     const safe = () => { try { sync(); } catch (e) { bad = true; hide(); Y.WARN('main menu', e); } };
     let queued = false;
@@ -5418,15 +5197,12 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Draws your own player on a small canvas: skin, cape, hat and any emote pose. Used by the Cosmetics and Emotes pages.
-// Everything is a box seen without perspective, so each side is one stretched drawImage and no 3D scene is needed.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.figure) return;
     const G = () => Y.game();
 
-    // rotations as [x, y, z, w]
     const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     const turn = (q, x, y, z) => {
         const tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x);
@@ -5435,9 +5211,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
     const spinX = a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
 
-    // your skin
     const SKIN = { id: '', cv: null, slim: false, k: 1, wait: new Set(), busy: false };
-    // white fur and a blue face, until the real skin is there
     function yetiSkin() {
         const cv = document.createElement('canvas'); cv.width = cv.height = 64;
         const c = cv.getContext('2d'); let s = 9;
@@ -5455,7 +5229,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         for (const p of [g && g.player && g.player.profile, g && g.profile, g && g.party && g.party.profile]) { const s = p && p.cosmetics && p.cosmetics.skin; if (s) return s; }
         return Y.data('lastSkin') || '';
     }
-    // the one you put on in the menu (skins.js), as long as you wear it
     function useSkin(cv, slim) {
         SKIN.own = !!cv; SKIN.id = '';
         if (cv) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); Object.assign(SKIN, { cv: c, k: cv.width / 64, slim: !!slim }); for (const f of [...SKIN.wait]) { try { f(); } catch (e) { SKIN.wait.delete(f); } } }
@@ -5475,13 +5248,12 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
             if (SKIN.own) return;
             Object.assign(SKIN, { id, cv, k, slim: !!s.skinny });
             for (const f of [...SKIN.wait]) { try { f(); } catch (e) { SKIN.wait.delete(f); } }
-        } catch (e) { /* keep the yeti */ } finally { SKIN.busy = false; }
+        } catch (e) {} finally { SKIN.busy = false; }
     }
-    // a skin as a canvas in today's square layout
     function square(im) {
         const k = Math.max(1, Math.round(im.width / 64)), cv = document.createElement('canvas'); cv.width = cv.height = 64 * k;
         const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0);
-        if (im.height < im.width) {   // the old half height skins: the left arm and leg are mirrored right ones
+        if (im.height < im.width) {
             const flip = (sx, sy, dx, dy) => { for (const [a, b, w, h, t] of [[4, 0, 4, 4, 4], [8, 0, 4, 4, 8], [0, 4, 4, 12, 8], [4, 4, 4, 12, 4], [8, 4, 4, 12, 0], [12, 4, 4, 12, 12]]) { c.save(); c.translate((dx + t + w) * k, (dy + b) * k); c.scale(-1, 1); c.drawImage(im, (sx + a) * k, (sy + b) * k, w * k, h * k, 0, 0, w * k, h * k); c.restore(); } };
             flip(0, 16, 16, 48); flip(40, 16, 32, 48);
         }
@@ -5490,7 +5262,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const skin = () => { if (!SKIN.cv) SKIN.cv = yetiSkin(); return SKIN; };
     Y.on('tick', () => { if (Y.menu.isOpen() || !SKIN.id) loadSkin(); });
 
-    // darker copies of a picture with see-through parts (those can't be shaded by painting over them)
     const shades = new WeakMap();
     function shaded(img, level) {
         if (level > 8) return img;
@@ -5503,8 +5274,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return l[level];
     }
 
-    // the sides of a box: top left, top right and bottom left corner as seen from outside, and where they are in a skin
-    // (0 and 1 pick the low or high end of x, y, z; the player looks towards -z, so their right hand is at +x)
     const SIDES = {
         front: [[1, 1, 0], [0, 1, 0], [1, 0, 0], [0, 0, -1]], right: [[1, 1, 1], [1, 1, 0], [1, 0, 1], [1, 0, 0]], left: [[0, 1, 0], [0, 1, 1], [0, 0, 0], [-1, 0, 0]],
         back: [[0, 1, 1], [1, 1, 1], [0, 0, 1], [0, 0, 1]], top: [[1, 1, 1], [0, 1, 1], [1, 1, 0], [0, 1, 0]], bottom: [[1, 0, 0], [0, 0, 0], [1, 0, 1], [0, -1, 0]]
@@ -5512,13 +5281,8 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const NAMES = Object.keys(SIDES);
     const skinRect = (n, u, v, w, h, d) => n === 'right' ? [u, v + d, d, h] : n === 'front' ? [u + d, v + d, w, h] : n === 'left' ? [u + d + w, v + d, d, h] : n === 'back' ? [u + 2 * d + w, v + d, w, h] : n === 'top' ? [u + d, v, w, d] : [u + d + w, v, w, d];
 
-    // the whole figure as a list of sides. `look` is { v: emote frame, cape: { img, base, size }, hat: { atlas, boxes, size }, sway }
-    // and for the editor also { skin: { cv, k, slim }, bare: true to leave out the outer layer }
     const STAND = new Float32Array(43); for (let b = 0; b < 10; b++) STAND[6 + b * 4] = 1;
     STAND.set([0, 0, 0.035, 0.9994], 3 + 2 * 4); STAND.set([0, 0, -0.035, 0.9994], 3 + 4 * 4);
-    // How a hat sits at a size: scale x, y and z, and how far it moves up. One that sits on the head grows from where it touches it,
-    // one that goes around the head from the middle. Making those smaller would put them inside the head. So caps and crowns
-    // move up until they sit on top of it, and blindfolds and helmets stay tight around it and only get less tall.
     const shapes = new WeakMap();
     function hatShape(hat) {
         let f = shapes.get(hat.boxes); if (f) return f;
@@ -5529,7 +5293,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
             for (let i = 0; i < 8; i++) { let p = [x.b[i & 1], x.b[2 + (i >> 1 & 1)], x.b[4 + (i >> 2)]]; if (x.q) p = plus(x.at, turn(x.q, p[0], p[1], p[2])); p.forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); }
             top = Math.max(top, hi[1]);
             if (lo[1] >= 0.5) continue;
-            for (const [k, n] of [[0, 'x'], [2, 'z']]) {   // stays outside of the hair, which goes out to 0.281
+            for (const [k, n] of [[0, 'x'], [2, 'z']]) {
                 const out = Math.max(-lo[k], hi[k]), inner = Math.max(lo[k], -hi[k]); if (out > 0.25) f[n] = Math.min(1, Math.max(f[n], 0.287 / (inner > 0.26 ? (inner + out) / 2 : out)));
             }
             if (hi[1] < 0.5 && hi[0] - lo[0] > wide) { wide = hi[0] - lo[0]; f.face = Math.max(0.05, (lo[1] + hi[1]) / 2); }
@@ -5548,7 +5312,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     function sides(look) {
         const v = look.v || STAND, S = look.skin || skin(), k = S.k, out = [];
         const add = (o, q, b, name, img, r, clear, lift) => out.push({ o, q, b, s: SIDES[name], img, r, clear, lift: lift || 0 });
-        // a piece of the skin; `from` and `to` cut a limb in two halves
         const piece = (o, q, b, uv, size, from, to, grow) => {
             if (grow && look.bare) return;
             const [w, h, d] = size, g = grow || 0, bb = g ? [b[0] - g, b[1] + g, b[2] - (to === 1 ? g : 0), b[3] + (from === 0 ? g : 0), b[4] - g, b[5] + g] : b;
@@ -5591,7 +5354,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // view: turned by yaw and looked at a little from above. `box` is the part to fit, [left, right, bottom, top] in blocks
     const FULL = [-0.72, 0.72, -0.86, 1.4];
     function draw(cv, look, yaw, box, opt) {
         const c = cv.getContext('2d'), W = cv.width, Hh = cv.height, up = opt && opt.up !== undefined ? opt.up : 0.2, cu = Math.cos(up), su = Math.sin(up);
@@ -5601,7 +5363,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         for (const f of sides(look)) {
             const b = f.b, at = s => { let p = [b[s[0]], b[2 + s[1]], b[4 + s[2]]]; if (f.fit) p = f.fit(p); return see(plus(f.o, turn(f.q, p[0], p[1], p[2]))); };
             const A = at(f.s[0]), B = at(f.s[1]), C = at(f.s[2]);
-            if ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) <= 1e-5) continue;   // facing away
+            if ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) <= 1e-5) continue;
             const n = turn(f.nq || f.q, f.s[3][0], f.s[3][1], f.s[3][2]), nx = n[0] * ca + n[2] * sa, nz = -n[0] * sa + n[2] * ca;
             f.z = (B[2] + C[2]) / 2 + f.lift; f.A = A; f.B = B; f.C = C;
             f.light = Math.max(0.42, Math.min(1, 0.74 + n[1] * 0.26 + nz * 0.2 - nx * 0.13));
@@ -5615,7 +5377,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         for (const f of list) {
             const x = ox + f.A[0] * s, y = oy + f.A[1] * s, ux = (f.B[0] - f.A[0]) * s, uy = (f.B[1] - f.A[1]) * s, vx = (f.C[0] - f.A[0]) * s, vy = (f.C[1] - f.A[1]) * s;
             if (f.img) {
-                const [sx, sy, sw, sh] = f.r, e = f.clear ? 0 : 0.03 * Math.max(1, sw / 12);   // solid sides overlap a hair so no gaps show
+                const [sx, sy, sw, sh] = f.r, e = f.clear ? 0 : 0.03 * Math.max(1, sw / 12);
                 c.setTransform(ux / sw, uy / sw, vx / sh, vy / sh, x, y);
                 c.imageSmoothingEnabled = sw > Math.hypot(ux, uy) * 1.3; c.imageSmoothingQuality = 'medium';
                 c.drawImage(f.clear ? shaded(f.img, Math.round(f.light * 9)) : f.img, sx + 0.01, sy + 0.01, sw - 0.02, sh - 0.02, -e, -e, sw + 2 * e, sh + 2 * e);
@@ -5625,7 +5387,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         c.setTransform(1, 0, 0, 1, 0, 0);
         cv.shown = { list, s, ox, oy };
     }
-    // which pixel of the skin is at this place of a drawing. `outer` looks at the outer layer, otherwise at the skin below it
     function hit(cv, img, mx, my, outer) {
         const d = cv.shown; if (!d) return null;
         const x = (mx - d.ox) / d.s, y = (my - d.oy) / d.s;
@@ -5638,9 +5399,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return null;
     }
 
-    // a small canvas that draws itself once it scrolls into view, and moves while the mouse is over `host`
-    //   opt: { w, h, box, yaw, look: t => look, moves: seconds a full move takes, 0 for a slow turn }
-    // it lets go of its pixels again once it is far out of view, there can be hundreds of these
     let watcher = null;
     const seen = new WeakMap();
     function picture(host, opt) {
@@ -5671,8 +5429,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return cv;
     }
 
-    // the big preview next to a list: drag it to turn it around.
-    // With opt.paint(pixel, first) it gets told when you draw on the player, dragging next to them still turns
     function stage(opt) {
         const k = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas');
         cv.width = opt.w * k; cv.height = opt.h * k; cv.style.cssText = `width:${opt.w}px;height:${opt.h}px;display:block;cursor:grab;touch-action:none`;
@@ -5715,13 +5471,11 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// How rare every cosmetic is. What comes from events is epic or legendary, what everybody has is rare at most.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.rarity) return;
 
-    // blue, purple and gold like in Miniblox's own boxes
     const LEVELS = [
         { id: 'common', name: 'Common', color: '#b8bfca' },
         { id: 'uncommon', name: 'Uncommon', color: '#6fd08a' },
@@ -5731,19 +5485,17 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     ];
     const these = s => new Set(s.split(' '));
 
-    // the prizes that aren't just epic
     const LEGENDARY = these('ev-c-redyeti ev-c-champion ev-c-first ev-c-trophy ev-c-crown ev-c-royal ev-c-andromeda2 ' +
         'ev-h-champion ev-h-trophy ev-h-yetiking ev-h-crown ev-h-icecrown ev-n-rainbow ev-n-galaxy ' +
         'ev-flying-forward-super ev-dragon ev-power-burst ev-power-moves ev-fly ev-pterosaur');
-    // everything else: what its group is, and the ones that are something else
     const FREE = {
         cape: {
-            group: { Paintings: 'uncommon', 'Japanese prints': 'uncommon', Space: 'uncommon', Scenes: 'uncommon', Yeti: 'rare' },
-            rare: these('wave starry mona pearl sunflowers fuji tama eagle cranes earth milkyway aurora jupiter greenorion bluenebula canyon'),
+            group: { Paintings: 'uncommon', 'Japanese prints': 'uncommon', Space: 'uncommon', Scenes: 'uncommon', Yeti: 'rare', Combat: 'uncommon' },
+            rare: these('wave starry mona pearl sunflowers fuji tama eagle cranes earth milkyway aurora jupiter greenorion bluenebula canyon crossswords swordpick darksword redblade'),
             uncommon: these('skull sword dino rocket octopus spider bomb shield campfire acanthus pheasants tulip')
         },
         hat: {
-            group: { Food: 'uncommon', Animals: 'uncommon', Costume: 'uncommon', Seasonal: 'uncommon', Silly: 'uncommon', Blindfolds: 'uncommon' },
+            group: { Food: 'uncommon', Animals: 'uncommon', Costume: 'uncommon', Combat: 'rare', Seasonal: 'uncommon', Silly: 'uncommon', Blindfolds: 'uncommon' },
             rare: these('yetihood shark penguin knight viking pirate santa snowman robot scubamask blindfold-torn'),
             uncommon: these('tophat propeller detective headphones glasses3d moustache'),
             common: these('cone bucket boxhead paperbag egg')
@@ -5766,7 +5518,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return LEVELS.find(l => l.id === is);
     }
     const tag = l => l ? `<small class="yt-rarity" style="color:${l.color}">${l.name}</small>` : '';
-    // the search box with a list for the level under it. now: the picked level or ''
     function pick(search, now, change) {
         const box = document.createElement('div'), s = document.createElement('select'); box.className = 'yt-find'; s.className = 'yt-in'; s.title = 'Rarity';
         for (const l of [{ id: '', name: 'Any rarity' }, ...LEVELS]) s.add(new Option(l.name, l.id, false, l.id === now));
@@ -5817,9 +5568,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Skins. Other YetiClient players see the ones from the Cosmetics page too (online.js). The one you painted yourself
-// (editor.js) stays on your own screen. The model gets made again with another texture, but the profile keeps saying which
-// skin somebody really has, so Miniblox's server never hears about it.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -5827,7 +5575,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const F = Y.figure, G = () => Y.game(), LIST = Y.skinList;
     const byId = id => LIST.find(s => s.id === id);
 
-    // one as a drawing for the menu, or null until it's loaded
     function look(s, then) {
         if (s.look) return s.look;
         if (!s.wait) {
@@ -5844,7 +5591,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return null;
     }
 
-    // and as a texture in the game
     const asked = new Set();
     function texture(s) {
         const m = Y.skins(), id = 'yeti-skin-' + s.id;
@@ -5860,9 +5606,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return '';
     }
 
-    // The game asks the profile for the skin while it builds and moves a model, so that's when it gets a different answer.
-    const ON = new Set();   // the models that don't wear their real skin
-    // Making a model again empties its right hand, but the game still thinks the item is in there and only changes that one
+    const ON = new Set();
     function hold(m) {
         if (!m.rightHand || !m.rightHand.add) return;
         for (const i of [m.handMesh, ...(m.handfulMeshes || [])]) if (i && i.parent !== m.rightHand) m.rightHand.add(i);
@@ -5881,12 +5625,9 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         return true;
     }
 
-    // Faces in the tab list, the chat and so on look at the skin in the profile whenever they get drawn. The profiles of the people
-    // you see are copies the game made for this world, your own one there too, so those can say what somebody wears.
-    // Your real profile never does, that's the one Miniblox's server gets to see.
-    const told = new Map();   // profile, line in the tab list or chat message -> [what it says now, what it said before]
-    const key = o => 'headSkin' in o ? 'headSkin' : 'skin';   // messages call it that
-    let faces = null;         // draws all the faces again
+    const told = new Map();
+    const key = o => 'headSkin' in o ? 'headSkin' : 'skin';
+    let faces = null;
     function tell(say) {
         let news = false;
         for (const [o, [now, was]] of told) if (!say.has(o)) { const k = key(o); if (o[k] === now) o[k] = was; told.delete(o); news = true; }
@@ -5897,7 +5638,6 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         if (news && faces) faces('yeti');
     }
 
-    // The figure of you in the inventory has a copy of your profile as well, and gets built from that.
     const dolls = new Set();
     const worn = () => painted ? painted.id : (p => p ? texture(p) : '')(picked());
     function redress() { for (const d of dolls) if ((d.__ytSkin || '') !== worn()) d.resetPreviewCosmetic(); }
@@ -5914,7 +5654,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
         const { dispose } = P; if (dispose) P.dispose = function () { dolls.delete(this); return dispose.apply(this, arguments); };
     }
 
-    let painted = null;   // yours from the editor: { cv, slim, id: its texture, empty while that loads }
+    let painted = null;
     const picked = () => mod._on ? byId((Y.data('equip') || {}).skin) : null;
     function sync() {
         const g = G(); if (!g || !g.world || !g.player || !Y.skins() || !Y.inWorld()) { ON.clear(); told.clear(); return; }
@@ -5929,16 +5669,15 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
             if (m) want.set(m, t || m.__ytSkin || '');
         }
         for (const [m, t] of want) { const c = m.entity && m.entity.profile && m.entity.profile.cosmetics; if (t && c && c !== real) say.set(c, t); }
-        const who = new Map([...say].map(([o, t]) => [o.uuid, t]));   // only the lines of the tab list have one
+        const who = new Map([...say].map(([o, t]) => [o.uuid, t]));
         who.delete(undefined); who.delete('');
         if (who.size) for (const m of g.chat.log) if (m.headSkin && who.has(m.from)) say.set(m, who.get(m.from));
         tell(say);
         for (const m of [...ON]) if (!want.has(m)) { if (here(m)) put(m, ''); else ON.delete(m); }
-        let n = 0;   // making a model takes a moment, so a full lobby gets dressed a few at a time
+        let n = 0;
         for (const [m, t] of want) if (put(m, t) && ++n > 3) break;
     }
 
-    // the drawings of you in the menu
     let shown = null;
     function draw() {
         const p = painted || picked() || null, l = p && (p === painted ? p : look(p, draw));
@@ -6319,17 +6058,14 @@ window.__YETI__ && (window.__YETI__.capeData = [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Hats, built from boxes. Sizes are in skin pixels: the head is 8 wide, from -4 to 4, and its top is at y 8.
-// The face looks towards -z. Each side of a box gets its own patch of a small texture.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.hatData) return;
 
     const LIST = [];
-    const hat = (id, name, group, make, tint) => LIST.push({ id, name, group, make, tint });   // tint: its color, if you can change it
+    const hat = (id, name, group, make, tint) => LIST.push({ id, name, group, make, tint });
 
-    // building one hat
     const NAMES = ['front', 'right', 'left', 'back', 'top', 'bottom'];
     const toRgb = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
     function build(h) {
@@ -6338,10 +6074,9 @@ window.__YETI__ && (window.__YETI__.capeData = [
         const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
         const boxes = [], patches = [];
         const B = {
-            // paint is a color, or (side, x, y, width, height) => color or nothing
             box(x0, y0, z0, x1, y1, z1, paint, o) {
                 const b = { b: [x0 / 16, x1 / 16, y0 / 16, y1 / 16, z0 / 16, z1 / 16], r: {} };
-                if (o && (o.rx || o.ry || o.rz)) {   // turned around the point `at`
+                if (o && (o.rx || o.ry || o.rz)) {
                     const p = o.at || [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], q = turnBy(o.rx, o.ry, o.rz);
                     b.at = p.map(v => v / 16); b.q = q; b.b = [(x0 - p[0]) / 16, (x1 - p[0]) / 16, (y0 - p[1]) / 16, (y1 - p[1]) / 16, (z0 - p[2]) / 16, (z1 - p[2]) / 16];
                 }
@@ -6360,16 +6095,13 @@ window.__YETI__ && (window.__YETI__.capeData = [
                 }
                 boxes.push(b);
             },
-            // a band around the head, open at the top
             ring(y0, y1, g, t, paint) {
                 B.box(-g, y0, -g, g, y1, -g + t, paint); B.box(-g, y0, g - t, g, y1, g, paint);
                 B.box(-g, y0, -g + t, -g + t, y1, g - t, paint, { skip: ['front', 'back'] }); B.box(g - t, y0, -g + t, g, y1, g - t, paint, { skip: ['front', 'back'] });
             },
-            // a flat round brim
             brim(y, r, t, paint) { B.box(-r, y, -r + 1.5, r, y + t, r - 1.5, paint); B.box(-r + 1.5, y + 0.03, -r, r - 1.5, y + t - 0.03, r, paint); }
         };
         h.make(B, h.color || h.tint);
-        // pack the patches in rows
         patches.sort((a, b) => b.h - a.h);
         const W = 128; let x = 0, y = 0, row = 0;
         for (const p of patches) { if (x + p.w > W) { x = 0; y += row; row = 0; } p.x = x; p.y = y; x += p.w; row = Math.max(row, p.h); }
@@ -6388,14 +6120,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
         return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
     }
 
-    // painting helpers
     const stripes = (a, b, n) => (s, x, y) => (x + y) % (n * 2) < n ? a : b;
     const upright = (a, b, n) => (s, x) => x % (n * 2) < n ? a : b;
     const spots = (base, dot, list) => (s, x, y) => list.some(([a, b]) => a === x && b === y) ? dot : base;
     const rows = (map, art, other) => (s, x, y) => { const r = art[s]; if (!r) return other; const ch = r[Math.min(r.length - 1, y)][x]; return ch === undefined ? other : ch === '.' ? null : map[ch] || other; };
     const seeded = (list, n) => { const v = [...list].map((c, i) => c.charCodeAt(1) + i * 7); return (s, x, y) => list[(x * 7 + y * 13 + (x * y * 5) + v[0] + s.length * n) % list.length]; };
 
-    // everyday hats
     hat('tophat', 'Top Hat', 'Everyday', b => { const k = '#23212b'; b.brim(7.5, 6.5, 0.8, k); b.box(-4, 8.2, -4, 4, 15, 4, k); b.box(-4.15, 8.3, -4.15, 4.15, 10, 4.15, '#a62b33'); });
     hat('bowler', 'Bowler', 'Everyday', b => { const k = '#3a2c25'; b.brim(7.4, 5.9, 0.8, k); b.box(-4.2, 8.2, -4.2, 4.2, 11.4, 4.2, k); b.box(-3.2, 11.4, -3.2, 3.2, 12.4, 3.2, k); b.box(-4.35, 8.2, -4.35, 4.35, 9.3, 4.35, '#1c1613'); });
     hat('cap', 'Baseball Cap', 'Everyday', b => { const r = '#c13b38'; b.box(-4.6, 6.6, -4.6, 4.6, 9.4, 4.6, (s, x, y, w) => s === 'front' && x > 2 && x < w - 3 && y < 2 ? '#f3efe6' : r); b.box(-4, 6.5, -9, 4, 7.2, -4.5, '#9d2d2c'); b.box(-0.6, 9.4, -0.6, 0.6, 9.9, 0.6, '#9d2d2c'); });
@@ -6430,7 +6160,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('bandana', 'Bandana', 'Everyday', b => { b.box(-4.6, 6.2, -4.6, 4.6, 9, 4.6, (s, x, y) => (x * 3 + y * 5) % 11 === 0 ? '#f3efe6' : '#b9312f'); b.box(-1.2, 6.2, 4.6, 1.2, 7.8, 5.8, '#962625'); b.box(-2.4, 3.4, 4.9, -0.6, 6.8, 5.4, '#b9312f', { rz: -14 }); b.box(0.6, 3, 4.9, 2.2, 6.8, 5.4, '#b9312f', { rz: 12 }); });
     hat('headphones', 'Headphones', 'Everyday', b => { b.box(-4.9, 8.6, -0.9, 4.9, 9.6, 0.9, '#2a2b31'); b.box(-5.3, 5, -0.8, -4.7, 9.4, 0.8, '#2a2b31'); b.box(4.7, 5, -0.8, 5.3, 9.4, 0.8, '#2a2b31'); b.box(-6, 1.8, -2, -4.6, 5.8, 2, '#d24b3e'); b.box(4.6, 1.8, -2, 6, 5.8, 2, '#d24b3e'); b.box(-6.3, 2.6, -1.2, -6, 5, 1.2, '#35363d'); b.box(6, 2.6, -1.2, 6.3, 5, 1.2, '#35363d'); });
 
-    // costumes
     hat('ev-h-crown', 'Crown', 'Events', b => {
         const g = '#f0bf35'; b.ring(7, 8.8, 4.8, 0.8, (s, x, y, w) => y === 1 && s === 'front' && x === (w >> 1) ? '#d3363c' : g);
         for (const [x, z] of [[-4.8, -4.8], [3.4, -4.8], [-4.8, 3.4], [3.4, 3.4]]) b.box(x, 8.8, z, x + 1.4, 11.2, z + 1.4, g);
@@ -6454,6 +6183,39 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('knight', 'Knight Helmet', 'Costume', b => { const i = '#9aa1ab'; b.box(-4.7, -0.3, -4.7, 4.7, 9.4, 4.7, (s, x, y, w) => s === 'front' && ((y === 4 && x > 1 && x < w - 2) || (y > 5 && y < 9 && (x === (w >> 1) - 1 || x === (w >> 1) + 1))) ? '#23262c' : s === 'bottom' ? null : y === 0 ? '#b8bec7' : i); b.box(-0.7, 9.4, -3, 0.7, 12.4, 5.6, '#b5313a'); b.box(-0.7, 6, 5, 0.7, 11, 6.6, '#962631'); });
     hat('ev-h-samurai', 'Samurai Helmet', 'Events', b => { const k = '#2a2f3d'; b.box(-4.7, 6.4, -4.7, 4.7, 9.6, 4.7, upright('#2a2f3d', '#363d4f', 2)); b.box(-3.4, 9.6, -3.4, 3.4, 10.5, 3.4, k); b.box(-5.8, 3.6, -1.6, -4.6, 7.2, 5.8, stripes('#a5282d', '#7d1e23', 1)); b.box(4.6, 3.6, -1.6, 5.8, 7.2, 5.8, stripes('#a5282d', '#7d1e23', 1)); b.box(-5.8, 3.6, 4.6, 5.8, 7.2, 5.8, stripes('#a5282d', '#7d1e23', 1)); b.box(-4, 6, -6.2, 4, 6.7, -4.6, k); b.box(-4.6, 8, -5.4, -3.2, 13.4, -4.8, '#e5b93c', { rz: 22 }); b.box(3.2, 8, -5.4, 4.6, 13.4, -4.8, '#e5b93c', { rz: -22 }); b.box(-1.2, 7.4, -5.5, 1.2, 9.4, -4.8, '#e5b93c'); });
     hat('archer', 'Archer Hat', 'Costume', b => { const g = '#3f7a39'; b.box(-4.6, 7, -4.6, 4.6, 9.4, 4.6, g); b.box(-3.4, 9.4, -2.6, 3.4, 10.8, 4.6, g); b.box(-3.4, 6.8, -8, 3.4, 7.6, -4.4, '#2f5f2b'); b.box(-5, 6.8, -4.6, -4.4, 8.4, 5, '#2f5f2b'); b.box(4.4, 6.8, -4.6, 5, 8.4, 5, '#2f5f2b'); b.box(4.8, 8, 0, 5.4, 13, 1.6, '#c8372d', { rx: -28 }); });
+    hat('spartan', 'Spartan Helmet', 'Combat', b => {
+        const g = '#b5832f', k = '#241a10', r = seeded(['#a3262a', '#b83034', '#8d1f24'], 6);
+        b.box(-4.7, -0.2, -4.7, 4.7, 9.3, 4.7, (s, x, y, w, h) => s === 'bottom' ? null : s !== 'front' ? (y === h - 1 && s !== 'top' ? '#8f6522' : g) : y > 3 && y < 6 && x > 0 && x < w - 1 && x !== w >> 1 ? k : y >= 6 && Math.abs(x - (w - 1) / 2) < 1.5 ? null : y === 3 ? '#d3a04a' : g);
+        b.box(-0.7, 9.3, -4.4, 0.7, 10, 5, '#8f6522'); b.box(-0.6, 10, -5, 0.6, 13, 5.6, r); b.box(-0.6, 3.4, 4.8, 0.6, 10, 7, r);
+    });
+    hat('gladiator', 'Gladiator Helmet', 'Combat', b => {
+        const g = '#8b9099', d = '#5f646d', y = '#c79a3c';
+        b.box(-4.7, 6.2, -4.7, 4.7, 9.5, 4.7, g); b.brim(5.7, 6.4, 0.7, d);
+        b.box(-4.7, 0, -5.1, 4.7, 5.7, -4.6, (s, x, yy, w, h) => yy === 0 || yy === h - 1 || x === 0 || x === w - 1 ? d : x % 2 ? g : null);
+        b.box(-4.9, 0, -4.6, -4.5, 5.7, 1, d); b.box(4.5, 0, -4.6, 4.9, 5.7, 1, d);
+        b.box(-0.7, 9.5, -5, 0.7, 11.6, 5, (s, x, yy) => yy === 0 ? '#a3262a' : y); b.box(-1, 7, -5.2, 1, 9, -4.7, y);
+    });
+    hat('crusader', 'Crusader Helmet', 'Combat', b => {
+        const i = '#c3c8cf', k = '#1d2026', y = '#d9ab3f';
+        b.box(-4.8, -0.6, -4.8, 4.8, 9.5, 4.8, (s, x, yy, w) => { const m = Math.abs(x - (w - 1) / 2) < 1; if (s !== 'front') return s === 'top' ? '#d3d7dd' : i; return yy === 4 ? m ? y : k : m ? y : yy === 5 && x > 0 && x < w - 1 ? y : yy > 6 && yy < 10 && x > w / 2 + 1 && (x + yy) % 2 ? k : i; });
+    });
+    hat('netherhelm', 'Horned Helmet', 'Combat', b => {
+        const m = seeded(['#3a3438', '#453e43', '#322c30'], 8), h = '#d9cdb4', e = '#ff8a2b';
+        b.box(-4.8, 3.6, -4.8, 4.8, 9.6, 4.8, (s, x, y, w, hh) => s === 'bottom' ? null : s === 'front' && y === hh - 1 && x > 1 && x < w - 2 ? e : m(s, x, y, w, hh));
+        b.box(-4.8, -0.2, -4.8, -2.8, 3.6, -3.8, m); b.box(2.8, -0.2, -4.8, 4.8, 3.6, -3.8, m);
+        for (const s of [-1, 1]) { const f = (a, c) => s < 0 ? [-c, -a] : [a, c]; let q = f(4.6, 6.8); b.box(q[0], 7, -3.4, q[1], 8.8, -1.6, h); q = f(5.6, 7); b.box(q[0], 8.8, -4.2, q[1], 11.4, -2.6, h); q = f(5.2, 6.2); b.box(q[0], 11.4, -5.4, q[1], 13, -3.8, '#f3ead6'); }
+    });
+    hat('swordhead', 'Sword Through Helmet', 'Combat', b => {
+        const i = '#9aa1ab'; b.box(-4.7, 5.8, -4.7, 4.7, 9.5, 4.7, (s, x, y) => s === 'top' || y ? i : '#b9bfc8');
+        const o = { rz: 24, at: [0, 9, 0] }; b.box(-0.9, 9, -0.3, 0.9, 14, 0.3, (s, x) => x ? '#3fc4bd' : '#8af0e6', o); b.box(-2.6, 14, -0.5, 2.6, 15, 0.5, '#237f7a', o); b.box(-0.5, 15, -0.4, 0.5, 17.6, 0.4, '#6b4427', o); b.box(-0.8, 17.6, -0.6, 0.8, 18.8, 0.6, '#237f7a', o);
+    });
+    hat('swords', 'Crossed Swords', 'Combat', b => {
+        for (const s of [-1, 1]) { const o = { rz: s * 45, at: [0, 13, s * 0.35] }, z = s * 0.35; b.box(-0.8, 11, z - 0.3, 0.8, 20, z + 0.3, (n, x) => x ? '#b9c0ca' : '#eef1f5', o); b.box(-2.2, 10.1, z - 0.4, 2.2, 11, z + 0.4, '#d9ab3f', o); b.box(-0.5, 7.6, z - 0.35, 0.5, 10.1, z + 0.35, '#6b4427', o); }
+    });
+    hat('pickhead', 'Pickaxe In Helmet', 'Combat', b => {
+        const y = '#c9782a'; b.box(-4.8, 6.4, -4.8, 4.8, 9.6, 4.8, y); b.box(-5.2, 6.2, -6, 5.2, 7, 5.2, '#a45f1e');
+        const o = { rz: -28, at: [0, 9.6, 0] }; b.box(-0.5, 9.4, -0.5, 0.5, 17, 0.5, '#7d5430', o); b.box(-4, 15.2, -0.6, 4, 16.6, 0.6, '#5fd6cd', o); b.box(-5.2, 14, -0.55, -3.6, 15.6, 0.55, '#3fa8a1', o); b.box(3.6, 14, -0.55, 5.2, 15.6, 0.55, '#3fa8a1', o);
+    });
     hat('jester', 'Jester Hat', 'Costume', b => {
         const p = '#7b3aa6', y = '#e7b92f'; b.box(-4.6, 7, -4.6, 0, 9.6, 4.6, p); b.box(0, 7, -4.6, 4.6, 9.6, 4.6, y);
         b.box(-8, 9, -1.4, -3.6, 11, 1.4, p, { rz: 28 }); b.box(3.6, 9, -1.4, 8, 11, 1.4, y, { rz: -28 }); b.box(-1.4, 9.6, -2.4, 1.4, 13, 0.4, (s, x, yy, w) => x < w / 2 ? p : y);
@@ -6463,7 +6225,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('ev-h-unicorn', 'Unicorn Horn', 'Events', b => { const c = ['#f7b8d6', '#b9d7f7', '#fbe5a0', '#c9efc6']; [[1.5, 8, 9.6], [1.2, 9.6, 11.2], [0.9, 11.2, 12.8], [0.55, 12.8, 14.4]].forEach(([r, y0, y1], i) => b.box(-r, y0, -3.4 - r, r, y1, -3.4 + r, c[i], { rx: 14, at: [0, 8, -3.4] })); });
     hat('ev-h-astronaut', 'Space Helmet', 'Events', b => { b.box(-5.2, -0.6, -5.2, 5.2, 9.4, 5.2, (s, x, y, w, h) => s === 'front' && x > 0 && x < w - 1 && y > 1 && y < h - 1 ? (y === 2 || x === 1 ? '#f2b648' : (x + y) % 9 === 0 ? '#f7d38a' : null) : s === 'bottom' ? null : '#e9ecf0'); b.box(-6.2, 2.4, -1.4, -5.2, 5.4, 1.4, '#c8372d'); b.box(5.2, 2.4, -1.4, 6.2, 5.4, 1.4, '#c8372d'); b.box(4, 9.4, 2, 4.5, 12.6, 2.5, '#8a8f98'); });
 
-    // animals
     hat('bunny', 'Bunny Ears', 'Animals', b => { for (const s of [-1, 1]) { const x0 = s < 0 ? -3.4 : 1.2; b.box(x0, 8, -0.7, x0 + 2.2, 15.4, 0.5, (n, x, y, w, h) => n === 'front' && y > 0 && y < h - 1 && x === 1 ? '#f0a9b8' : '#f4f0ea', { rz: s * -7, at: [x0 + 1.1, 8, 0] }); } b.box(-4.7, 7.6, -0.6, 4.7, 8.5, 0.6, '#e3ddd3'); });
     const ears = (id, name, c, inner, tip) => hat(id, name, 'Animals', b => { for (const s of [-1, 1]) { const f = (a, d) => s < 0 ? [-d, -a] : [a, d]; let x = f(1.4, 4.6); b.box(x[0], 7.8, -1.6, x[1], 9.6, 0, (n, xx, y, w) => n === 'front' && xx > 0 && xx < w - 1 ? inner : c); x = f(2, 4.5); b.box(x[0], 9.6, -1.5, x[1], 10.9, -0.2, c); x = f(2.8, 4.4); b.box(x[0], 10.9, -1.4, x[1], 12, -0.4, tip || c); } });
     ears('catears', 'Cat Ears', '#2c2a30', '#e59aa8'); ears('foxears', 'Fox Ears', '#d9702a', '#f5e9da', '#2c2420'); ears('wolfears', 'Wolf Ears', '#8b9099', '#c9a9a4', '#5c6068');
@@ -6478,7 +6239,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // food
     hat('burger', 'Burger', 'Food', b => { b.box(-4.6, 8, -4.6, 4.6, 9.6, 4.6, '#c98a45'); b.box(-5, 9.6, -5, 5, 10.2, 5, seeded(['#6fae3d', '#86c24d', '#5b9a30'], 2)); b.box(-4.7, 10.2, -4.7, 4.7, 11.4, 4.7, '#6b3d23'); b.box(-4.9, 11.4, -4.9, 4.9, 11.9, 4.9, '#f0b429'); b.box(-4.6, 11.9, -4.6, 4.6, 13.6, 4.6, '#d6984f'); b.box(-3.7, 13.6, -3.7, 3.7, 14.8, 3.7, (s, x, y) => s === 'top' && (x * 3 + y * 5) % 7 === 0 ? '#f6e3bb' : '#d6984f'); });
     hat('donut', 'Donut', 'Food', b => { const p = (s, x, y) => s === 'bottom' ? '#d9a15c' : (x * 7 + y * 11) % 9 === 0 ? ['#ffe27a', '#7fd0f0', '#ffffff'][(x + y) % 3] : '#ee8fb4'; for (const [x0, z0, x1, z1] of [[-5, -5, 5, -2], [-5, 2, 5, 5], [-5, -2, -2, 2], [2, -2, 5, 2]]) { b.box(x0, 8.2, z0, x1, 9.6, z1, '#d9a15c'); b.box(x0 - 0.1, 9.6, z0 - 0.1, x1 + 0.1, 11, z1 + 0.1, p); } });
     hat('cake', 'Birthday Cake', 'Food', b => { b.box(-4.4, 8, -4.4, 4.4, 11.6, 4.4, (s, x, y) => y === 0 || (y === 1 && x % 3 === 1) ? '#fbf6ee' : y === 2 ? '#d9484f' : '#c98a5a'); b.box(-4.5, 11.4, -4.5, 4.5, 12, 4.5, '#fbf6ee'); [[-2.4, -2.4, '#e2574c'], [1.4, -2.4, '#4a90d9'], [-2.4, 1.4, '#f0b93a'], [1.4, 1.4, '#58b368']].forEach(([x, z, c]) => { b.box(x, 12, z, x + 1, 14.2, z + 1, c); b.box(x + 0.2, 14.2, z + 0.2, x + 0.8, 15.2, z + 0.8, '#ffc93c', { flat: true }); }); });
@@ -6488,7 +6248,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('egg', 'Fried Egg', 'Food', b => { b.box(-5.6, 8, -4, 4.6, 8.7, 5, '#fbfaf5'); b.box(-4, 8.02, -5.6, 5.4, 8.65, 3.4, '#fbfaf5'); b.box(-2, 8.7, -2.4, 1.8, 10, 1.4, '#f5b32a'); });
     hat('pancakes', 'Pancakes', 'Food', b => { for (let i = 0; i < 4; i++) b.box(-4.6 + i % 2 * 0.4, 8 + i * 1.1, -4.5 + (i >> 1) * 0.3, 4.6 - i % 2 * 0.2, 9 + i * 1.1, 4.5, i % 2 ? '#d9a052' : '#c98d3f'); b.box(-3, 12.3, -5, 3, 12.8, 3, '#a8621d'); b.box(-2, 11, -5, -0.6, 12.6, -4.6, '#a8621d'); b.box(-1.2, 12.8, -1.2, 1.2, 13.8, 1.2, '#f7e08a'); });
 
-    // seasonal
     hat('santa', 'Santa Hat', 'Seasonal', b => { const r = '#c62f31', w = seeded(['#fbfbf8', '#eceae4', '#ffffff'], 3); b.box(-4.2, 7.6, -4.2, 4.2, 10.4, 4.2, r); b.ring(6.6, 8.6, 5.1, 1, w); b.box(-2.9, 10.2, -2.9, 3.7, 12.2, 2.9, r, { rz: -10 }); b.box(0, 11.4, -1.9, 5, 13.2, 1.9, r, { rz: -26 }); b.box(3.8, 8.8, -1.2, 5.8, 12, 1.2, r, { rz: -8 }); b.box(4, 7, -1.4, 6.8, 9.6, 1.4, w); });
     hat('elf', 'Elf Hat', 'Seasonal', b => { const g = '#2f8a43'; b.ring(6.8, 8.4, 5, 0.9, upright('#c8372d', '#f3efe6', 2)); b.box(-4.2, 7.8, -4.2, 4.2, 10.4, 4.2, g); b.box(-3, 10.4, -3, 3, 12.6, 3, g); b.box(-1.8, 12.4, -1.8, 1.8, 14.8, 1.8, g, { rx: -10 }); b.box(-0.9, 14.4, -0.4, 0.9, 16.4, 1.4, g, { rx: -24 }); b.box(-0.9, 15.8, 1, 0.9, 17.6, 2.8, '#f0c23c'); });
     hat('reindeer', 'Red Nose', 'Seasonal', b => { b.box(-1.1, 2.6, -6.2, 1.1, 4.8, -4.2, '#d8262c', { flat: true }); });
@@ -6499,7 +6258,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('pumpkin', 'Pumpkin Lid', 'Seasonal', b => { b.box(-5, 7, -5, 5, 10, 5, upright('#e07f22', '#c96c17', 2)); b.box(-4, 10, -4, 4, 11, 4, upright('#e07f22', '#c96c17', 2)); b.box(-0.9, 11, -0.9, 0.9, 13.4, 0.9, '#5a7a35', { rz: 10 }); });
     hat('flowers', 'Flower Crown', 'Seasonal', b => { b.ring(7, 8, 4.7, 0.7, seeded(['#4c8a3f', '#5c9c4b', '#3e7534'], 4)); [[-4, -4.9, '#ef7ba6'], [-1, -5.2, '#f7d24a'], [2, -4.9, '#ffffff'], [-5.2, -1, '#9a7bdc'], [3.2, -1, '#ef7ba6'], [-4.8, 2.6, '#ffffff'], [-1, 3.4, '#ef7ba6'], [2.6, 3, '#f7d24a']].forEach(([x, z, c]) => { b.box(x, 7.2, z, x + 2, 9.2, z + 2, (s, xx, y) => s === 'top' ? c : c); b.box(x + 0.6, 9.2, z + 0.6, x + 1.4, 9.6, z + 1.4, '#f2b233'); }); });
 
-    // on the face
     const lens = (b, c, w) => { for (const x of [-3.7, 0.5]) b.box(x, 3.2, -5, x + 3.2, 5.4, -4.6, c); b.box(-0.6, 4.6, -5, 0.6, 5.2, -4.6, w); b.box(-4.7, 4.6, -4.9, -4.2, 5.3, 1.4, w); b.box(4.2, 4.6, -4.9, 4.7, 5.3, 1.4, w); b.box(-4.6, 4.7, -4.9, -3.6, 5.3, -4.6, w); b.box(3.6, 4.7, -4.9, 4.6, 5.3, -4.6, w); };
     hat('sunglasses', 'Sunglasses', 'Face', b => lens(b, (s, x, y) => s === 'front' && x === 0 && y === 0 ? '#5d6473' : '#1c1d23', '#1c1d23'));
     hat('roseglasses', 'Rose Glasses', 'Face', b => lens(b, (s, x, y) => s === 'front' && x === 0 && y === 0 ? '#ffd0dc' : '#ee7f9d', '#d9b24a'));
@@ -6510,7 +6268,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('beard', 'Long Beard', 'Face', b => { const w = seeded(['#e9e7e1', '#dad7cf', '#f5f3ee'], 3); b.box(-4.7, -1, -5, 4.7, 2.6, -4.4, (s, x, y, ww) => s === 'front' && y === 1 && Math.abs(x - (ww - 1) / 2) < 1.5 ? '#9b5a4c' : w(s, x, y)); b.box(-3.4, -3.6, -5, 3.4, -1, -4.4, w); b.box(-1.8, -5.2, -5, 1.8, -3.6, -4.4, w); b.box(-4.8, 0, -4.6, -4.3, 5, -2, w); b.box(4.3, 0, -4.6, 4.8, 5, -2, w); });
     hat('scubamask', 'Diving Mask', 'Face', b => { b.box(-4, 2.6, -5.6, 4, 6.2, -4.5, (s, x, y, w, h) => s === 'front' && x > 0 && x < w - 1 && y > 0 && y < h - 1 ? (x + y === 3 ? '#d5f2fb' : '#7cc7e2') : '#e0a02c'); b.box(-4.65, 4, -4.6, 4.65, 5, 4.65, '#2a2d34', { skip: ['top', 'bottom', 'front'] }); b.box(4.6, 2, -2, 5.6, 11.6, -1, '#e0a02c'); });
 
-    // silly things
     hat('cone', 'Traffic Cone', 'Silly', b => { const o = '#ea6a1f'; b.box(-4.8, 8, -4.8, 4.8, 8.8, 4.8, o); b.box(-3, 8.8, -3, 3, 11, 3, o); b.box(-2.3, 11, -2.3, 2.3, 13, 2.3, '#f6f4ee'); b.box(-1.6, 13, -1.6, 1.6, 15, 1.6, o); b.box(-0.9, 15, -0.9, 0.9, 16.8, 0.9, o); });
     hat('bucket', 'Bucket', 'Silly', b => { const i = '#a3a9b2'; b.box(-4.9, 5, -4.9, 4.9, 6.2, 4.9, '#868c96'); b.box(-4.6, 6.2, -4.6, 4.6, 10.4, 4.6, i); b.box(-4, 10.4, -4, 4, 12.4, 4, i); b.box(-5.3, 4.2, -0.4, -4.9, 6, 0.4, '#5f646d'); b.box(4.9, 4.2, -0.4, 5.3, 6, 0.4, '#5f646d'); });
     hat('boxhead', 'Cardboard Box', 'Silly', b => { b.box(-5.2, -0.6, -5.2, 5.2, 9.6, 5.2, (s, x, y, w) => s === 'bottom' ? null : s === 'front' && y > 3 && y < 6 && ((x > 1 && x < 4) || (x > w - 5 && x < w - 2)) ? null : (s === 'top' || y < 2) && Math.abs(x - (w - 1) / 2) < 1 ? '#d9c08d' : '#b98d56'); b.box(-5.2, 9.4, -9, 5.2, 9.8, -5.2, '#a87d48', { rx: 24, at: [0, 9.6, -5.2] }); });
@@ -6522,7 +6279,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('arrow', 'Arrow Through Head', 'Silly', b => { b.box(-9, 5.2, -0.35, 9, 5.9, 0.35, '#8a6440'); b.box(-10.4, 4.7, -0.7, -9, 6.4, 0.7, '#a3a9b2'); b.box(7.4, 4.4, -0.2, 9.8, 6.7, 0.2, '#e9e5da'); b.box(7.4, 5.4, -1.2, 9.8, 5.7, 1.2, '#e9e5da'); });
     hat('campfire', 'Campfire', 'Silly', b => { b.box(-4, 8, -2.6, 4, 9.2, -1.2, '#6b4427', { ry: 10 }); b.box(-4, 8, 1.2, 4, 9.2, 2.6, '#6b4427', { ry: -8 }); b.box(-2.4, 9.1, -4, -1.2, 10.2, 4, '#7c5130'); b.box(1.2, 9.1, -4, 2.4, 10.2, 4, '#7c5130'); b.box(-1.7, 10, -1.7, 1.7, 12, 1.7, '#ee7a1f', { flat: true }); b.box(-1.1, 12, -1.1, 1.1, 13.8, 1.1, '#f7a72a', { flat: true }); b.box(-0.6, 13.8, -0.6, 0.6, 15.2, 0.6, '#ffdf6b', { flat: true }); });
 
-    // blindfolds, in any color
     const shade = (c, k) => '#' + toRgb(c).map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))).toString(16).padStart(2, '0')).join('');
     const folds = c => { const a = shade(c, 0.1), b = shade(c, -0.16); return (s, x, y) => s === 'top' || s === 'bottom' ? b : (y + ((x * 5 + s.length) % 7 === 0 ? 1 : 0)) % 3 === 1 ? b : (x * 3 + y) % 11 === 0 ? a : c; };
     const band = (b, paint) => b.ring(1.8, 5, 4.7, 0.6, paint);
@@ -6535,7 +6291,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('blindfold-torn', 'Torn Blindfold', 'Blindfolds', (b, c) => { const f = folds(c); band(b, (s, x, y, w, h) => s !== 'top' && s !== 'bottom' && ((y === 0 && (x * 7 + s.length) % 5 === 1) || (y === h - 1 && (x * 5 + s.length) % 4 === 2)) ? null : f(s, x, y)); knot(b, c); tail(b, -0.8, 2.4, c, -20, -6); tail(b, 0.9, 5.2, c, 13, -10); }, '#cdc5b2');
     hat('blindfold-stripe', 'Striped Blindfold', 'Blindfolds', (b, c) => { const l = shade(c, 0.72); band(b, (s, x, y) => s === 'top' || s === 'bottom' ? c : y % 2 ? l : c); knot(b, c); tail(b, -0.8, 4.4, c, -12, -8); tail(b, 0.9, 4.4, l, 12, -8); }, '#2d6cab');
 
-    // only from events, together with the ones above that say Events
     const gold = seeded(['#f0c040', '#e2ad2c', '#f7d35c'], 3);
     hat('ev-h-champion', 'Champion\'s Crown', 'Events', b => {
         b.ring(5.9, 7.5, 4.8, 0.9, (s, x, y) => (x * 5 + y * 3 + s.length) % 7 === 0 ? '#2b2a30' : '#f4f1ea');
@@ -6548,7 +6303,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     hat('ev-h-laurel', 'Laurel Wreath', 'Events', b => {
         const g = ['#e2ad2c', '#f2c746', '#cf9a22'];
         b.ring(6.6, 7.2, 4.6, 0.4, '#a8761c');
-        // two rows of leaves that point back from the forehead, with a gap in the middle
         for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
             const a = 0.42 + i * 0.44, x = s * Math.sin(a) * 5.1, z = -Math.cos(a) * 5.1, turn = -s * a * 180 / Math.PI;
             b.box(x - 1.1, 7, z - 0.25, x + 1.1, 8.3, z + 0.25, g[i % 3], { ry: turn, rz: s * 28, at: [x, 7, z] });
@@ -6580,7 +6334,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         b.box(-4, 6.5, -9, 4, 7.2, -4.5, '#f4f7ff'); b.box(-0.6, 9.4, -0.6, 0.6, 9.9, 0.6, '#f4f7ff');
     });
 
-    // 'blindfold-long-a3262d' is the Long Blindfold in that color. Ids go through the Yeti server as they are.
     const dyed = new Map();
     function find(id) {
         const d = LIST.find(x => x.id === id); if (d) return d;
@@ -6592,7 +6345,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
         dyed.set(id, made);
         return made;
     }
-    Y.hatData = { list: LIST, find, build, groups: ['Everyday', 'Blindfolds', 'Costume', 'Animals', 'Food', 'Seasonal', 'Face', 'Silly', 'Events'] };
+    Y.hatData = { list: LIST, find, build, groups: ['Everyday', 'Blindfolds', 'Costume', 'Combat', 'Animals', 'Food', 'Seasonal', 'Face', 'Silly', 'Events'] };
 })();
 
 ;
@@ -6605,8 +6358,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The capes you can only get from an event. cosmetics.js draws them, the Yeti server knows who has which.
-// One letter is one pixel of the 10×16 outside. Ids start with ev-c- so the server can tell them from the free ones.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -6615,9 +6366,8 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const art = (map, rows) => p => rows.forEach((r, y) => { for (let x = 0; x < 10; x++) p(x, y, map[r[x]]); });
     const over = (first, map, rows, top) => p => { first(p); rows.forEach((r, y) => { for (let x = 0; x < 10; x++) if (map[r[x]]) p(x, y + top, map[r[x]]); }); };
     const LIST = [];
-    const cape = (id, name, base, dark, paint, fine) => LIST.push({ id: 'ev-c-' + id, name, group: 'Events', base, dark, paint, px: fine || 1 });   // fine: 2 is 20×32
+    const cape = (id, name, base, dark, paint, fine) => LIST.push({ id: 'ev-c-' + id, name, group: 'Events', base, dark, paint, px: fine || 1 });
 
-    // for winning
     cape('champion', 'Champion', '#8f1f24', '#4d0f13', art({ g: '#d9a62e', G: '#f7d35c', W: '#fff2b8', s: '#a8761c', r: '#8f1f24', R: '#a3282d', d: '#741519' }, [
         'gsgsgsgsgs',
         'srrrrrrrrs',
@@ -6636,7 +6386,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         'srrrrrrrrs',
         'gsgsgsgsgs'
     ]));
-    // three places, one design: a medal on a ribbon with the number in it
     const DIGIT = { 1: ['.##.', '###.', '.##.', '.##.', '####'], 2: ['####', '..##', '####', '##..', '####'], 3: ['####', '..##', '.###', '..##', '####'] };
     const medal = (n, cloth, ribbon, light, metal, shade, ink) => p => {
         for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) p(x, y, x === 0 || x === 9 || y === 15 ? cloth[1] : cloth[0]);
@@ -6693,7 +6442,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         '..yy..yy..'
     ], 10));
 
-    // the Yeti from the logo on red
     cape('redyeti', 'Red Yeti', '#c2241b', '#84130e', p => {
         for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, x === 0 || x === 19 || y === 0 || y > 29 ? '#84130e' : '#c2241b');
         ['..########..', '.##########.', '##+##++##+##', '############', '#.##++++##.#', '#..######..#', '...######...', '...##..##...', '...##..##...', '..###..###..'].forEach((r, y) => {
@@ -6701,7 +6449,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         });
     }, 2);
 
-    // for being there
     cape('there', 'I Was There', '#e9f0fa', '#a9bdd6', over(p => {
         for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) p(x, y, (x * 7 + y * 11 + x * y) % 13 < 2 ? '#dbe5f3' : '#e9f0fa');
     }, { b: '#5f8fc4', d: '#4a76a8' }, [
@@ -6739,7 +6486,46 @@ window.__YETI__ && (window.__YETI__.capeData = [
         '.y...y.y..',
         '.yyy.yyy..'
     ], 0));
-    Y.eventCapes = LIST;
+    const TOOLS = {
+        sword: ['............ooo', '...........oLwo', '..........oLwmo', '.........oLwmo.', '........oLwmo..', '.......oLwmo...', '......oLwmo....', '.oo..oLwmo.....', '.ogooLwmo......', '..ogGwmo.......', '..oogGo........', '..oboggo.......', '.obBo.ogo......', 'ogBo...oo......', 'oGgo...........', '.oo............'],
+        pickaxe: ['.....ooooo.....', '....oLLwwwoo...', '.....oowwwwwo..', '.......owwoobo.', '........oobBwo.', '........obBowwo', '.......obBowwmo', '......obBo.owmo', '.....obBo..owmo', '....obBo...owmo', '...obBo....owmo', '..obBo......oo.', '.obBo..........', 'obBo...........', 'obo............', '.o.............'],
+        axe: ['.......oo......', '......oLwo.....', '.....oLwwwo....', '....oLwwwwoo...', '....owwwwobBo..', '.....oowobBwo..', '.......obBwwmo.', '......obBowwmo.', '.....obBo.omo..', '....obBo...o...', '...obBo........', '..obBo.........', '.obBo..........', 'obBo...........', 'obo............', '.o.............'],
+        mace: ['.........oooo..', '........oLLwwo.', '.......oLwwwwmo', '......oLwggwwmo', '......owwggwmmo', '......owwwwmmo.', '.......obmmmo..', '......obBooo...', '.....obBo......', '....obBo.......', '...obBo........', '..obBo.........', '.obBo..........', 'ogBo...........', 'oGgo...........', '.oo............'],
+        bow: ['......ooooo....', '.....obbbBBoo..', '......ooobBBbo.', '.....s...obBBBo', '....s.....oobBo', '....s.......obo', '...s.........oo', '...s........obo', '..s.........oBo', '..s........obBo', '.s.........oBo.', '.s........obBo.', 's.......oobBo..', 'os...ooobBBo...', '.oooobbBBoo....', '....ooooo......']
+    };
+    const METAL = { iron: { L: '#ffffff', w: '#d5dae2', m: '#98a1af' }, gem: { L: '#c9fff7', w: '#54dfd2', m: '#259c94' }, gold: { L: '#fff6b8', w: '#f7cf4a', m: '#bf8420' }, dark: { L: '#81767d', w: '#524950', m: '#332c32' }, blood: { L: '#ff9d8f', w: '#d8433c', m: '#8a1f22' } };
+    const BASE = { o: '#17151a', g: '#c08a2a', G: '#f2c84b', b: '#8d5f35', B: '#613d20', s: '#e9e4da' };
+    const CLOTHS = {
+        plain: (x, y, a, b) => (x * 7 + y * 11 + x * y) % 9 ? a : b,
+        halves: (x, y, a, b) => x + y * 0.62 < 20 ? a : b,
+        bands: (x, y, a, b) => x < 4 || x > 15 ? b : a,
+        rays: (x, y, a, b) => Math.floor((Math.atan2(y - 14.5, x - 9.5) + Math.PI) * 16 / (2 * Math.PI)) % 2 ? a : b,
+        checks: (x, y, a, b) => ((x >> 2) + (y >> 2)) % 2 ? a : b
+    };
+    const FIGHT = [];
+    const fight = (id, name, cloth, a, b, hem, draw) => FIGHT.push({
+        id, name, group: 'Combat', base: a, dark: hem[1], px: 2, paint(p) {
+            for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, y > 28 ? hem[y === 30 ? 1 : 0] : y < 2 ? hem[1] : CLOTHS[cloth](x, y, a, b));
+            for (const [tool, metal, left, top, turned] of draw) {
+                const c = { ...BASE, ...METAL[metal] };
+                TOOLS[tool].forEach((r, y) => { for (let x = 0; x < 15; x++) if (c[r[x]]) p(left + (turned ? 14 - x : x), top + y, c[r[x]]); });
+            }
+        }
+    });
+    const GOLD = ['#d9a62e', '#a8761c'], STEEL = ['#8b94a3', '#5c6472'];
+    fight('crossswords', 'Crossed Swords', 'plain', '#8f2228', '#9c2a30', GOLD, [['sword', 'iron', 2, 8, true], ['sword', 'iron', 3, 8]]);
+    fight('gemsword', 'Diamond Sword', 'rays', '#17394a', '#1c4659', ['#54dfd2', '#259c94'], [['sword', 'gem', 2, 7]]);
+    fight('goldsword', 'Golden Sword', 'halves', '#4a2a68', '#3b2054', GOLD, [['sword', 'gold', 2, 7]]);
+    fight('darksword', 'Dark Sword', 'rays', '#6b2219', '#7f2c1e', ['#d8622c', '#8a2f1c'], [['sword', 'dark', 2, 7]]);
+    fight('gempick', 'Diamond Pickaxe', 'checks', '#3d424b', '#444a54', ['#54dfd2', '#259c94'], [['pickaxe', 'gem', 2, 7]]);
+    fight('crosspicks', 'Crossed Pickaxes', 'bands', '#4b3a2c', '#3c2d21', ['#c9782a', '#8a4f1a'], [['pickaxe', 'iron', 1, 8, true], ['pickaxe', 'iron', 4, 8]]);
+    fight('swordpick', 'Sword And Pickaxe', 'halves', '#27517a', '#1f4263', STEEL, [['pickaxe', 'gold', 1, 8, true], ['sword', 'gem', 4, 8]]);
+    fight('battleaxe', 'Battle Axe', 'bands', '#2f4a35', '#253b2a', STEEL, [['axe', 'iron', 2, 7]]);
+    fight('mace', 'Mace', 'rays', '#3b3f57', '#454a65', ['#c3ccd8', '#8490a3'], [['mace', 'iron', 2, 7]]);
+    fight('bow', 'Archer', 'halves', '#3f6b3a', '#345a30', ['#8d5f35', '#613d20'], [['bow', 'iron', 2, 7]]);
+    fight('redblade', 'Red Blade', 'plain', '#1f1d24', '#26232c', ['#8a1f22', '#55100f'], [['sword', 'blood', 2, 7]]);
+
+    Y.eventCapes = LIST.concat(FIGHT);
 })();
 
 ;
@@ -6752,9 +6538,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Lets YetiClient players in the same world see each other's skin, cape, hat, name style and emotes.
-// The server is hosting/yeti-badges-server. It gets your name, the world's id, which game or planet that is and the ids
-// of what you wear, and forgets you when you leave. Nothing is sent before somebody agreed to the terms (legal.js).
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -6765,11 +6548,11 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const low = s => String(s || '').trim().toLowerCase();
     const plain = raw => Y.strip(raw).replace(/\s+/g, ' ').trim();
 
-    // the name other players see, so a nickname stays a nickname
+    const nameOf = (d, e) => { const real = e && e.profile && e.profile.username; return plain(Y.who((d && (d.name || d.username)) || (e && e.name) || real || '', real)); };
     function myName() {
         try {
             const g = G(), p = g.player, d = g.playerList.playerDataMap.get(p.id);
-            return plain((d && (d.name || d.username)) || p.name || (p.profile && p.profile.username) || '');
+            return nameOf(d, p);
         } catch (e) { return ''; }
     }
     function myKey() {
@@ -6782,10 +6565,9 @@ window.__YETI__ && (window.__YETI__.capeData = [
         return /^https:\/\/[^\s/]+/i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(u) ? u : '';
     }
 
-    const list = new Map();   // lower-case name -> { n, skin, c: cape, h: hat, f: name style, e: emote, at: when it started }
+    const list = new Map();
     const S = { sid: '', live: null, said: false, last: 0, next: 0, old: 0, busy: false };
     const changed = () => Y.emit('others');
-    // "120,90": how big somebody's cape and hat are
     const sizes = v => { const m = /^(\d{2,3}),(\d{2,3})$/.exec(v || ''); return m ? m.slice(1).map(x => Math.min(150, Math.max(50, +x)) / 100) : null; };
     const put = p => {
         if (!p || typeof p.n !== 'string') return;
@@ -6799,7 +6581,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         const e = Y.cosmetics ? Y.cosmetics.shown() : {};
         return { skin: e.skin || '', c: e.cape || '', h: e.hat || '', f: e.nameFx || '', z: e.size || '', t: place() };
     }
-    // which game or planet this is, "game:skywars" or "planet:1234". Ratings belong to that
     function place() {
         try {
             const g = G(), id = g.currentPlanetId; if (id != null && /^\d{1,12}$/.test(id)) return 'planet:' + id;
@@ -6809,15 +6590,14 @@ window.__YETI__ && (window.__YETI__.capeData = [
     function banned(b) {
         S.ban = { why: String(b.why || ''), until: +b.until || 0, again: Date.now() + 120000 };
         close(); Y.emit('banned', S.ban);
-        if (Array.isArray(b.items)) Y.emit('me', { items: b.items });   // what you won still works, only nobody else sees it
+        if (Array.isArray(b.items)) Y.emit('me', { items: b.items });
     }
     async function hello() {
         S.last = Date.now();
         if (!mod.o.share || !S.sid || !myName()) return;
         const sid = S.sid;
-        try { const r = await send('/look', look()); if (r.status === 403) { banned(await r.json()); return; } if (r.ok && sid === S.sid) { S.said = true; S.ban = null; Y.emit('me', await r.json()); } } catch (e) { /* asleep or offline, there's another try in a minute */ }
+        try { const r = await send('/look', look()); if (r.status === 403) { banned(await r.json()); return; } if (r.ok && sid === S.sid) { S.said = true; S.ban = null; Y.emit('me', await r.json()); } } catch (e) {}
     }
-    // servers from before cosmetics only know who is here
     async function names() {
         S.last = Date.now();
         const sid = S.sid, me = myName(), url = address();
@@ -6829,7 +6609,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
             const j = await r.json();
             if (sid !== S.sid) return;
             list.clear(); for (const n of j.users || []) put({ n }); changed();
-        } catch (e) { /* later */ }
+        } catch (e) {}
     }
     function open(sid) {
         S.sid = sid; S.said = false; list.clear();
@@ -6842,14 +6622,13 @@ window.__YETI__ && (window.__YETI__.capeData = [
             changed(); hello();
         });
         on('look', p => { put(p); changed(); });
-        on('bye', p => { list.delete(low(p.n)); changed(); if (low(p.n) === low(myName())) hello(); });   // thrown out? The answer to hello says why
+        on('bye', p => { list.delete(low(p.n)); changed(); if (low(p.n) === low(myName())) hello(); });
         on('emote', p => { const o = list.get(low(p.n)); if (o) { o.e = String(p.e || ''); o.at = Date.now(); Y.emit('others-emote'); } });
         on('gift', p => { if (low(p.n) === low(myName())) hello(); });
         on('kit', p => { if (low(p.n) === low(myName())) Y.emit('kit'); });
         on('hub', () => Y.emit('hub-changed'));
         on('say', d => { if (d && d.text) Y.emit('say', String(d.text).slice(0, 200)); });
         on('banned', banned);
-        // a short hiccup is retried by the browser itself, this is for a server that said no
         es.onerror = () => { if (es.readyState === 2 && S.live === es) { S.live = null; S.old = Date.now() + 600000; names(); } };
     }
     function close() {
@@ -6861,7 +6640,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const allowed = () => !Y.legal || Y.legal.ok();
     Y.on('tick', () => {
         let sid = '';
-        if (mod._on && allowed() && address() && Y.inWorld()) { try { sid = String(G().serverInfo.serverId || ''); } catch (e) { /* loading */ } }
+        if (mod._on && allowed() && address() && Y.inWorld()) { try { sid = String(G().serverInfo.serverId || ''); } catch (e) {} }
         if (sid && !myName()) return;
         if (sid) S.name = myName();
         if (S.sid && sid !== S.sid) close();
@@ -6873,8 +6652,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     Y.on('leave', close);
     window.addEventListener('pagehide', close);
 
-    // Who agreed to the terms, and when somebody took it back. Venin sees that in the Control Panel.
-    // termsSent is what the server already knows: lower-case name -> [name, version]
     let nextTerms = 0;
     const sent = () => Y.data('termsSent') || {};
     const termsTo = body => fetch(address() + '/agree', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: myKey(), ...body }), credentials: 'omit', cache: 'no-store', keepalive: true }).then(r => r.ok, () => false);
@@ -6894,10 +6671,8 @@ window.__YETI__ && (window.__YETI__.capeData = [
     Y.on('terms', () => { nextTerms = 0; tellTerms(); });
     setInterval(tellTerms, 5407);
 
-    // on the main menu nobody has a name yet, so there it's the last one, or the one from your account
     const name = () => { if (Y.inWorld() && myName()) return myName(); try { return S.name || plain(G().player.profile.username); } catch (e) { return S.name || ''; } };
 
-    // asks what you won, once and only when you press the button. For everybody who has Yeti Online off
     async function mine() {
         const n = myName() || S.name; if (!n) { Y.toast('Join a world first, so it knows your name'); return; }
         if (!allowed()) { Y.toast('Agree to the terms first'); Y.menu.open('legal'); return; }
@@ -6910,8 +6685,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
             if ((j.items || []).length <= had) Y.toast(j.items && j.items.length ? 'You already have everything you won' : 'Nothing there for ' + n);
         } catch (e) { Y.toast('Could not reach the Yeti server'); }
     }
-    // A new size goes out once you let go of the slider, and again after 5 seconds at the earliest. The server holds
-    // everybody to that too, so nobody can make their cape jump around for the others.
     let soon = 0, sized = 0;
     const dressed = k => {
         const wait = /Size$/.test(k) ? Math.max(700, sized + 5000 - Date.now()) : 700;
@@ -6920,20 +6693,19 @@ window.__YETI__ && (window.__YETI__.capeData = [
     Y.on('equip', dressed);
     Y.on('mod', m => { if (/^(yetiskin|yeticape|yetihat|namecolor)$/.test(m.id)) dressed(); });
 
-    // the other YetiClient players in this world: [their line in the tab list, what they have on, their model if they're close enough]
     function everyone() {
         const out = [];
         if (!list.size || !mod._on) return out;
         try {
             const g = G(), me = g.player.id;
             for (const [id, d] of g.playerList.playerDataMap) {
-                const p = +id !== me && d && list.get(low(plain(d.name || d.username))); if (!p) continue;
-                const e = g.world.entities.get(+id); out.push([d, p, e && e.mesh && e.mesh.body ? e.mesh : null]);
+                const e = g.world.entities.get(+id), p = +id !== me && d && list.get(low(nameOf(d, e))); if (!p) continue;
+                out.push([d, p, e && e.mesh && e.mesh.body ? e.mesh : null]);
             }
-        } catch (e) { /* between worlds */ }
+        } catch (e) {}
         return out;
     }
-    const around = () => everyone().filter(x => x[2]).map(x => [x[2], x[1]]);   // only the ones you can see
+    const around = () => everyone().filter(x => x[2]).map(x => [x[2], x[1]]);
     const mod = Y.define({
         id: 'online', name: 'Yeti Online', icon: 'users', cat: 'visual', defaultOn: true,
         desc: 'Other YetiClient players see your Yeti skin, cape, hat and emotes, and you see theirs. News, events and ratings need it too.',
@@ -6950,13 +6722,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
         disable() { close(); },
         onOption(id) { if (id === 'share' || id === 'server') { S.old = 0; close(); } changed(); }
     });
-    // these two used to belong to the badges
     const was = Y.store.d.opt.badges;
     if (was && !Y.data('onlineMoved')) { if (was.share === false) Y.mods.setOpt(mod, 'share', false); if (was.server) Y.mods.setOpt(mod, 'server', was.server); }
     Y.data('onlineMoved', true);
 
     Y.online = {
-        list, around, everyone, state: S, name, myName, myKey, hello, place, address, mine,
+        list, around, everyone, state: S, name, nameOf, myName, myKey, hello, place, address, mine,
         shows: what => mod._on && !!mod.o[what],
         has: name => mod._on && list.has(low(name)),
         look: name => mod._on ? list.get(low(name)) : undefined,
@@ -6974,8 +6745,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Readable names. After "/colors black" nobody can read a name, so black text is drawn white. In chat the name
-// gets a black underline, so you can still tell it's meant to be black.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -6986,19 +6755,18 @@ window.__YETI__ && (window.__YETI__.capeData = [
 [data-yt-dark]{color:#fff!important;-webkit-text-fill-color:#fff!important;background-image:none!important;filter:none!important}
 [data-yt-dark=name]{text-decoration:underline 2px #000!important;text-underline-offset:3px}
 ::highlight(yt-dark){text-decoration:underline 2px #000}`;
-    // Colors are codes in the text, like \black\ or \#101010\. The game keeps that text in the `data` attribute.
     const CODE = /\\[^\\]*(?:black|#(?:[0-2][0-9a-f]){3}|rgb\((?:\s*[0-4]?\d\s*,?){3}\))[^\\]*\\/i;
     const NAME = /^\s*<?[A-Za-z0-9_.]{1,32}>?\s*[:>»]?\s*$/, SAID = /^\s*<?([A-Za-z0-9_.]{1,32})>?\s*[:>»]/;
     const rgb = s => { const m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[, /]+([\d.]+))?/.exec(s || ''); return m && m[4] !== '0' ? [+m[1], +m[2], +m[3]] : null; };
     const dark = c => !!c && Math.max(c[0], c[1], c[2]) < 48;
 
-    const seen = new WeakMap();   // span -> what it looked like when it was checked
+    const seen = new WeakMap();
     const marks = window.Highlight && CSS.highlights;
-    const inline = new Map();     // span -> the part of it that is the name
+    const inline = new Map();
     function isDark(sp) {
         sp.removeAttribute('data-yt-dark');
         const cs = getComputedStyle(sp);
-        return dark(rgb(cs.color) || rgb(cs.backgroundImage));   // shiny names are see-through with a colored background
+        return dark(rgb(cs.color) || rgb(cs.backgroundImage));
     }
     function check(sp) {
         const raw = sp.getAttribute('data');
@@ -7010,10 +6778,10 @@ window.__YETI__ && (window.__YETI__.capeData = [
         let kind = '1';
         if (sp.closest('[data-chat-ui]')) {
             let before = ''; for (let x = sp.previousSibling; x; x = x.previousSibling) before = x.textContent + before;
-            const start = !/[:>»]/.test(before.replace(/\[[^\]]*\]|\d?\d:\d\d(:\d\d)?/g, ''));   // ranks and times may come first
+            const start = !/[:>»]/.test(before.replace(/\[[^\]]*\]|\d?\d:\d\d(:\d\d)?/g, ''));
             const said = SAID.exec(text);
             if (start && NAME.test(text)) kind = 'name';
-            else if (start && said && sp.firstChild && sp.firstChild.nodeType === 3) {   // "Name: hello" in one piece, only the name gets the line
+            else if (start && said && sp.firstChild && sp.firstChild.nodeType === 3) {
                 const r = new Range(), at = said[0].indexOf(said[1]);
                 r.setStart(sp.firstChild, at); r.setEnd(sp.firstChild, at + said[1].length); inline.set(sp, r);
             }
@@ -7034,7 +6802,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         inline.clear(); lines();
     }
 
-    // new chat lines are fixed as they come in, everything else four times a second
     let chat = null, timer = 0;
     const watch = new MutationObserver(() => { try { for (const sp of chat.querySelectorAll('span[data]')) check(sp); lines(); } catch (e) {} });
     function tick() {
@@ -7064,8 +6831,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Skins, capes, hats, name styles and menu backgrounds. online.js shows them to other YetiClient players.
-// Most capes are free art from the internet, see tools/make-capes.py.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -7077,27 +6842,21 @@ window.__YETI__ && (window.__YETI__.capeData = [
 
     const equip = () => Object.assign({ skin: '', cape: '', hat: '', nameFx: '', bg: '' }, Y.data('equip'));
     function setEquip(k, v) { const e = equip(); e[k] = v; Y.data('equip', e); Y.emit('equip', k); }
-    // things that start with ev- come from events (community.js knows what you got, and the server checks it)
     const isEvent = id => String(id || '').startsWith('ev-'), owned = id => !isEvent(id) || !!(Y.hub && Y.hub.has(id));
     const worn = k => { const id = equip()[k]; return owned(id) ? id : ''; };
     const NOT_YOURS = 'You get this one from an event, see Yeti News';
-    // these used to be for everybody and are prizes now. About one in seven of everything is
     const these = s => new Set(s.split(' ')), PRE = { cape: 'ev-c-', hat: 'ev-h-', nameFx: 'ev-n-' };
     const MOVED = {
         cape: these('crown trophy trident andromeda2 royal kiss scream wanderer unicorn zodiac saintgeorge lilies parliament tightrope koheiji carp peacock summit moonbridge underwater samurai ' +
             'mystic cliffs horsehead antarctic flower saturn snakeshead silkpanel purplenebula city spartan hourglass spellbook sparkles knight flame potion rook lattice greek ember night'),
         hat: these('crown icecrown halo unicorn samurai astronaut xmastree wizard'), nameFx: these('gold rainbow')
     };
-    const taken = [];   // what you had on that you need to win now
+    const taken = [];
     for (const k in MOVED) { const id = equip()[k]; if (MOVED[k].has(id)) { setEquip(k, PRE[k] + id); taken.push(k); } }
 
-    // pixel art helpers
     function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     const mix = (a, b, t) => { const p = x => [parseInt(x.slice(1, 3), 16), parseInt(x.slice(3, 5), 16), parseInt(x.slice(5, 7), 16)]; const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 
-    // capes
-    // Each design paints the 10×16 outside of the cape; the lining, edges and top are filled in from its colors.
-    // The texture uses the usual cape layout (outside at 1,1; lining at 12,1; sides at 0 and 11; top and bottom on row 0).
     const OWN = [
         { id: 'frost', name: 'Frost', base: '#9fd3f5', dark: '#4f87b8', paint(p) {
             for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) p(x, y, y < 2 ? '#c4e6fb' : '#9fd3f5');
@@ -7166,7 +6925,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
             cv.width = 64 * k; cv.height = 32 * k;
             const box = (a, b, w, hh, col) => { x.fillStyle = col; x.fillRect(a * k, b * k, w * k, hh * k); };
             box(0, 0, 23, 17, c.base);
-            box(12, 1, 10, 16, mix(c.dark, c.base, 0.35)); box(13, 1, 8, 15, c.dark);   // lining with a lighter rim
+            box(12, 1, 10, 16, mix(c.dark, c.base, 0.35)); box(13, 1, 8, 15, c.dark);
             art(box);
             c._ok = true; for (const f of c._wait.splice(0)) f();
         };
@@ -7178,7 +6937,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         }
         return cv;
     }
-    // a picture of your own as a cape: the middle of it, cut to a cape's shape
     function pickCape() {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
         inp.onchange = () => {
@@ -7202,7 +6960,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         inp.click();
     }
     function wear(id) { setEquip('cape', id); if (id && !capeMod._on) Y.mods.setOn(capeMod, true); }
-    // what the previews need: the picture on the outside and a color for the rest
     function capeLook(c, done) {
         if (!c._im) { if (c.paint) { const k = c.px || 1, w = 10 * k, hh = 16 * k; c._im = document.createElement('canvas'); c._im.width = w; c._im.height = hh; c._im.getContext('2d').drawImage(capeCanvas(c), k, k, w, hh, 0, 0, w, hh); } else { c._im = new Image(); c._im.onload = () => { c._im.ok = true; for (const f of c._need.splice(0)) f(); }; c._need = []; c._im.src = capeUrl(c); } }
         if (!c.paint && !c._im.ok) { if (done) c._need.push(done); return null; }
@@ -7211,7 +6968,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // a cape mesh with the same size and pivot as Miniblox's own, cut into 16 rows so it can bend
     function capeGeometry(C) {
         const W = 0.6, T = 0.0375, ROWS = 16, top = 0.06, rh = 0.06;
         const pos = [], uv = [], idx = [];
@@ -7219,10 +6975,10 @@ window.__YETI__ && (window.__YETI__.capeData = [
         const quad = (a, b, c, d) => { const i = pos.length / 3; for (const q of [a, b, c, d]) { pos.push(q[0], q[1], q[2]); uv.push(U(q[3]), V(q[4])); } idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); };
         for (let r = 0; r < ROWS; r++) {
             const y1 = top - r * rh, y2 = y1 - rh;
-            quad([-W / 2, y1, T / 2, 1, 1 + r], [W / 2, y1, T / 2, 11, 1 + r], [-W / 2, y2, T / 2, 1, 2 + r], [W / 2, y2, T / 2, 11, 2 + r]);            // outside
-            quad([W / 2, y1, -T / 2, 12, 1 + r], [-W / 2, y1, -T / 2, 22, 1 + r], [W / 2, y2, -T / 2, 12, 2 + r], [-W / 2, y2, -T / 2, 22, 2 + r]);     // lining
-            quad([-W / 2, y1, -T / 2, 0, 1 + r], [-W / 2, y1, T / 2, 1, 1 + r], [-W / 2, y2, -T / 2, 0, 2 + r], [-W / 2, y2, T / 2, 1, 2 + r]);         // left side
-            quad([W / 2, y1, T / 2, 11, 1 + r], [W / 2, y1, -T / 2, 12, 1 + r], [W / 2, y2, T / 2, 11, 2 + r], [W / 2, y2, -T / 2, 12, 2 + r]);         // right side
+            quad([-W / 2, y1, T / 2, 1, 1 + r], [W / 2, y1, T / 2, 11, 1 + r], [-W / 2, y2, T / 2, 1, 2 + r], [W / 2, y2, T / 2, 11, 2 + r]);
+            quad([W / 2, y1, -T / 2, 12, 1 + r], [-W / 2, y1, -T / 2, 22, 1 + r], [W / 2, y2, -T / 2, 12, 2 + r], [-W / 2, y2, -T / 2, 22, 2 + r]);
+            quad([-W / 2, y1, -T / 2, 0, 1 + r], [-W / 2, y1, T / 2, 1, 1 + r], [-W / 2, y2, -T / 2, 0, 2 + r], [-W / 2, y2, T / 2, 1, 2 + r]);
+            quad([W / 2, y1, T / 2, 11, 1 + r], [W / 2, y1, -T / 2, 12, 1 + r], [W / 2, y2, T / 2, 11, 2 + r], [W / 2, y2, -T / 2, 12, 2 + r]);
         }
         const yb = top - ROWS * rh;
         quad([-W / 2, top, -T / 2, 1, 0], [W / 2, top, -T / 2, 11, 0], [-W / 2, top, T / 2, 1, 1], [W / 2, top, T / 2, 11, 1]);
@@ -7235,19 +6991,15 @@ window.__YETI__ && (window.__YETI__.capeData = [
         return g;
     }
     let THREE = null;
-    Y.three().then(c => { THREE = c; }).catch(() => { /* capes stay off */ });
+    Y.three().then(c => { THREE = c; }).catch(() => {});
 
     const myModel = () => { try { const g = G(); const me = g.world.entities.get(g.player.id); return me && me.mesh && me.mesh.body ? me.mesh : null; } catch (e) { return null; } };
-    // everybody's capes: yours, and the ones other YetiClient players picked (online.js)
-    const CAPES_ON = new Map();   // model -> { group, id, theirs: Miniblox's own cape, which is hidden meanwhile }
+    const CAPES_ON = new Map();
     const CLEAR = o => o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });
-    // The game darkens the skin's material for shade and night and turns it red when somebody is hit. `unlit` keeps it from
-    // doing that a second time to ours, which takes the skin's color right before it is drawn instead.
     function litLike(mesh, skin) {
         mesh.userData.unlit = true;
         mesh.onBeforeRender = () => { const s = skin(); if (s && s.material && s.material.color) mesh.material.color.copy(s.material.color); };
     }
-    // On low graphics Miniblox leaves out everybody's hats and capes. These stay, but never on somebody who is invisible or spectating.
     const onlyIf = (o, f) => Object.defineProperty(o, 'visible', { configurable: true, get: f, set() {} });
     const seen = m => !m.renderArmorOnly && !(m.entity && m.entity.isSpectator && m.entity.isSpectator());
     function dropCape(m) {
@@ -7257,20 +7009,18 @@ window.__YETI__ && (window.__YETI__.capeData = [
         if (m.capeMesh === c.group) m.capeMesh = c.theirs || undefined;
         if (c.theirs) c.theirs.visible = true;
     }
-    // How big your cape and hat are, in percent. While you drag it changes for you, the others get it when you let go.
     const pct = v => Math.min(150, Math.max(50, Math.round((+v || 100) / 5) * 5)), size = { cape: pct(equip().capeSize), hat: pct(equip().hatSize) };
     function putCape(m, id, me, big) {
         const cape = capeById(id); if (!cape) return;
         let c = CAPES_ON.get(m);
         if (!c) {
             const C = THREE;
-            // borrow the skin's material so the cape is lit the same way as the player
             let skin = null;
             m.body.traverse(o => { if (!skin && o.isMesh && o.material && !Array.isArray(o.material) && o.material.map) skin = o.material; });
             if (!skin) return;
-            if (!cape._ok) { capeCanvas(cape, syncCape); return; }   // still decoding
+            if (!cape._ok) { capeCanvas(cape, syncCape); return; }
             const tex = new C.Texture(capeCanvas(cape)), fine = cape.px >= 4;
-            tex.magFilter = 1003; tex.minFilter = fine ? 1008 : 1003;   // crisp up close; detailed ones are smoothed far away
+            tex.magFilter = 1003; tex.minFilter = fine ? 1008 : 1003;
             tex.generateMipmaps = fine; tex.colorSpace = skin.map.colorSpace; tex.needsUpdate = true;
             const mat = skin.clone(); mat.map = tex; mat.side = 2; mat.needsUpdate = true;
             const mesh = new C.Mesh(capeGeometry(C), mat);
@@ -7282,13 +7032,11 @@ window.__YETI__ && (window.__YETI__.capeData = [
             if (!me) onlyIf(grp, () => seen(m) && !(m.elytraMesh && m.elytraMesh.visible));
             CAPES_ON.set(m, c = { group: grp, id, theirs: null });
         }
-        // Miniblox may hand the model its own cape later (it loads in the background): keep that one hidden
         if (m.capeMesh && m.capeMesh !== c.group) { c.theirs = m.capeMesh; c.theirs.visible = false; }
         if (c.group.parent !== m.body) m.body.add(c.group);
         c.group.cape.scale.set(big, big, 1);
-        m.capeMesh = c.group;   // so the game swings it when they walk, sneak or fly, and hides it when they are invisible
+        m.capeMesh = c.group;
     }
-    // what each model should wear: [model, id, is it you]
     function wearers(mod, k, others) {
         const out = new Map();
         if (!mod || !mod._on || !THREE || !Y.inWorld()) return out;
@@ -7312,10 +7060,9 @@ window.__YETI__ && (window.__YETI__.capeData = [
     Y.on('others', () => { syncCape(); syncHat(); });
     Y.on('equip', k => { if (k === 'cape') syncCape(); });
 
-    // hats: one mesh on the head, lit like the skin
-    const HATS = Y.hatData.list, HATS_ON = new Map();   // model -> { mesh, id, me, theirs: Miniblox's own hat }
+    const HATS = Y.hatData.list, HATS_ON = new Map();
     const hatById = Y.hatData.find;
-    if (equip().hat && !hatById(equip().hat)) setEquip('hat', '');   // a hat that isn't in the client anymore
+    if (equip().hat && !hatById(equip().hat)) setEquip('hat', '');
     function hatGeometry(C, d) {
         const pos = [], uv = [], idx = [], W = d.atlas.width, H = d.atlas.height;
         const CORNER = { front: [1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], right: [1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0], left: [0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1], back: [0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], top: [1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0], bottom: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1] };
@@ -7356,11 +7103,10 @@ window.__YETI__ && (window.__YETI__.capeData = [
             HATS_ON.set(m, s = { mesh, id, look: b, theirs: null });
         }
         if (s.mesh.parent !== m.headPivot) m.headPivot.add(s.mesh);
-        // Miniblox's own hat would poke through
         if (m.hatMesh && m.hatMesh !== s.mesh) { s.theirs = m.hatMesh; s.theirs.visible = false; }
         if (me) s.mesh.visible = head.visible !== false;
         else m.hatMesh = s.mesh;
-        const h = (m.skinnedArmor || m.armorMesh || {}).helmet, big = !!(h && h.visible);   // a helmet needs a little more room
+        const h = (m.skinnedArmor || m.armorMesh || {}).helmet, big = !!(h && h.visible);
         const [x, y, z, up] = Y.figure.hatFit(s.look, grown), k = big ? 1.1 : 1;
         s.mesh.scale.set(x * k, y * k, z * k); s.mesh.position.y = big ? up * k - 0.025 : up;
     }
@@ -7377,7 +7123,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     });
     Y.on('tick', syncHat);
     Y.on('equip', k => { if (k === 'hat') syncHat(); });
-    // things you can dye remember their color
     const inColor = id => { const c = (Y.data('dyes') || {})[id], d = hatById(id); return d && d.tint && c ? id + '-' + c : id; };
     const plainId = id => { const d = hatById(id); return d ? d.of || d.id : ''; };
     function dye(color) {
@@ -7385,15 +7130,13 @@ window.__YETI__ && (window.__YETI__.capeData = [
         Y.data('dyes', Object.assign({}, Y.data('dyes'), { [id]: c }));
         setEquip('hat', id + '-' + c);
     }
-    // skins.js does the rest
     function wearSkin(id) { setEquip('skin', id); if (id && !Y.skin.mod._on) Y.mods.setOn(Y.skin.mod, true); }
     if (equip().skin && !Y.skin.find(equip().skin)) setEquip('skin', '');
     function wearHat(id) { setEquip('hat', id); if (id && !hatMod._on) Y.mods.setOn(hatMod, true); }
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // wavy cape
-    const BASE = new WeakMap();   // geometry -> its resting vertex positions
+    const BASE = new WeakMap();
     function capeMeshOf(obj) { if (!obj) return null; if (obj.isMesh) return obj; return (obj.children || []).find(c => c.isMesh) || null; }
     function baseOf(g) {
         let b = BASE.get(g);
@@ -7457,7 +7200,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         ]
     });
 
-    // name styles
     const FX = [
         { id: 'frost', name: 'Frost Shimmer' },
         { id: 'aurora', name: 'Aurora' },
@@ -7478,11 +7220,8 @@ window.__YETI__ && (window.__YETI__.capeData = [
 @keyframes yt-nfx{from{background-position:0 0}to{background-position:-220% 0}}`;
     const nameOf = () => { try { const p = P(); return String((p && (p.name || (p.profile && p.profile.username))) || '').trim(); } catch (e) { return ''; } };
     function styleCss() { if (!document.getElementById('yt-nfx-css')) { const st = document.createElement('style'); st.id = 'yt-nfx-css'; st.textContent = NCSS; (document.head || document.documentElement).appendChild(st); } }
-    Y.nameFx = { list: FX, css: styleCss, mine: () => worn('nameFx'), myName: () => { try { return P().profile.username || nameOf(); } catch (e) { return nameOf(); } } };   // namecolors.js puts them on names
+    Y.nameFx = { list: FX, css: styleCss, mine: () => worn('nameFx'), myName: () => { try { return P().profile.username || nameOf(); } catch (e) { return nameOf(); } } };
 
-    // backgrounds
-    // Miniblox's own title screen keeps a custom picture (Settings -> Title Screen). Yeti hands its pictures to the
-    // same store, so they show up exactly where Miniblox's would and its Reset button still works.
     const BGS = [
         { id: 'yeti-night', name: 'Snowy Yeti', v: 'night' },
         { id: 'yeti-dawn', name: 'Yeti at Dawn', v: 'dawn' },
@@ -7498,10 +7237,9 @@ window.__YETI__ && (window.__YETI__.capeData = [
     async function setTitle(url) {
         const s = await store();
         try { localStorage.setItem(TKEY, url); localStorage.removeItem(DKEY); } catch (e) { Y.toast('That picture is too big to save'); return false; }
-        if (s) { try { if (s.current) { s.previous = s.current; s.previousDepth = s.currentDepth; } s.current = url; s.currentDepth = null; s.emit(); } catch (e) { /* shows after a reload */ } }
+        if (s) { try { if (s.current) { s.previous = s.current; s.previousDepth = s.currentDepth; } s.current = url; s.currentDepth = null; s.emit(); } catch (e) {} }
         return true;
     }
-    // Miniblox brightens its own panorama with a strong filter; a picture you chose should look like the picture
     function bgCss() {
         let st = document.getElementById('yt-bg-css');
         const id = equip().bg;
@@ -7510,7 +7248,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         st.textContent = 'img.titleBg{filter:none!important' + (id === 'upload' ? '' : ';image-rendering:pixelated') + '}';
     }
     Y.on('equip', k => { if (k === 'bg') bgCss(); });
-    // reset in Miniblox's own settings
     try { if (equip().bg && !localStorage.getItem(TKEY)) setEquip('bg', ''); } catch (e) {}
     bgCss();
     async function resetTitle() {
@@ -7519,7 +7256,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         else { try { localStorage.removeItem(TKEY); localStorage.removeItem(DKEY); } catch (e) {} }
         setEquip('bg', '');
     }
-    // shrinks a picture to at most 1920 wide and stores it as JPEG, like Miniblox does with its own captures
     function fitImage(file) {
         return new Promise((res, rej) => {
             const url = URL.createObjectURL(file), img = new Image();
@@ -7543,7 +7279,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         inp.click();
     }
 
-    /* The snowy Yeti scene: 480×270 pixel art, scaled up 4× with hard edges. Sky bands are dithered like old games. */
     const YETI_HALF = [
         '..........WWWWWW', '........WWWWWWWW', '......WWWWWWWWWW', '.....WWWWWWWWWWW', '....wWWWWWWWWWWW',
         '....WWWWbbbbbbbb', '...wWWWbBBBBBBBB', '...WWWbBBBkkBBBB', '...WWWbBBBkeBBBB', '...wWWbBBBkkBBBB',
@@ -7571,7 +7306,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
             const f = y / skyH * (SKY.length - 1), i = Math.floor(f), fr = f - i;
             for (let a = 0; a < Wd; a++) px(a, y, fr * 16 > bayer[y & 3][a & 3] + 0.5 ? SKY[Math.min(i + 1, SKY.length - 1)] : SKY[i]);
         }
-        // stars, moon or sun
         const starN = v === 'dawn' ? 40 : 160;
         for (let i = 0; i < starN; i++) { const a = Math.floor(R() * Wd), b = Math.floor(R() * (v === 'dawn' ? 70 : 140)); px(a, b, R() < 0.15 ? '#ffe9a0' : R() < 0.5 ? '#c9d6ff' : '#ffffff'); if (R() < 0.08) { px(a + 1, b, '#7f8fc0'); px(a - 1, b, '#7f8fc0'); px(a, b + 1, '#7f8fc0'); px(a, b - 1, '#7f8fc0'); } }
         if (v === 'night' || v === 'aurora') {
@@ -7589,7 +7323,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
                 for (let b = 0; b < len; b++) if ((a + b) % (b > len * 0.6 ? 3 : 1) === 0) px(a, y0 + b, c);
             }
         }
-        // mountain ridges
         const ridge = (baseY, amp, rough, col, snow, seed) => {
             const r = rng(seed); let y = baseY; const ys = [];
             for (let a = 0; a < Wd; a++) { y += (r() - 0.5) * rough; y += (baseY - y) * 0.04; const peak = Math.sin(a * 0.018 + seed) * amp; ys.push(Math.round(y - peak)); }
@@ -7600,12 +7333,10 @@ window.__YETI__ && (window.__YETI__.capeData = [
         const mid = { night: ['#1c2a52', '#e8eefa'], dawn: ['#4d3a6a', '#f8e4dc'], aurora: ['#141f42', '#cfdcf2'] }[v];
         ridge(150, 34, 3, far[0], far[1], 3);
         ridge(178, 22, 4, mid[0], mid[1], 9);
-        // snowy ground with drifts
-        const snow = { night: ['#8fa5cb', '#7a91ba', '#647ba6'], dawn: ['#c4a3b5', '#ab8aa2', '#8e6f8e'], aurora: ['#7794be', '#617dab', '#4b6592'] }[v];   // dim, so white menu text stays readable on it
+        const snow = { night: ['#8fa5cb', '#7a91ba', '#647ba6'], dawn: ['#c4a3b5', '#ab8aa2', '#8e6f8e'], aurora: ['#7794be', '#617dab', '#4b6592'] }[v];
         const gy = a => Math.round(206 + Math.sin(a * 0.02) * 5 + Math.sin(a * 0.07 + 1) * 2);
         for (let a = 0; a < Wd; a++) { const y0 = gy(a); rect(a, y0, 1, Ht - y0, snow[0]); px(a, y0, '#ffffff'); }
         for (let i = 0; i < 260; i++) { const a = Math.floor(R() * Wd), b = gy(a) + 3 + Math.floor(R() * 60); if (b < Ht) px(a, b, R() < 0.6 ? snow[1] : '#c9d8ef'); }
-        // the hill the Yeti stands on: its top sits in the one gap the main menu leaves open
         const hillY = a => { const s = t => t * t * (3 - 2 * t), k = a < 292 ? s(clamp((a - 196) / 96, 0, 1)) : 1, r = a > 366 ? (a - 366) * 0.16 : 0; return Math.round(gy(a) + (114 - gy(a)) * k + r + Math.sin(a * 0.11) * 1.5 * k); };
         for (let a = 196; a < Wd; a++) {
             const y0 = hillY(a), y1 = gy(a); if (y0 >= y1) continue;
@@ -7613,7 +7344,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
             rect(a, y0, 1, 2, '#eef4ff');
         }
         for (const [a, b, w] of [[236, 168, 9], [268, 146, 7], [402, 150, 10], [440, 176, 8], [350, 158, 8], [306, 182, 11]]) { rect(a, b, w, 3, '#46506e'); rect(a + 1, b - 1, w - 2, 1, '#eef4ff'); rect(a + 2, b + 3, w - 4, 1, '#333b55'); }
-        // pine trees with snow on the branches
         const tree = (cx, by, s, dark) => {
             rect(cx - 1, by - 3, 2, 3, '#3a2a22');
             for (let tier = 0; tier < 3; tier++) {
@@ -7624,14 +7354,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
         };
         const tc = v === 'dawn' ? '#2d3c3a' : '#16302f';
         for (const [cx, s] of [[18, 4], [44, 3], [150, 3], [176, 4], [214, 3], [262, 2], [430, 4], [458, 3], [470, 2]]) tree(cx, (cx > 200 ? hillY(cx) : gy(cx)) + 2, s, tc);
-        // a cabin with a warm window and smoke
         const cxb = 96, cyb = gy(96) + 1;
         rect(cxb - 22, cyb - 22, 44, 22, '#5a3a28'); for (let r = 0; r < 22; r += 4) rect(cxb - 22, cyb - 22 + r, 44, 1, '#4a2f20');
         for (let r = 0; r < 14; r++) rect(cxb - 26 + r, cyb - 22 - r, 52 - r * 2, 1, r < 3 ? '#ffffff' : '#e8eefa');
         rect(cxb - 6, cyb - 15, 10, 8, '#ffd27a'); rect(cxb - 1, cyb - 15, 1, 8, '#5a3a28'); rect(cxb - 6, cyb - 11, 10, 1, '#5a3a28');
         rect(cxb + 12, cyb - 38, 5, 10, '#6b6b78'); rect(cxb + 12, cyb - 39, 5, 2, '#ffffff');
         for (let i = 0; i < 6; i++) rect(cxb + 13 + Math.round(Math.sin(i) * 3), cyb - 44 - i * 6, 4 - (i > 3 ? 1 : 0), 3, 'rgba(220,226,240,' + (0.6 - i * 0.08) + ')');
-        // the Yeti, big enough that its face shows between Miniblox's cards and side panel
         const YS = 2, art = YETI_HALF.map(r => r + r.split('').reverse().join(''));
         const pal = { W: '#f4f7ff', w: '#cfdcee', B: '#8fb8de', b: '#6e98c4', k: '#1a1f33', e: '#ffffff', m: '#2b2f4a', t: '#ffffff', r: '#d33b35', R: '#9c2722' };
         const yx = 292, yy = 117 - art.length * YS;
@@ -7639,15 +7367,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
         const sprite = (rows, ox, oy) => rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) {
             const k = row[c], col = pal[k]; if (!col) continue;
             rect(ox + c * YS, oy + r * YS, YS, YS, col);
-            // tufts of fur and knit, so it is not made of flat squares
             const alt = { W: ['#ffffff', '#e2eaf7'], w: ['#e4edf8', '#b9cae0'], B: ['#9cc4e8', '#84add4'], r: ['#e04a43', '#b9322c'] }[k];
             if (alt && R() < 0.4) px(ox + c * YS + Math.floor(R() * YS), oy + r * YS + Math.floor(R() * YS), alt[R() < 0.5 ? 0 : 1]);
         } });
         sprite(art, yx, yy);
         if (v === 'night') { const hat = YETI_HAT.map(r => r + r.split('').reverse().join('')); sprite(hat, yx, yy - 5 * YS); rect(yx + 29, yy - 8 * YS, 6, 6, '#ffffff'); rect(yx + 30, yy - 8 * YS + 5, 5, 1, '#cfdcee'); }
-        // falling snow
         for (let i = 0; i < 220; i++) { const a = Math.floor(R() * Wd), b = Math.floor(R() * Ht), s = R() < 0.2 ? 2 : 1; rect(a, b, s, s, R() < 0.3 ? 'rgba(255,255,255,.6)' : '#ffffff'); }
-        // scale up with hard edges
         const big = document.createElement('canvas'); big.width = 1920; big.height = 1080;
         const bx = big.getContext('2d'); bx.imageSmoothingEnabled = false; bx.drawImage(cv, 0, 0, 1920, 1080);
         return { small: cv, big };
@@ -7671,7 +7396,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     });
     Y.background = { set: setTitle, reset: resetTitle, use: useBg, pick: pickImage, draw: drawScene };
 
-    // the page in the menu
     const PCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6.8px}
@@ -7707,20 +7431,17 @@ window.__YETI__ && (window.__YETI__.capeData = [
 .yt-capebtn .yt-rarity{margin-top:-2px}
 .yt-dye{width:34px;height:20px;flex:none}`;
     const V = { tab: 'skin', group: '', find: '', hats: '', rare: '' };
-    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Events'];
-    // what other players get to see: only things from the lists, and only what is switched on
+    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Combat', 'Events'];
     function shown() {
         const c = worn('cape'), d = worn('hat');
         return { skin: Y.skin.mod._on ? worn('skin') : '', cape: capeMod._on && c !== 'own' && capeById(c) ? c : '', hat: hatMod._on && hatById(d) ? d : '', nameFx: Y.mods.isOn('namecolor') ? worn('nameFx') : '', size: size.cape === 100 && size.hat === 100 ? '' : size.cape + ',' + size.hat };
     }
-    // what you have on, or the thing the mouse is over
     const TRY = { skin: null, cape: null, hat: null };
     function outfit(over) {
         const c = capeById(over && over.cape !== undefined ? over.cape : worn('cape')), d = hatById(over && over.hat !== undefined ? over.hat : worn('hat'));
         const cape = c && capeLook(c), s = TRY.skin && Y.skin.look(Y.skin.find(TRY.skin));
         return { ...(s ? { skin: s } : {}), cape: cape ? { ...cape, size: size.cape / 100 } : null, hat: d ? { ...Y.hatData.build(d), size: size.hat / 100 } : null };
     }
-    // you in front of a mirror, next to the list
     function mirror(back) {
         const box = h('<div class="yt-mirror"></div>');
         const st = Y.figure.stage({ w: 174, h: 262, yaw: back ? Math.PI - 0.5 : 0.45, get box() { return size.hat > 115 && worn('hat') ? [-0.86, 0.86, -0.92, 2.2] : [-0.74, 0.74, -0.92, 1.76]; }, look: t => { const o = outfit({ cape: TRY.cape === null ? undefined : TRY.cape, hat: TRY.hat === null ? undefined : TRY.hat }); o.sway = 0.05 + Math.sin(t * 1.7) * 0.05; return o; } });
@@ -7748,12 +7469,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
         fill(); box.fill = fill;
         return box;
     }
-    let pageBox = null;   // the open list and mirror, so putting something on doesn't rebuild the page
+    let pageBox = null;
     Y.on('equip', k => {
         if (!pageBox || !pageBox.isConnected || !/^(skin|cape|hat)$/.test(k)) return;
         const now = k === 'hat' ? plainId(worn('hat')) : worn(k);
         for (const b of pageBox.querySelectorAll('[data-' + k + ']')) b.classList.toggle('on', b.dataset[k] === now);
-        if (document.activeElement && document.activeElement.classList.contains('yt-dye') && pageBox.contains(document.activeElement)) return;   // the color window is open
+        if (document.activeElement && document.activeElement.classList.contains('yt-dye') && pageBox.contains(document.activeElement)) return;
         const m = pageBox.querySelector('.yt-mirror'); if (m) m.fill();
     });
     function redraw() { try { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'cosmetics') { Y.menu._keepScroll = true; Y.menu.refresh(); } } catch (e) {} }
@@ -7767,7 +7488,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         return t;
     }
     const lock = id => owned(id) ? '' : Y.icon('medal', '#fff', 11);
-    // in "All": what you got from events comes first, what you don't have is only on the Events tab
     const yoursFirst = list => [...list.filter(x => isEvent(x.id) && owned(x.id)), ...list.filter(x => !isEvent(x.id))];
     const rare = (kind, x) => Y.rarity.of(kind, x.id, x.group), tag = (kind, x) => Y.rarity.tag(rare(kind, x));
     const fits = (kind, x) => !V.rare || rare(kind, x).id === V.rare;
@@ -7863,15 +7583,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
             }
         }
     });
-    // what events can give away. The emotes are in emotes.js
     const EVENT = [...CAPES.map(c => ['cape', c]), ...HATS.map(d => ['hat', d]), ...FX.map(f => ['name style', f])].filter(([, x]) => isEvent(x.id)).map(([kind, x]) => ({ id: x.id, name: x.name, kind }));
-    // a small picture of one of them, or nothing for a name style
     function preview(host, id) {
         const c = capeById(id), d = c ? null : hatById(id); if (!c && !d) return null;
         const cv = Y.figure.picture(host, { w: 54, h: 62, yaw: c ? Math.PI - 0.38 : 0.5, spin: 0.7, shadow: false, box: c ? [-0.62, 0.62, -0.84, 0.94] : Y.figure.HEAD, look: () => { if (d) return { hat: Y.hatData.build(d) }; const cape = capeLook(c, () => cv.redraw()); return cape ? { cape, sway: 0.03 } : null; } });
         return cv;
     }
-    // something came in or was taken back
     if (taken.length) {
         const off = Y.on('tick', () => {
             if (!Y.game() || Y.inWorld() || document.querySelector('.yt-offer')) return; off();
@@ -7893,10 +7610,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Name Colors: pick how anybody's ranks and name look in the tab list, on name tags and in chat. Only you see it.
-//
-// The game cuts a line like "[YOUTUBE] Steve: hello" into <span data> pieces wherever the color changes, so the name can be
-// its own piece or sit in the same one as the message. Everything here works on the whole line and then finds the pieces.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -7904,7 +7617,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const { h, esc } = Y, G = () => Y.game();
     const FX = Y.nameFx.list, low = s => String(s || '').trim().toLowerCase();
 
-    // what you picked: name -> { n: the name as written, c: name color, p: paid rank { t: text, c: color }, g: in-game rank }
     const ME = '@me', REST = '@rest';
     const saved = () => Y.data('names') || {};
     function lookOf(who, me) {
@@ -7922,10 +7634,8 @@ window.__YETI__ && (window.__YETI__.capeData = [
         scan();
     }
 
-    // Miniblox's own ranks and their colors
     const RANK = { owner: '#ff5555', admin: '#ff5555', mod: '#55ff55', helper: '#00ffff', youtube: '#e94d51', builder: '#4169e1', og: '#00ffff', retired: '#a020f0', eternus: '#ff2d55', immortal: '#ffa500', legend: '#55ff55', pro: '#ff55ff', bot: '#808080' };
 
-    // everybody on the server. Somebody's name can come with a rank from the planet in front, like "[Mayor] Steve"
     let book = new Map(), bookOf = null;
     function people() {
         let pl; try { pl = G().playerList; } catch (e) { return book; }
@@ -7943,7 +7653,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     }
     const myName = () => Y.nameFx.myName();
 
-    // where a line is shown
     let tagBox = null;
     function tags() {
         if (tagBox && tagBox.isConnected) return tagBox;
@@ -7952,7 +7661,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
         return tagBox;
     }
     const inTab = new WeakSet();
-    function isTab(line) {   // rows in the tab list end in the ping
+    function isTab(line) {
         if (inTab.has(line)) return true;
         let e = line;
         for (let i = 0; i < 4 && e && e !== document.body; i++, e = e.parentElement) if (/\d\s*ms\s*$/.test(e.textContent || '')) { inTab.add(line); return true; }
@@ -7960,7 +7669,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
     }
     const placeOf = line => line.closest('[data-chat-ui]') ? 'chat' : tags() && tagBox.contains(line) ? 'tags' : isTab(line) ? 'tab' : '';
 
-    // painting. The game's glow is a text shadow, and a filter on the shiny ranks, both in the old color
     const PROPS = ['color', '-webkit-text-fill-color', 'background-image', 'animation', 'text-shadow', 'filter'];
     const PLAIN = ['none', 'none', '0 1px 2px rgba(0,0,0,.8)', 'none'];
     function paint(el, color, fx) {
@@ -7975,8 +7683,8 @@ window.__YETI__ && (window.__YETI__.capeData = [
         delete el.dataset.ytNc;
     }
 
-    const kept = new WeakMap();   // piece -> { was: the game's text, now: ours }
-    const done = new WeakMap();   // line -> { sig, list }
+    const kept = new WeakMap();
+    const done = new WeakMap();
     const wasText = sp => { const k = kept.get(sp), t = sp.textContent; return k && k.now === t ? k.was : t; };
     function putBack(sp) {
         const k = kept.get(sp);
@@ -7988,24 +7696,21 @@ window.__YETI__ && (window.__YETI__.capeData = [
         return sp.dataset.ytNc === undefined || sp.classList.contains('yt-nfx') || sp.style.getPropertyPriority('color') === 'important';
     };
 
-    // the first name in a line, and the ranks in front of it
     function read(full, place) {
         const all = people(), word = /[\w.]{2,32}/g;
         for (let m; (m = word.exec(full));) {
             const p = all.get(m[0]) || all.get(m[0].replace(/\.+$/, '')); if (!p) continue;
             const at = m.index, lead = full.slice(0, at), paid = [], game = [];
             for (const b of lead.matchAll(/\[([^[\]]*)\]/g)) {
-                if (/^[\d:.\s]*$/.test(b[1])) continue;   // a time or a level
+                if (/^[\d:.\s]*$/.test(b[1])) continue;
                 (p.rank && low(b[1]) === low(p.rank) ? paid : game).push([b.index, b.index + b[0].length]);
             }
             if (!game.length && p.pre && lead.trimEnd().endsWith(p.pre)) { const e = lead.trimEnd().length; game.push([e - p.pre.length, e]); }
-            // a rank they don't have can go in front of the name, but not in the middle of a sentence
             const front = place !== 'chat' || (/^\s*[:>»]/.test(full.slice(at + p.name.length)) && !/[:>»]/.test(lead.replace(/\[[^\]]*\]/g, '')));
             return { p, at, paid, game, front };
         }
         return null;
     }
-    // [from, to, new text or null, color, name style]
     function changes(f, look, fx) {
         const out = [], end = f.at + f.p.name.length, before = f.game.length ? f.game[0][0] : f.at;
         for (const [spots, r, at] of [[f.paid, look.p, before], [f.game, look.g, f.at]]) {
@@ -8023,7 +7728,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
             const mine = edits.filter(e => e[0] === e[1] ? e[0] >= start && e[0] < to : e[0] < to && e[1] > start);
             if (!mine.length) return;
             const a = start + t.length - t.trimStart().length, b = start + t.trimEnd().length;
-            if (mine.length === 1 && mine[0][0] !== mine[0][1] && mine[0][0] <= a && mine[0][1] >= b) {   // the whole piece
+            if (mine.length === 1 && mine[0][0] !== mine[0][1] && mine[0][0] <= a && mine[0][1] >= b) {
                 const e = mine[0];
                 if (e[2] !== null) { sp.textContent = e[0] >= start ? t.slice(0, a - start) + e[2] + t.slice(b - start) : ''; kept.set(sp, { was: t, now: sp.textContent }); }
                 paint(sp, e[3], e[4]);
@@ -8062,7 +7767,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // new lines are painted before the browser draws them, so the old rank never shows for a moment
     const eye = new MutationObserver(list => {
         const lines = new Set(), add = sp => { if (sp && sp.parentElement && sp.hasAttribute('data')) lines.add(sp.parentElement); };
         for (const r of list) {
@@ -8071,7 +7775,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
             for (const n of r.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'SPAN') add(n); if (n.firstElementChild) n.querySelectorAll('span[data]').forEach(add); }
         }
         if (!lines.size) return;
-        for (const l of lines) { try { doLine(l); } catch (e) { /* the next scan gets it */ } }
+        for (const l of lines) { try { doLine(l); } catch (e) {} }
         eye.takeRecords();
     });
     let looking = false;
@@ -8088,7 +7792,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         if (!looking) { looking = true; eye.observe(document.body, { childList: true, subtree: true, characterData: true }); } else eye.takeRecords();
     }
 
-    // the page: a tab list where every row opens
     const PAGE = `
 .yt-pl{display:flex;flex-direction:column;gap:2px;padding:6px;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.1)}
 .yt-pl .r{display:flex;align-items:center;gap:8px;min-height:28px;padding:0 8px;background:rgba(255,255,255,.08);cursor:pointer;white-space:nowrap}
@@ -8111,7 +7814,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
             const k = im.width / 64, c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
             c.drawImage(im, 8 * k, 8 * k, 8 * k, 8 * k, 0, 0, 8, 8); c.drawImage(im, 40 * k, 8 * k, 8 * k, 8 * k, 0, 0, 8, 8); return true;
         };
-        try { if (id && !draw()) { const m = Y.skins(); if (m && m.downloadSkin) Promise.resolve(m.downloadSkin(id)).then(draw).catch(() => {}); } } catch (e) { /* no picture */ }
+        try { if (id && !draw()) { const m = Y.skins(); if (m && m.downloadSkin) Promise.resolve(m.downloadSkin(id)).then(draw).catch(() => {}); } } catch (e) {}
         return cv;
     }
     Y.face = face;
@@ -8177,7 +7880,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         };
         box.oninput = () => { find = box.value.trim(); fill(); };
         fill();
-        // people come and go, but the list stays still while you type or pick a color
         const t = setInterval(() => { if (!list.isConnected) { clearInterval(t); return; } if (!list.contains(document.activeElement) && list.now !== [...people().keys()].join() + myName()) fill(); }, 1500);
         into.append(bar, list);
         const back = ui.buttonsRow('Put everything back', '', [{ label: 'Reset', onClick: () => { Y.data('names', {}); open = ''; scan(); fill(); } }]);
@@ -8195,7 +7897,6 @@ window.__YETI__ && (window.__YETI__.capeData = [
         firstRows: page,
         disable() { queueMicrotask(scan); }, onOption() { scan(); }
     });
-    // what was picked before the list was there
     if (!Y.data('names')) {
         const o = (id, def) => { const v = Y.mods.opt(mod, id); return v === undefined ? def : v; }, a = {}, was = {}, rest = {}, isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
         if (Y.mods.isOn(mod)) {
@@ -8206,7 +7907,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
         for (const l of o('list', [])) { const [n, c, r] = String(l).trim().split(/\s+/); if (n && (isHex(c) || isHex(r))) a[low(n)] = Object.assign({ n }, isHex(c) && { c }, isHex(r) && { p: { c: r } }); }
         Y.data('names', a);
     }
-    setInterval(() => { try { scan(); } catch (e) { /* the page is changing */ } }, 500);
+    setInterval(() => { try { scan(); } catch (e) {} }, 500);
     Y.on('equip', k => { if (k !== 'nameFx') return; if (!mod._on && Y.nameFx.mine()) Y.mods.setOn(mod, true); scan(); });
     Y.on('earned', scan);
     Y.nameColors = { mod, scan, people, line: doLine };
@@ -8493,7 +8194,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     const P = () => { const g = G(); return g && g.player; };
     const byId = id => LIST.find(e => e.id === id);
     const GROUPS = [['dance', 'Dances'], ['chat', 'Talking'], ['rest', 'Resting'], ['move', 'Moves'], ['walk', 'Walks'], ['event', 'Events']];
-    // these are prizes now. An emote that starts with ev- has to be won first
     const MOVED = new Set(('breakdance power-moves helicopter handstand-kicks cossack hippo-ballet party-animal whirl conductor hero-pose teapot levitate-idle violin piano tai-chi power-burst ' +
         'flying-forward-super land-three-point two-hand-blast kata dual-wield-combo backflip-high rug-pull t-rex dragon ghost gorilla roadrunner flamingo').split(' '));
     for (const e of LIST) if (MOVED.has(e.id)) { e.id = 'ev-' + e.id; e.group = 'event'; }
@@ -8501,7 +8201,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     const mine = e => e.group !== 'event' || !!(Y.hub && Y.hub.has(e.id));
     const DEFAULTS = ['greeting', 'dance-simple', 'dab', 'clapping', 'backflip', 'sit-ground-idle', 'moonwalk', 'salute'];
 
-    // unpacking: every number is stored as the step from the frame before
     let ready = null;
     function unpack() {
         if (ready) return ready;
@@ -8530,7 +8229,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         for (let k = 0; k < W; k++) out[k] = v[a * W + k] + (v[b * W + k] - v[a * W + k]) * f;
         for (let q = 3; q < W; q += 4) { const l = Math.hypot(out[q], out[q + 1], out[q + 2], out[q + 3]) || 1; for (let k = 0; k < 4; k++) out[q + k] /= l; }
     }
-    // the pose at a time; a looping emote eases back into its first frame
     function sample(e, t, out) {
         const loop = e.stay || (e.loops || 1) > 1;
         if (loop) t %= e.dur; else t = Math.min(t, e.dur);
@@ -8546,7 +8244,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     }
     const length = e => e.stay ? Infinity : e.dur * (e.loops || 1) + (e.hold || 0);
 
-    // rotations as [x, y, z, w]
     const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     const inv = q => [-q[0], -q[1], -q[2], q[3]];
     const turn = (q, x, y, z) => {
@@ -8557,11 +8254,9 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     const quat = (v, b) => [v[3 + b * 4], v[4 + b * 4], v[5 + b * 4], v[6 + b * 4]];
     const arr = q => [q.x, q.y, q.z, q.w];
 
-    // posing the player
-    // Miniblox's torso doesn't carry the arms, legs and head, so each part is moved to where the bent body puts it.
     const HIP = -0.8, TORSO = 0.35, SHOULDER = 0.3, NECK = 0.375;
     const E = { cur: null, last: null, start: 0, amt: 0, cam: false, model: null, input: null, cape: null, pos: null };
-    const OTHERS = new Map();   // the same for other players: model -> { cur, last, start, amt, t, cape, x, z, look }
+    const OTHERS = new Map();
     function place(bone, pos, q, r) {
         if (!bone) return;
         const p = bone.position;
@@ -8571,7 +8266,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         const x = c.x * (1 - r) + q[0] * s, y = c.y * (1 - r) + q[1] * s, z = c.z * (1 - r) + q[2] * s, w = c.w * (1 - r) + q[3] * s, l = Math.hypot(x, y, z, w) || 1;
         c.set(x / l, y / l, z / l, w / l);
     }
-    // the game sets most angles every frame; these are the ones it leaves alone
     function unwind(m, s) {
         for (const b of [m.leftElbowJoint, m.rightElbowJoint, m.leftKneeJoint, m.rightKneeJoint, m.leftHip, m.rightHip, m.headPivot]) if (b) { b.rotation.y = 0; b.rotation.z = 0; }
         for (const b of [m.leftShoulder, m.rightShoulder, m.torso]) if (b) b.rotation.y = 0;
@@ -8593,7 +8287,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         place(m.rightShoulder, plus(mid, turn(T, arm, SHOULDER, 0)), quat(v, 4), r); place(m.rightElbowJoint, null, quat(v, 5), r);
         place(m.leftHip, plus(root, turn(T, -0.125, 0, 0)), quat(v, 6), r); place(m.leftKneeJoint, null, quat(v, 7), r);
         place(m.rightHip, plus(root, turn(T, 0.125, 0, 0)), quat(v, 8), r); place(m.rightKneeJoint, null, quat(v, 9), r);
-        // the neck turns with the camera instead of the body
         const B = arr(m.body.quaternion), n = plus(mid, turn(T, 0, NECK, 0));
         place(m.neck, turn(B, n[0], n[1], n[2]), null, r);
         place(m.headPivot, null, mul(inv(arr(m.neck.quaternion)), mul(B, quat(v, 1))), r);
@@ -8620,7 +8313,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         const at = e.stay ? s.t : Math.min(s.t, e.dur * (e.loops || 1) - 0.001);
         pose(m, sample(e, at, tmp), s.amt, s);
     }
-    // other players: online.js has what they're doing, their model does the rest
     function over(s) { s.cur = null; if (s.look && s.look.at === s.start) s.look.e = ''; }
     function others() {
         const list = mod._on && Y.online && Y.online.shows('emotes') ? Y.online.around() : [];
@@ -8639,7 +8331,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         for (const [m, s] of OTHERS) {
             const at = m.entity && m.entity.pos;
             if (!here.has(m)) { s.cur = null; if (!Y.inWorld() || !m.parent) OTHERS.delete(m); }
-            else if (s.cur && at && Math.hypot(at.x - s.x, at.z - s.z) > 1.5) over(s);   // walked off, and the message about it got lost
+            else if (s.cur && at && Math.hypot(at.x - s.x, at.z - s.z) > 1.5) over(s);
         }
     }
     Y.on('others-emote', others); Y.on('others', others); Y.on('tick', others);
@@ -8660,11 +8352,10 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     function stop() {
         const p = P(), was = E.cur;
         E.cur = null;
-        if (was && Y.online && !(Date.now() - E.start >= length(was) * 1000)) Y.online.emote('');   // one that ended by itself has ended for everybody
+        if (was && Y.online && !(Date.now() - E.start >= length(was) * 1000)) Y.online.emote('');
         if (E.cam) { E.cam = false; try { if (p && p.perspective === 2) { p.perspective = 0; p.toggleCameraPerspective(); } } catch (e) {} }
     }
-    // Miniblox's movement keys, so an emote stops the moment you walk
-    (async () => { try { const ns = await Y.importModule(await Y.indexReady()); for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && 'jump' in v && 'sneak' in v && 'up' in v && 'left' in v) { E.input = v; break; } } catch (e) { /* distance does it */ } })();
+    (async () => { try { const ns = await Y.importModule(await Y.indexReady()); for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && 'jump' in v && 'sneak' in v && 'up' in v && 'left' in v) { E.input = v; break; } } catch (e) {} })();
     Y.on('frame', () => {
         if (!E.cur) return;
         const p = P(), i = E.input;
@@ -8678,7 +8369,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // the most telling frame: where the body is furthest from standing still
     function still(e) {
         if (e.pic !== undefined) return e.pic;
         let best = -1;
@@ -8689,18 +8379,16 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         }
         return e.pic;
     }
-    // how much room the emote takes, so it fits its card and doesn't jump about
     function room(e) {
         if (e.box) return e.box;
         let x = 0.62, lo = -0.86, hi = 1.3;
         for (let i = 0; i < e.n; i += 3) {
             const o = i * W, T = [e.v[o + 3], e.v[o + 4], e.v[o + 5], e.v[o + 6]], top = turn(T, 0, 1.15, 0), leg = turn(T, 0, -0.8, 0), y = e.v[o + 1];
-            const side = Math.abs(e.v[o]) + Math.max(Math.abs(top[0]), Math.abs(top[2])) * 0.8;   // flips have the legs on top
+            const side = Math.abs(e.v[o]) + Math.max(Math.abs(top[0]), Math.abs(top[2])) * 0.8;
             x = Math.max(x, Math.min(1.15, side + 0.32)); hi = Math.max(hi, Math.min(2.6, y + Math.max(top[1], leg[1]) + 0.2)); lo = Math.min(lo, Math.max(-1.1, y + Math.min(leg[1] * 0.9, top[1]) - 0.1));
         }
         return e.box = [-x, x, lo, hi];
     }
-    // you, doing the emote; it moves while the mouse is over `host`
     const vbuf = new Float32Array(W);
     function picture(e, w, hh, host) {
         const wear = Y.cosmetics ? Y.cosmetics.outfit : () => ({});
@@ -8712,7 +8400,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         return cv;
     }
 
-    // the wheel: your eight first, then every group; scroll to move between them
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-wheel{position:fixed;inset:0;pointer-events:auto;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3)}
@@ -8780,7 +8467,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         (document.getElementById('yeti-root') || document.body).appendChild(wheel);
     }
 
-    // the page in the menu
     let tab = 'all', find = '', rare = '';
     const level = e => Y.rarity.of('emote', e.id, e.group);
     function render(el, ui) {
@@ -8860,7 +8546,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Anti AFK, Auto Respawn, Clear Chat, No Popups and the creative menu
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -8870,7 +8555,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     const G = () => Y.game();
     const P = () => { const g = G(); return g && g.player; };
 
-    // pieces of the game found by shape: the movement keys and the mouse-look controller
     const X = { input: null, look: null, tried: 0 };
     async function find() {
         if ((X.input && X.look) || Date.now() - X.tried < 4297) return;
@@ -8888,13 +8572,8 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     }
     Y.on('join', find);
 
-    // anti afk
-    // Miniblox drops you after five minutes without looking around. Jumping alone doesn't count, tried it on 2026-12-22.
-    // In a tab you can't see, browsers let timers run only once a minute, so the clock sits in a worker (those keep
-    // their pace) and pushes the game's own ticks along too.
     const BEAT = 250, KICK = 5;
     let lastInput = Date.now(), lastAct = 0, acting = false, side = 1, jump = null, clock = null, unlock = null;
-    // What the server gets to see of you. A mouse moving around in a menu isn't part of that, so it doesn't count.
     let seen = '';
     function look(p) {
         const i = p.currentInput || {}, now = [p.yaw, p.pitch, i.left, i.right, i.up, i.down, i.jump, i.sneak].join();
@@ -8906,8 +8585,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         side = -side;
         const d = side * (0.25 + Math.random() * 0.2);
         if (X.look && typeof X.look.yaw === 'number') X.look.yaw += d;
-        if (typeof p.yaw === 'number') p.yaw += d;   // the game copies it over once per frame, and a hidden tab has none
-        // jumping would end an emote and make you climb while flying
+        if (typeof p.yaw === 'number') p.yaw += d;
         if (afk.o.action !== 'look' && X.input && p.getHealth() > 0 && !p.emote && !p.ridingEntity && !(p.abilities && p.abilities.flying)) { X.input.jump = true; jump = { seq: p.inputSequenceNumber || 0, t: Date.now() }; }
     }
     function beat() {
@@ -8915,7 +8593,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         if (!p || !Y.inWorld()) { acting = false; letGo(); lastInput = Math.max(lastInput, Date.now() - 6e4); return; }
         try {
             if (document.hidden && typeof g.pumpFixedUpdates === 'function') g.pumpFixedUpdates();
-            // held until the server has had it at least twice
             if (jump && ((p.inputSequenceNumber || 0) - jump.seq >= 2 || Date.now() - jump.t > 2000)) letGo();
             look(p);
             acting = Date.now() - lastInput > Math.min(afk.o.after, KICK - 1) * 6e4;
@@ -8932,7 +8609,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
             w.onmessage = beat; w.onerror = () => { w.terminate(); if (clock && clock.w === w) clock = plain(); };
             clock = { w, stop: () => w.terminate() };
         } catch (e) { clock = plain(); }
-        // Chrome doesn't freeze a background tab that holds a lock
         try { navigator.locks.request('yeti-antiafk', { mode: 'shared' }, () => new Promise(r => { unlock = r; if (!clock) r(); })).catch(() => {}); } catch (e) {}
     }
     function stop() { if (clock) clock.stop(); clock = null; if (unlock) unlock(); unlock = null; acting = false; letGo(); }
@@ -8950,8 +8626,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     });
     Y.hud.add({ id: 'antiafk', mod: 'antiafk', anchor: 'tc', order: 5, label: 'Anti AFK', render: () => acting && afk.o.show ? `<span style="display:flex;align-items:center;gap:6px">${Y.icon('zz', '#9fd3f5', 11)}Anti AFK</span>` : null });
 
-    // auto respawn
-    // Presses Miniblox's own Respawn button, so the game runs its normal respawn (and any ad it shows there).
     let deadSince = 0;
     function respawnButton() {
         for (const b of document.querySelectorAll('button')) {
@@ -8981,8 +8655,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     });
     setInterval(respawnStep, 250);
 
-    // clear chat
-    // Only empties the list on your screen, the way Miniblox does it between worlds. No message about it, that would be in your video
     const wipe = () => { const c = G() && G().chat; if (c && c.log && c.log.length) { if (c.clear) c.clear(); else c.log = []; } };
     Y.define({
         id: 'clearchat', name: 'Clear Chat', icon: 'chat', cat: 'utility', defaultOn: true,
@@ -8991,10 +8663,6 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Clear it now', '', [{ label: 'Clear', icon: 'bin', onClick: wipe }])); }
     });
 
-    // creative menu
-    // Miniblox's item list (it calls it Blockopedia) squeezes into a fifth of the screen with a see-through
-    // background, and the HUD used to sit on top of it. This widens it, gives it inventory-style slots and adds
-    // category tabs. Clicking an item gives it to you in creative ("Cheat" on), as you would expect.
     const CCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 html.yt-creative .yt-cpanel{max-width:none!important;width:clamp(260px,27vw,470px)!important;background:rgba(15,16,26,.86)!important;border-left:3px solid rgba(255,255,255,.28)!important;display:flex;flex-direction:column}
@@ -9050,7 +8718,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
         if (!open) return;
         const inp = document.getElementById('jei-search-input');
         if (!inp) return;
-        // the panel is the absolutely placed box that holds the search row and the grid
         let panel = inp.parentElement;
         for (let i = 0; i < 6 && panel && getComputedStyle(panel).position !== 'absolute'; i++) panel = panel.parentElement;
         if (!panel) return;
@@ -9073,10 +8740,8 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
             row.after(bar);
         }
         tagCells(grid);
-        // more items load as you scroll: sort them before they are drawn, so nothing flashes
         if (watching !== grid) { if (watcher) watcher.disconnect(); watching = grid; watcher = new MutationObserver(() => tagCells(grid)); watcher.observe(grid, { childList: true }); }
         paintBar(bar, grid);
-        // "Cheat" is what makes a click give you the item in creative
         if (cm.o.take) { try { const s = Y.settings(); if (g.info.gamemode.isCreative() && s && s.jeiCheatMode && !s.jeiCheatMode.value) s.jeiCheatMode.value = true; } catch (e) {} }
         tagged = panel;
     }
@@ -9094,8 +8759,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
     });
     setInterval(() => { try { creativeStep(); } catch (e) {} }, 200);
 
-    // no popups
-    // Miniblox opens these two by itself: "Enter Fullscreen?" on every press of Ctrl and "Optimize FPS?" when it lags
     const POPS = { fullscreenSuggestion: 'full', optimizationSuggestion: 'fps' };
     const quiet = name => pops._on && POPS[name] && !pops.o[POPS[name]];
     const pops = Y.define({
@@ -9124,14 +8787,12 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Account switcher: remembers the Miniblox accounts you log in to and changes between them with one click.
-// The logins themselves are kept by the extension (src/ext/worker.js), in here there are only names.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.accounts) return;
     const { esc, h } = Y;
-    const NEXT = 'yeti.account';   // what to do after the page has loaded again: an id, or 'new'
+    const NEXT = 'yeti.account';
     const A = { list: [], now: '', stamp: '', busy: false, adding: false };
     const can = () => document.documentElement.dataset.yetiAccounts === '1';
     const profile = () => { try { return Y.game().player.profile; } catch (e) { return null; } };
@@ -9143,7 +8804,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
         A.list = r.list; A.now = r.now; A.stamp = r.stamp; paint();
         return r;
     }
-    // asks Miniblox whose login this is. Null when nobody is logged in
     async function me() {
         const r = await fetch('/auth-api/accounts/me', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         if (r.status >= 500 || r.status === 429) throw new Error('Miniblox didn\'t answer. Try again in a moment.');
@@ -9163,24 +8823,22 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
         if (A.busy) return;
         A.busy = true; paint();
         try {
-            await save(true);   // the one you're leaving, a guest can only come back this way
+            await save(true);
             const r = await tell({ accounts: what, id });
             if (r.error) throw new Error(WHY[r.error] || r.error);
             sessionStorage.setItem(NEXT, id || 'new');
             location.assign('/');
-            setTimeout(() => { A.busy = false; paint(); }, 8766);   // when you stay on the page after all
+            setTimeout(() => { A.busy = false; paint(); }, 8766);
         } catch (e) { A.busy = false; paint(); Y.toast(e.message, 4500); }
     }
     const use = id => go('use', id), add = () => go('fresh');
     const forget = id => tell({ accounts: 'forget', id }).catch(e => Y.toast(e.message, 4000));
 
-    // a message right after a reload is over before the loading screen is
     async function say(t, ms) {
         for (let i = 0; i < 80 && !(document.querySelector('.titleDash') && Y.game()); i++) await new Promise(r => setTimeout(r, 250));
         Y.toast(t, ms);
     }
 
-    // Miniblox's own login window
     async function login() {
         for (let i = 0; i < 40; i++) {
             const d = document.querySelector('.titleDash'), side = d && d.children[2];
@@ -9203,7 +8861,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
         else if (a && !who) { await tell({ accounts: 'out', id: a.id }); say(Y.mask(a.name) + ' has to log in again.', 5000); }
         else if (!who && A.now) await tell({ accounts: 'out', id: A.now });
     }
-    // you logged in or out without a reload
     async function changed() {
         if (!A.list.length && !A.adding) return;
         const who = await save();
@@ -9211,7 +8868,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
         if (who && !who.guest && A.adding) { A.adding = false; Y.toast(Y.mask(who.name) + ' is saved. Switch in the top right of the main menu.', 5000); }
     }
 
-    // the button next to your account on the main menu, with the list under it
     let button = null, pop = null;
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
@@ -9227,11 +8883,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 .yt-ac small{font-size:11.6px;opacity:.7;white-space:nowrap}
 .yt-acl hr{border:0;border-top:1px solid rgba(255,255,255,.16);margin:5px 3px}`;
     const style = () => { if (!document.getElementById('yt-acc-css')) { const s = document.createElement('style'); s.id = 'yt-acc-css'; s.textContent = CSS; document.head.appendChild(s); } };
-    // the account that is logged in comes first, also when it isn't saved yet
     function all() {
         const p = profile(), id = p && p.persistData && p.uuid || '', l = A.list.slice().sort((a, b) => (b.id === id) - (a.id === id) || a.name.localeCompare(b.name));
         if (id && !l.some(a => a.id === id)) l.unshift({ id, name: p.username, skin: p.cosmetics && p.cosmetics.skin, rank: p.rank, guest: p.isGuest });
-        // so Streamer Mode hides these names as well
         if (Y.learnName) for (const a of l) if (a.id !== id) Y.learnName(a.name, 'friend');
         return l.map(a => Object.assign({ here: a.id === id }, a));
     }
@@ -9273,7 +8927,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         card.after(button);
     }
     Y.on('tick', () => {
-        try { place(); } catch (e) { /* the next one */ }
+        try { place(); } catch (e) {}
         if (!can() || Y.inWorld()) return;
         const p = profile(), id = p && p.persistData && p.uuid || '';
         if (last === undefined) { if (p) last = id; return; }
@@ -9309,7 +8963,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         desc: 'Change between your Miniblox accounts without typing passwords.', page: 'accounts',
         disable() { if (button) button.remove(); close(); }
     });
-    // only the extension can do this, in a userscript there is nothing behind it
     Object.defineProperty(mod, 'hiddenInMenu', { get: () => !can() });
     start().catch(e => Y.WARN('accounts', e));
     Y.accounts = { A, all, use, add, forget, save, start, tell };
@@ -9325,9 +8978,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Chat Log: keeps the chat of every world you were in, on your own computer.
-// A line only goes into a list when it comes in. Every few seconds, when the browser has nothing to do, that list is
-// written to the browser's database in one piece, so there is no work while you play.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -9337,7 +8987,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    // one record is a few seconds of chat from one world: { day, at, w: visit, name: world, l: [[time, text, is a player], ...] }
     let opened = null;
     const db = () => opened || (opened = new Promise((res, rej) => {
         const r = indexedDB.open('yeti-chat', 1);
@@ -9360,7 +9009,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         lines = [];
         return run('readwrite', s => { for (const r of recs) s.add(r); }).then(() => { full = false; }, e => { full = true; Y.WARN('chat log', e); });
     }
-    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 0);   // Safari doesn't have it
+    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 0);
     function heard(m) {
         if (!mod._on || !m || m.yeti || typeof m.text !== 'string' || !m.text.trim()) return;
         const player = !!m.from;
@@ -9376,8 +9025,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         Object.defineProperty(c, '__ytLog', { value: true });
         c.addChat = function (m) {
             const r = orig.apply(this, arguments);
-            // only what Miniblox really shows. Messages from players you blocked never get into its list
-            try { const l = this.log[this.log.length - 1]; if (l && m && l.text === m.text) heard(m); } catch (e) { /* not worth breaking the chat */ }
+            try { const l = this.log[this.log.length - 1]; if (l && m && l.text === m.text) heard(m); } catch (e) {}
             return r;
         };
     }
@@ -9392,7 +9040,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         await run('readwrite', s => { s.index('at').openCursor(old).onsuccess = e => { const c = e.target.result; if (c) { c.delete(); c.continue(); } }; });
     }
 
-    // the page
     let day = dayOf(Date.now()), find = '', more = SHOWN, only = false, turn = 0;
     const days = async () => { const out = []; await run('readonly', s => { s.index('day').openKeyCursor(null, 'prevunique').onsuccess = e => { const c = e.target.result; if (c) { out.push(c.key); c.continue(); } }; }); return out; };
     const readDay = d => run('readonly', s => s.index('day').getAll(d));
@@ -9408,7 +9055,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         });
         return out;
     }
-    // records of the same visit go together
     function visits(recs) {
         const out = [];
         for (const r of recs) { const last = out[out.length - 1], l = only ? r.l.filter(x => x[2]) : r.l; if (!l.length) continue; if (last && last.w === r.w && last.day === r.day) last.l.push(...l); else out.push({ w: r.w, day: r.day, name: r.name, l: l.slice() }); }
@@ -9439,7 +9085,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 const today = dayOf(Date.now()), all = v.reduce((n, x) => n + x.l.length, 0); let skip = Math.max(0, all - more);
                 label.textContent = q ? 'All days' : day === today ? 'Today' : new Date(day + 'T12:00').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
                 back.disabled = !!q || !known.some(d => d < day); next.disabled = !!q || day >= today;
-                // Streamer Mode only knows who is here now, so tell it who wrote these
                 if (Y.learnName && Y.mods.isOn('streamer')) for (const x of v) for (const y of x.l) { const n = y[2] && /^(?:\[[^\]]*\]\s*|\([^)]*\)\s*)*([\w.]{3,32})\s*[:>»]/.exec(Y.strip(y[1])); if (n) Y.learnName(n[1]); }
                 list.textContent = '';
                 if (!all) { list.append(h(`<div class="yt-empty">${q ? 'Nothing found.' : mod._on ? 'No chat saved on this day.' : 'Nothing saved.'}</div>`)); return; }
@@ -9495,7 +9140,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// F3 + F4: change your game mode the way Minecraft does it. Hold F3, tap F4 until you're on the right one, let go of F3.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -9507,9 +9151,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const current = () => { try { const m = G().info.gamemode; return String(m && m.id || m || ''); } catch (e) { return ''; } };
     const admin = () => { try { return !!G().player.isAdmin(); } catch (e) { return false; } };
 
-    // Admins may always do it, everybody else only where cheats are on. Nothing in the game says so, but the server only
-    // completes commands you can use, so this asks for it the way pressing Tab in the chat would.
-    let may = null, at = 0, waiting = [];   // may: null means no answer yet
+    let may = null, at = 0, waiting = [];
     function answer(yes) { may = yes; at = Date.now(); for (const f of waiting.splice(0)) f(); }
     function ask() {
         const c = G().chat;
@@ -9519,7 +9161,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (!c.__ytTab) {
             const got = c.autoCompleteReceived;
             Object.defineProperty(c, 'autoCompleteReceived', { configurable: true, writable: true, value: function (e) {
-                if (waiting.asked) { waiting.asked = false; let yes = false; try { yes = e.matches.some(m => /^\/?gamemode$/i.test(m)); } catch (er) { /* something new */ } answer(yes); }
+                if (waiting.asked) { waiting.asked = false; let yes = false; try { yes = e.matches.some(m => /^\/?gamemode$/i.test(m)); } catch (er) {} answer(yes); }
                 return got.apply(this, arguments);
             } });
             Object.defineProperty(c, '__ytTab', { value: true });
@@ -9532,7 +9174,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const known = f => { if (may === null) waiting.push(f); else f(); };
 
     let held = false, used = false, passing = false, box = null, pick = 0, before = '', seen = '';
-    // the first F4 goes back to the mode you had last, so two taps are enough to go there and back
     Y.on('tick', () => { const m = Y.inWorld() ? current() : ''; if (m !== seen) { before = m && seen ? seen : ''; seen = m; } });
 
     function draw() {
@@ -9568,9 +9209,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (!go || to === current() || !Y.inWorld()) return;
         const cmd = '/gamemode ' + to;
         Y.chat.send(cmd);
-        try { const l = G().chat.inputHistory; if (l[l.length - 1] === cmd) l.pop(); } catch (e) { /* no history */ }   // you didn't type it
+        try { const l = G().chat.inputHistory; if (l[l.length - 1] === cmd) l.pop(); } catch (e) {}
     }
-    // F3 on its own opens Miniblox's debug info. It only gets there when you let go, in case F4 comes after it.
     function key(e, down) {
         if (e.code !== 'F3' && e.code !== 'F4' || passing) return false;
         if (e.code === 'F4') {
@@ -9615,9 +9255,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Plays your own songs, or Spotify links through Spotify's embed player. YouTube Music and Spotify accounts are in
-// music-online.js.
-// Spotify only plays 30 second previews when you aren't logged in.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -9625,7 +9262,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     Y.__music = true;
     const { esc, h, clamp } = Y;
 
-    // the library (IndexedDB)
     const DB = { db: null };
     function open() {
         if (DB.db) return Promise.resolve(DB.db);
@@ -9637,7 +9273,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         });
     }
     const tx = async (mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('tracks', mode), s = t.objectStore('tracks'); const out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error); }); };
-    let tracks = [];   // [{id, name, artist, len, art, size, added}], the songs themselves stay in the database until played
+    let tracks = [];
     const slim = t => ({ id: t.id, name: t.name, file: t.file, artist: t.artist || '', len: t.len || 0, art: t.art || '', size: t.size, added: t.added });
     async function loadList() {
         try { tracks = ((await tx('readonly', s => s.getAll())) || []).map(slim).sort((a, b) => a.added - b.added); } catch (e) { tracks = []; }
@@ -9653,12 +9289,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     const AUDIO = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|webm|weba)$/i;
     const nice = n => String(n || '').replace(AUDIO, '').replace(/[_]+/g, ' ').trim();
-    // title, artist and cover from an mp3's ID3 tag
     async function tags(file) {
         const out = {};
         try {
             const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
-            if (head[0] !== 73 || head[1] !== 68 || head[2] !== 51 || head[3] < 3) return out;   // "ID3", version 2.3 or 2.4
+            if (head[0] !== 73 || head[1] !== 68 || head[2] !== 51 || head[3] < 3) return out;
             const safe = (b, i) => b[i] << 21 | b[i + 1] << 14 | b[i + 2] << 7 | b[i + 3], plain = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
             const b = new Uint8Array(await file.slice(10, 10 + Math.min(safe(head, 6), 6e6)).arrayBuffer());
             const text = (a, z) => new TextDecoder(['latin1', 'utf-16', 'utf-16be', 'utf-8'][b[a]] || 'latin1').decode(b.subarray(a + 1, z)).split('\0')[0].trim();
@@ -9668,14 +9303,14 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 if (id === 'TIT2') out.name = text(a, z);
                 else if (id === 'TPE1') out.artist = text(a, z);
                 else if (id === 'APIC' && !out.art) {
-                    let p = a + 1; while (p < z && b[p]) p++;   // the picture's type
+                    let p = a + 1; while (p < z && b[p]) p++;
                     p += 2;
-                    if (b[a] === 1 || b[a] === 2) { while (p + 1 < z && (b[p] || b[p + 1])) p += 2; p += 2; } else { while (p < z && b[p]) p++; p++; }   // its description
+                    if (b[a] === 1 || b[a] === 2) { while (p + 1 < z && (b[p] || b[p + 1])) p += 2; p += 2; } else { while (p < z && b[p]) p++; p++; }
                     out.art = await thumb(new Blob([b.subarray(p, z)]));
                 }
                 i = z;
             }
-        } catch (e) { /* no tag, the file name will do */ }
+        } catch (e) {}
         return out;
     }
     async function thumb(blob) {
@@ -9708,7 +9343,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         i.onchange = () => addFiles([...(i.files || [])]);
         i.click();
     }
-    // a folder, opening in Downloads where the browser allows it; songs in sub-folders count too
     async function pickFolder() {
         if (window.showDirectoryPicker) {
             try {
@@ -9730,7 +9364,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     async function clearAll() { stop(); try { await tx('readwrite', s => s.clear()); } catch (e) {} await loadList(); }
 
-    // playing
     const audio = new Audio();
     audio.preload = 'auto';
     let cur = null, url = null, order = [], past = [];
@@ -9746,12 +9379,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         cur = t; audio.src = url;
         return true;
     }
-    // whichever played last is the one the buttons and keys control
     let via = 'local';
-    // everything that plays without being a file of yours: {ready, playing, at, len, title, sub, art, toggle, pause, seek, skip, volume, close}
     const OUT = {};
     const far = () => via !== 'local' && OUT[via] && OUT[via].ready() ? OUT[via] : null;
-    // only one of them plays at a time
     function only(id) {
         via = id;
         if (id !== 'local' && !audio.paused) audio.pause();
@@ -9763,11 +9393,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (was && was !== id && !back) { past.push(was); if (past.length > 100) past.shift(); }
         order = order.filter(x => x !== id);
         only('local');
-        try { await audio.play(); } catch (e) { /* needs a click first */ }
+        try { await audio.play(); } catch (e) {}
         media(); refresh();
     }
-    function stop() { audio.pause(); audio.removeAttribute('src'); if (url) URL.revokeObjectURL(url); url = null; cur = null; Y.data('musicLast', null); media(); refresh(); }
-    // shuffle goes through every song once before any of them comes back
+    function stop() { audio.pause(); audio.removeAttribute('src'); if (url) URL.revokeObjectURL(url); url = null; cur = null; localStorage.removeItem(SPOT); if (Y.data('musicLast')) Y.data('musicLast', null); media(); refresh(); }
     function next(ended) {
         const o = far(); if (o) { o.skip(1, ended); return; }
         if (!tracks.length) { Y.toast('Add some songs first'); return; }
@@ -9783,7 +9412,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (ended && s.repeat === 'off' && i === tracks.length - 1) { refresh(); return; }
         play(tracks[(i + 1) % tracks.length].id);
     }
-    // back starts the song over first, like every other player
     function prev() {
         const o = far(); if (o) { o.skip(-1); return; }
         if (cur && audio.currentTime > 3) { audio.currentTime = 0; refresh(); return; }
@@ -9802,11 +9430,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     audio.addEventListener('loadedmetadata', () => { if (cur && !cur.len && Number.isFinite(audio.duration)) { patch(cur.id, { len: audio.duration }); refresh(); } });
     audio.addEventListener('play', () => only('local'));
     for (const ev of ['play', 'pause']) audio.addEventListener(ev, () => { keep(); media(); refresh(); });
-    // the song and the spot you were at, for next time
-    function keep() { if (cur) Y.data('musicLast', { id: cur.id, at: Math.floor(audio.currentTime) }); }
+    const SPOT = 'yeti.song';
+    function keep() { if (cur) try { localStorage.setItem(SPOT, JSON.stringify({ id: cur.id, at: Math.floor(audio.currentTime) })); } catch (e) {} }
+    function kept() { try { return JSON.parse(localStorage.getItem(SPOT)) || Y.data('musicLast'); } catch (e) { return null; } }
     setInterval(() => { if (cur && !audio.paused) keep(); }, 5000);
     async function resume() {
-        const l = Y.data('musicLast'); if (cur || !l || !await load(l.id)) return;
+        const l = kept(); if (cur || !l || !await load(l.id)) return;
         audio.addEventListener('loadedmetadata', () => { if (l.at < audio.duration - 5) audio.currentTime = l.at; refresh(); }, { once: true });
         refresh();
     }
@@ -9822,10 +9451,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
     const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-    // spotify
     const spot = { api: null, ctrl: null, box: null, uri: '', playing: false, loading: null, small: false, high: 0, at: 0, len: 0, moving: 0, mini: false, now: '' };
-    // Everything here goes through Spotify's own embedded player. It can't skip, so inside a playlist the skip button
-    // jumps to the end of the song and Spotify goes on by itself. With a single song it's the next link you saved.
     const isList = uri => /:(playlist|album|artist|show):/.test(uri);
     function spotSkip(d, ended) {
         const s = st(), start = () => { spot.at = 0; spot.moving = Date.now(); try { spot.ctrl.seek(0); if (ended) spot.ctrl.resume(); } catch (e) {} refresh(); };
@@ -9846,7 +9472,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const d = e && e.data; if (!d) return;
         const was = spot.playing, at = (d.position || 0) / 1000, len = (d.duration || 0) / 1000;
         if (d.playingURI && d.playingURI !== spot.now) { spot.now = d.playingURI; nameOf(spot.now); }
-        // a song that stops within a second of its end has finished, one you pause has not
         const done = was && d.isPaused && spot.len > 5 && (at >= spot.len - 1.2 || (at < 0.5 && spot.at >= spot.len - 2.5)) && Date.now() - spot.moving > 4000;
         spot.playing = !d.isPaused; spot.at = at; if (len) spot.len = len;
         if (spot.playing && !was) only('spotify');
@@ -9896,7 +9521,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         spot.box.querySelector('[data-a=play]').onclick = () => OUT.spotify.toggle();
         spot.box.querySelector('[data-a=next]').onclick = () => spotSkip(1);
         for (const t of ['keydown', 'keyup', 'mousedown', 'wheel']) spot.box.addEventListener(t, e => e.stopPropagation());
-        // drag by the title bar
         const head = spot.box.querySelector('.yt-sph');
         head.addEventListener('mousedown', e => {
             if (e.target.closest('button')) return;
@@ -9908,7 +9532,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         (document.getElementById('yeti-root') || document.body).appendChild(spot.box);
         return spot.box;
     }
-    // The player has to stay on the page or the music stops, so it goes behind its own title bar
     function minimize(on) {
         spot.mini = on; Y.data('spotMini', on); if (!spot.box) return;
         spot.box.classList.toggle('mini', on);
@@ -9922,7 +9545,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (s.textContent !== t) s.textContent = t;
         if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = Y.icon(k, '#fff', 10); }
     }
-    // 80 is the smallest size Spotify makes its player for
     function resize(small) {
         spot.small = small; if (!spot.box) return;
         const f = spot.box.querySelector('iframe'); if (f) { f.height = small ? 80 : spot.high; f.style.height = f.height + 'px'; }
@@ -9950,10 +9572,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
         resize(spot.small); minimize(skipped ? spot.mini : !!Y.data('spotMini'));
         if (!skipped) remember(link.trim());
-        repage();   // the window's buttons work now
+        repage();
         return true;
     }
-    // saved links keep the name Spotify gives them
     const links = () => (Y.data('spotify') || []).map(x => typeof x === 'string' ? { url: x, name: '' } : x);
     const kind = u => { const p = (parseSpotify(u) || '').split(':')[1] || 'link'; return p[0].toUpperCase() + p.slice(1); };
     async function remember(link) {
@@ -9964,7 +9585,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const r = await (await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(link.replace(/\?.*$/, '')))).json();
             const all = links(), it = all.find(x => x.url === link);
             if (it && r && r.title) { it.name = String(r.title).slice(0, 90); it.art = /^https:\/\/[\w./-]+$/.test(r.thumbnail_url || '') ? r.thumbnail_url : ''; Y.data('spotify', all); repage(); }
-        } catch (e) { /* the link itself will do */ }
+        } catch (e) {}
     }
     function closeSpotify(again) {
         try { if (spot.ctrl && spot.ctrl.destroy) spot.ctrl.destroy(); } catch (e) {}
@@ -9977,7 +9598,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     const mine = () => links().find(x => parseSpotify(x.url) === spot.uri);
-    // what a song in an album or playlist is called, the player only knows its link. With your own account Spotify also says who it's by
     const names = new Map();
     async function nameOf(uri) {
         const id = (/^spotify:track:(\w+)$/.exec(uri) || [])[1], me = Y.music.account; if (!id || names.has(uri)) return;
@@ -9992,7 +9612,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     function spotSong() {
         if (!/^spotify:track:/.test(spot.now)) return null;
         if (!names.has(spot.now)) nameOf(spot.now);
-        const cut = spot.len > 0 && spot.len < 31;   // only the preview
+        const cut = spot.len > 0 && spot.len < 31;
         return { id: spot.now, title: named().title || '', by: named().by || '', len: cut ? 0 : spot.len, cut };
     }
     OUT.spotify = {
@@ -10001,12 +9621,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         seek: s => { spot.at = s; spot.ctrl.seek(Math.floor(s)); }, skip: spotSkip, close: () => closeSpotify()
     };
 
-    // the song that's on and where it is, for the lyrics
     function song() { const o = far(); return o ? o.song ? o.song() : null : cur ? { id: cur.id, title: cur.name, by: cur.artist, len: audio.duration || cur.len || 0, mine: true } : null; }
     function clock() { const o = far(); return o ? { at: o.at(), on: o.playing() } : { at: audio.currentTime, on: !!cur && !audio.paused }; }
     function seek(s) { const o = far(); if (o) { try { o.seek(s); } catch (e) {} } else if (cur) { audio.currentTime = s; keep(); } refresh(); }
 
-    // the page
     function refresh() { try { title(); if (onPage()) paintNow(); } catch (e) {} }
     let nowEl = null, listEl = null, find = '', sort = 'added', seeking = false;
     const MCSS = `
@@ -10057,14 +9675,15 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         $('[data-a=shuffle]').classList.toggle('on', s.shuffle);
         const r = $('[data-a=repeat]'); r.classList.toggle('on', s.repeat !== 'off');
         if (r.dataset.k !== s.repeat) { r.dataset.k = s.repeat; r.innerHTML = Y.icon(s.repeat === 'one' ? 'repeat1' : 'repeat', 'currentColor', 15); r.title = { all: 'Repeating every song', one: 'Repeating this song', off: 'Not repeating' }[s.repeat]; }
-        if (listEl) for (const li of listEl.querySelectorAll('.yt-song')) li.classList.toggle('cur', !!cur && li.dataset.id === cur.id);
+        const id = cur ? cur.id : '';
+        if (listEl && listEl.dataset.cur !== id) { listEl.dataset.cur = id; for (const li of listEl.querySelectorAll('.yt-song')) li.classList.toggle('cur', !!cur && li.dataset.id === id); }
     }
     function fillList() {
         if (!listEl) return;
         const q = find.trim().toLowerCase(), list = tracks.filter(t => !q || (t.name + ' ' + t.artist).toLowerCase().includes(q));
         if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
         else if (sort === 'artist') list.sort((a, b) => (a.artist || '~').localeCompare(b.artist || '~') || a.name.localeCompare(b.name));
-        listEl.innerHTML = '';
+        listEl.innerHTML = ''; delete listEl.dataset.cur;
         if (!list.length) listEl.appendChild(h(`<div class="yt-empty" style="padding:18px 6px;text-align:center">${tracks.length ? 'Nothing found' : 'Drop songs here, or add a folder'}</div>`));
         for (const t of list) {
             const li = h(`<div class="yt-song" data-id="${esc(t.id)}"><span class="c">${t.art ? '' : Y.icon('note', 'rgba(255,255,255,.45)', 11)}</span><span class="n">${esc(t.name)}${t.artist ? `<small>${esc(t.artist)}</small>` : ''}</span><button type="button" title="Rename" data-a="pen">${Y.icon('pen', '#fff', 11)}</button><button type="button" title="Remove" data-a="bin">${Y.icon('bin', '#fff', 11)}</button><span class="l">${t.len ? fmt(t.len) : ''}</span></div>`);
@@ -10165,11 +9784,21 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     });
     Y.menu.addPage({ id: 'music', label: 'Music', icon: 'note', color: '#1db954', order: 46, render });
     const cutTo = (s, n) => esc(s.length > n ? s.slice(0, n - 2).trim() + '...' : s);
-    Y.hud.add({ id: 'music', mod: 'music', anchor: 'tr', order: 30, every: 250, label: 'Now playing', render: () => {
+    const LINE = 118;
+    let boxOf = null, boxHtml = '';
+    function songBox() {
+        if (boxOf && boxOf[0] === cur && boxOf[1] === cur.name && boxOf[2] === cur.artist) return boxHtml;
+        boxOf = [cur, cur.name, cur.artist];
+        return (boxHtml = `<div style="display:flex;align-items:center;gap:8px;text-align:left">${cur.art ? `<img src="${cur.art}" alt="" style="width:30px;height:30px;display:block">` : Y.icon('note', '#7fd8d0', 13)}<div style="min-width:${LINE}px"><div>${cutTo(cur.name, 30)}</div>${cur.artist ? `<div class="yt-dim" style="font-size:.84em">${cutTo(cur.artist, 30)}</div>` : ''}<div style="height:2px;margin-top:3px;background:rgba(255,255,255,.25);overflow:hidden"><div class="yt-mline" style="height:2px;background:#7fd8d0;transform-origin:0 0;transform:scaleX(0)"></div></div></div></div>`);
+    }
+    Y.hud.add({ id: 'music', mod: 'music', anchor: 'tr', order: 30, every: 500, label: 'Now playing', render: () => {
         if (!mod.o.hud) return null;
-        if (cur && !audio.paused) return `<div style="display:flex;align-items:center;gap:8px;text-align:left">${cur.art ? `<img src="${cur.art}" alt="" style="width:30px;height:30px;display:block">` : Y.icon('note', '#7fd8d0', 13)}<div style="min-width:118px"><div>${cutTo(cur.name, 30)}</div>${cur.artist ? `<div class="yt-dim" style="font-size:.84em">${cutTo(cur.artist, 30)}</div>` : ''}<div style="height:2px;margin-top:3px;background:rgba(255,255,255,.25)"><div style="height:2px;width:${Math.round(part() * 100)}%;background:#7fd8d0"></div></div></div></div>`;
+        if (cur && !audio.paused) return songBox();
         const o = far(); if (o && o.playing()) return `${Y.icon('note', o.color, 10)} ${cutTo(o.title(), 34)}`;
         return null;
+    }, after(el) {
+        const l = el.querySelector('.yt-mline'), at = Math.round(part() * LINE) / LINE; if (!l || l.at === at) return;
+        l.at = at; l.style.transform = `scaleX(${at})`;
     } });
     const pages = [];
     Y.music = { play, toggle, next: () => next(false), prev, spotify: openSpotify, add: addFiles, list: () => tracks.slice(), audio, now: () => cur, song, clock, seek,
@@ -10187,7 +9816,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// YouTube Music through YouTube's own player, and Spotify with your own account.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -10197,8 +9825,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const M = Y.music;
     const script = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = () => rej(new Error(src + ' did not load')); document.head.appendChild(s); });
 
-    // youtube music
-    // YouTube wants its video on screen while it plays, so minimized it's still there as a little picture in the bar
     const yt = { player: null, box: null, playing: false, at: 0, len: 0, name: '', by: '', id: '', list: '', small: false, mini: false, loading: null };
     function parseTube(s) {
         let u; try { u = new URL(String(s || '').trim()); } catch (e) { return null; }
@@ -10276,7 +9902,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         b.classList.toggle('small', yt.small && !yt.mini); b.classList.toggle('mini', yt.mini);
         b.querySelector('[data-a=size]').textContent = yt.small ? 'Bigger' : 'Smaller'; b.querySelector('[data-a=mini]').textContent = yt.mini ? 'Open' : 'Minimize';
         tubeTitle();
-        // when you moved it, it keeps the side of the screen it's on
         if (b.style.left) {
             const r = b.getBoundingClientRect(), x = was.left + was.width / 2 > innerWidth / 2 ? was.right - r.width : was.left, y = was.top + was.height / 2 > innerHeight / 2 ? was.bottom - r.height : was.top;
             b.style.left = clamp(x, 0, Math.max(0, innerWidth - r.width)) + 'px'; b.style.top = clamp(y, 0, Math.max(0, innerHeight - r.height)) + 'px';
@@ -10295,7 +9920,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             yt.name = d.title; yt.by = String(d.author || '').replace(/ - Topic$/, ''); yt.id = d.video_id || yt.id; tubeTitle();
             const all = songs(), it = all.find(x => x.url === yt.url);
             if (it && !it.name) { it.name = (yt.list && !yt.first ? '' : d.title).slice(0, 90) || d.title.slice(0, 90); Y.data('youtube', all); M.repage(); }
-        } catch (e) { /* not ready */ }
+        } catch (e) {}
     }
     const TUBE_ERR = { 100: 'That video is gone or private', 101: 'Its owner only allows it on YouTube itself', 150: 'Its owner only allows it on YouTube itself' };
     function tubeState(e) {
@@ -10343,10 +9968,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // your spotify account
-    // Spotify only lets an app play whole songs for up to 5 people its owner put on a list. So there is no YetiClient app:
-    // everybody makes their own one, which is free, and pastes its Client ID here. Nothing of this goes to the Yeti server.
-    const BACK = 'https://miniblox.io/robots.txt', KEY = 'yeti.spotify';   // an empty page, so signing in doesn't load the game twice
+    const BACK = 'https://miniblox.io/robots.txt', KEY = 'yeti.spotify';
     const SCOPE = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private user-library-read';
     const keep = v => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) {} return v; };
     const me = { t: (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })(), who: null, sdk: null, dev: '', st: null, stAt: 0, found: null, lists: null, waiting: null, q: '', open: null, run: null };
@@ -10369,10 +9991,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     async function api(path, method, body, tries) {
         const r = await fetch('https://api.spotify.com/v1' + path, { method: method || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + await access() }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
         if (r.status === 204 || r.status === 202) return null;
-        const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* some answers are plain text */ }
+        const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
         if (r.ok) return j;
         const full = r.status === 429 && /QUOTA_EXCEEDED/.test(t);
-        // long playlists take a lot of requests, so wait when Spotify asks for it
         if (r.status === 429 && !method && !full && (tries || 0) < 4) {
             const secs = +r.headers.get('Retry-After') || 2 ** ((tries || 0) + 1);
             if (secs <= 30) { await wait(secs * 1000); return api(path, method, body, (tries || 0) + 1); }
@@ -10384,7 +10005,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     async function signIn(id) {
         id = String(id || '').trim(); if (!/^[0-9a-f]{32}$/i.test(id)) { Y.toast('A Client ID is 32 letters and numbers long'); return; }
         const v = b64(crypto.getRandomValues(new Uint8Array(48))), state = 'yeti' + b64(crypto.getRandomValues(new Uint8Array(12)));
-        // open the window right away, browsers block it when you wait
         const w = window.open('about:blank', 'yeti-spotify', 'width=480,height=720'); if (!w) { Y.toast('Allow pop-ups for Miniblox, then try again'); return; }
         const c = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
         me.waiting = { v, state, id }; Y.data('spotifyApp', id);
@@ -10398,7 +10018,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         M.repage();
     };
     function signOut() { try { if (me.sdk) me.sdk.disconnect(); } catch (e) {} Object.assign(me, { t: keep(null), who: null, sdk: null, dev: '', st: null, found: null, lists: null, open: null, run: null }); accountPart.asked = false; M.left('account'); M.repage(); }
-    // this browser tab shows up as a speaker in Spotify
     let starting = null;
     function start() {
         if (me.dev) return Promise.resolve();
@@ -10447,7 +10066,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         me.lists = [{ liked: true, name: 'Liked Songs', by: '' }, ...all.map(p => ({ ctx: p.uri, id: p.id, name: p.name, by: p.owner && p.owner.display_name || '', art: pic(p), total: (p.items || p.tracks || {}).total }))];
     }
 
-    // the songs in a playlist, loaded while you scroll. A search needs all of them
     const FIELDS = 'next,total,items(is_local,item(uri,name,type,duration_ms,artists(name),album(images),show(name),images))';
     const count = n => n + (n === 1 ? ' song' : ' songs');
     const time = s => { s = Math.round(s || 0); const m = Math.floor(s / 60); return (m > 59 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
@@ -10459,7 +10077,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 const r = await api(l.liked ? '/me/tracks?limit=50&offset=' + l.from : `/playlists/${encodeURIComponent(l.id)}/items?` + new URLSearchParams({ limit: 100, offset: l.from, additional_types: 'track,episode', fields: FIELDS }));
                 if (!r || !Array.isArray(r.items)) throw Object.assign(new Error('no songs'), { status: 403 });
                 r.items.forEach((i, n) => {
-                    const t = i && (i.item || i.track); if (!t || !t.uri) return;   // taken off Spotify
+                    const t = i && (i.item || i.track); if (!t || !t.uri) return;
                     l.songs.push({ uri: t.uri, at: l.from + n, name: t.name || 'Unknown', by: (t.artists || []).map(a => a.name).filter(Boolean).join(', ') || t.show && t.show.name || '', art: pic(t.album || t), len: t.duration_ms / 1000, local: !!i.is_local || /^spotify:local:/.test(t.uri) });
                 });
                 l.from += r.items.length; if (r.total != null) l.total = r.total;
@@ -10474,13 +10092,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     const uris = t => t ? [t.uri, t.linked_from && t.linked_from.uri].filter(Boolean) : [];
     const current = st => uris(st && st.track_window && st.track_window.current_track);
-    // Liked Songs isn't a playlist Spotify can start by itself. It gets 100 songs at a time, and the next 100 after the last one
     const moreIn = r => r.to < r.l.songs.length || !r.l.done;
     const inRun = st => !!me.run && current(st).some(u => me.run.uris.includes(u));
     const atLast = st => inRun(st) && (st.shuffle ? !(st.track_window.next_tracks || []).length : current(st).includes(me.run.uris[me.run.uris.length - 1]));
     function ranOut(old, s) {
         if (!me.run || !s || !old || old.paused || !atLast(old)) return false;
-        if (/^spotify:(playlist|album|artist):/.test(s.context && s.context.uri || '')) { me.run = null; return false; }   // you started something else
+        if (/^spotify:(playlist|album|artist):/.test(s.context && s.context.uri || '')) { me.run = null; return false; }
         return s.paused ? s.position === 0 : !inRun(s);
     }
     function runOn() { const r = me.run; me.run = null; if (r && moreIn(r)) playFrom(r.l, r.to); }
@@ -10488,7 +10105,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const x = l.songs[i];
         if (!l.liked) {
             if (!x) return;
-            // by its link, so it's still the right song when the playlist changed. The same song twice needs its number
             return put({ context_uri: l.ctx, offset: l.songs.findIndex(y => y.uri === x.uri) < i ? { position: x.at } : { uri: x.uri } });
         }
         try { while (!l.done && l.songs.length < i + 50) await more(l); } catch (e) { if (!l.songs[i]) return say(e); }
@@ -10506,7 +10122,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (x.ctx || x.liked) return openList(x);
         const i = me.found.indexOf(x); put({ uris: me.found.slice(i).concat(me.found.slice(0, i)).map(t => t.uri) });
     };
-    // the song that's playing
     function mark() {
         const l = me.open; if (!l || !l.box) return;
         const now = current(me.st); for (const r of l.box.children) r.classList.toggle('cur', now.includes(r.dataset.uri));
@@ -10527,7 +10142,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         l.foot.textContent = l.err || (!l.done && (q || !l.songs.length) ? l.songs.length ? `Searching, ${l.songs.length} of ${l.total}` : 'Loading' : l.shown ? '' : q ? 'Nothing found' : 'No songs in here');
         if (l.err && !l.shut) { const b = h('<button type="button" class="yt-btn">Try again</button>'); b.onclick = () => { l.err = ''; draw(l); fill(l); }; l.foot.appendChild(b); }
     }
-    // goes on until the list is full or, when you search, until every song was looked at
     async function fill(l) {
         if (l.filling) return; l.filling = true;
         try {
@@ -10544,7 +10158,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return r;
     };
 
-    // the page
     const input = (hint, button, go) => {
         const r = h(`<div style="display:flex;gap:6.8px"><input class="yt-in" type="text" placeholder="${esc(hint)}" style="flex:1"><button type="button" class="yt-btn go">${esc(button)}</button></div>`), i = r.querySelector('input');
         r.querySelector('button').onclick = () => go(i.value); i.addEventListener('keydown', e => { if (e.key === 'Enter') go(i.value); });
@@ -10631,8 +10244,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         } finally { clearTimeout(t); }
     }
 
-    // finding the song
-    // "Somebody - Something (Official Video) [4K]" is what videos are called
     const NOISE = /\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|8k|m\/?v|remaster(ed)?|explicit|clip|colou?r coded|subtitles?|sub)\b[^)\]]*[)\]]/gi;
     const GUEST = /\s*[([]\s*(feat|ft|featuring|with|prod)\b[^)\]]*[)\]]|\s+(feat|ft|featuring)\.?\s.*$/gi;
     const VERSION = /\s+-\s+[^-]*\b(remaster(ed)?|version|edit|mix|mono|stereo|soundtrack)\b[^-]*$/i;
@@ -10654,7 +10265,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const t = like(tidy(x.trackName), w.title), a = w.by ? like(x.artistName, w.by) : 0.5, d = off(x, w);
         if (t < 0.5 || w.by && a < 0.3) return -1;
         let p = t * 3 + a * 3 + (d === null ? 0 : d <= 2 ? 3 : d <= 5 ? 1.5 : d <= 15 ? 0 : -3) + (x.syncedLyrics ? 2 : x.plainLyrics ? 0.5 : 0) + (x.hasWordSync && (d === null || d <= 2) ? 0.8 : 0);
-        // no idea who it's by: the one that is in there the most often is most likely it
         if (!w.by) p += all.filter(y => plain(y.artistName) === plain(x.artistName) && (d === null || off(y, w) <= 2)).length / all.length * 3;
         return p;
     }
@@ -10665,14 +10275,13 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const tries = [() => ask('search', w.by ? { track_name: w.title, artist_name: w.by } : { track_name: w.title })];
         if (w.by && w.len) tries.push(() => ask('get', { track_name: w.title, artist_name: w.by, duration: Math.round(w.len) }));
         tries.push(() => ask('search', { q: (w.by + ' ' + w.title).trim() }));
-        if (s.video && s.by && like(s.by, w.by) < 0.3) tries.push(() => ask('search', { track_name: w.by, artist_name: w.title }));   // "Song - Artist"
+        if (s.video && s.by && like(s.by, w.by) < 0.3) tries.push(() => ask('search', { track_name: w.by, artist_name: w.title }));
         let went = 0, err = null;
         for (const go of tries) { try { add(await go()); went++; } catch (e) { err = e; } if (sure()) break; }
         if (!went) throw err;
         return { list, pick: best() };
     }
 
-    // reading the words: [{at, end, text, words: [{at, text}]}], times in seconds
     const CJK = /[\u3040-\u30ff\u3400-\u9fff]/, RTL = /[\u0590-\u08ff]/;
     const pieces = s => RTL.test(s) ? [s] : CJK.test(s) ? s.match(/[\u3040-\u30ff\u3400-\u9fff][^\w\u3040-\u30ff\u3400-\u9fff]*|[^\u3040-\u30ff\u3400-\u9fff]+/g) : s.match(/\S+\s*/g) || [];
     function unquote(v) {
@@ -10681,7 +10290,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (v[0] === '"') return JSON.parse(v);
         return v;
     }
-    // LRCLIB's own format has a time for every word, for some songs. It's YAML, but always these few keys
     function fromFile(y) {
         const out = []; let on = false, line = null, word = null;
         for (const raw of String(y || '').split('\n')) {
@@ -10689,7 +10297,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             if (!raw.trim()) continue;
             const m = /^(\s*)(- )?(\w+):(?: (.*))?$/.exec(raw); if (!m) return null;
             const [, pad, dash, key, val = ''] = m;
-            if (!pad && !dash) break;   // the next part of the file
+            if (!pad && !dash) break;
             if (dash && !pad) { line = { words: [] }; word = null; out.push(line); } else if (dash) { word = {}; line.words.push(word); }
             const o = word && pad.length + (dash ? 2 : 0) > 2 ? word : line;
             if (key === 'text') { if (/^[|>]/.test(val)) return null; o.text = unquote(val); } else if (key === 'start_ms') o.at = val / 1000; else if (key === 'end_ms') o.end = val / 1000;
@@ -10705,7 +10313,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
         return out.sort((a, b) => a.at - b.at);
     }
-    // no times for the words: long ones take longer to sing
     function spread(l, till) {
         const p = pieces(l.text), all = p.reduce((n, w) => n + w.length + 1, 0), len = Math.min((till - l.at) * 0.9, 0.5 + all * 0.085);
         let n = 0;
@@ -10713,7 +10320,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     function read(x) {
         if (!x) return { lines: [], timed: false };
-        let lines = null; try { lines = x.hasWordSync ? fromFile(x.lyricsfile) : null; } catch (e) { /* the normal ones will do */ }
+        let lines = null; try { lines = x.hasWordSync ? fromFile(x.lyricsfile) : null; } catch (e) {}
         lines = lines || fromLrc(x.syncedLyrics);
         if (!lines.length) return { lines: String(x.plainLyrics || '').split(/\r?\n/).map(t => ({ text: t.trim() })), timed: false };
         lines.forEach((l, i) => {
@@ -10725,10 +10332,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         });
         return { lines, timed: true };
     }
-    // the same words with the times you pressed yourself, one for every line that isn't empty
     function retime(w, mine, len) {
         const L = w.lines.filter(l => l.text), n = Math.min(mine.length, L.length); if (!n) return w;
-        // stopped halfway: the lines after that move along with the last one, or share what's left of the song
         const last = mine[n - 1], by = w.timed ? last - L[n - 1].at : 0, gap = Math.max(1.5, ((len || last + (L.length - n + 1) * 4) - last) / (L.length - n + 1));
         const at = []; L.forEach((l, i) => { const t = i < n ? mine[i] : w.timed ? l.at + by : last + (i - n + 1) * gap; at.push(i ? Math.max(t, at[i - 1] + 0.05) : Math.max(0, t)); });
         const lines = L.map((l, i) => {
@@ -10741,10 +10346,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return { lines, timed: true, mine: true };
     }
 
-    // the song that's on
     const S = { id: '', song: null, since: 0, state: '', list: [], pick: null, words: read(null), shift: 0, speed: 1, i: -1 };
     const cache = new Map();
-    const fixes = () => Y.data('lyricFixes') || {};   // what you changed: other words, or earlier and later
+    const fixes = () => Y.data('lyricFixes') || {};
     function fix(more) {
         const f = fixes(), had = f[S.id] || {}, all = Object.keys(f);
         delete f[S.id]; f[S.id] = Object.assign(had, more); if (all.length > 100) delete f[all[0]];
@@ -10775,13 +10379,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (!s) { if (S.id) { reset(); fill(); } return; }
         if (s.id !== S.id) { reset(); Object.assign(S, { id: s.id, since: t, state: 'wait' }); fill(); }
         S.song = s;
-        // the players say what's on a moment before they know how long it is
         if (S.state === 'wait' && s.title && t - S.since > (s.mine ? 0 : 900) && (s.len || s.cut || t - S.since > 4303)) start();
     }, 250);
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Where the song is. The players only say it now and then, so count on by yourself in between
     const ck = { raw: NaN, t: 0, pos: 0, on: false };
     function where() {
         const c = M.clock(), t = now();
@@ -10792,7 +10394,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     const lead = () => S.shift - (mod.o.late || 0);
     const seekTo = l => { V.hands = 0; ck.pos = 0; M.seek(Math.max(0, (l.at - lead()) / S.speed)); };
-    // timing
     const say = v => { v = Math.round(v * 100) / 100; return v ? Math.abs(v) + 's ' + (v > 0 ? 'earlier' : 'later') : 'on time'; };
     function shiftTo(v) { S.shift = Math.round(Math.min(600, Math.max(-600, v)) * 100) / 100; S.i = -1; fix({ shift: S.shift }); clocks(); }
     const lineNow = l => shiftTo(S.shift + l.at - where());
@@ -10803,7 +10404,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return best;
     }
     const byKey = f => () => { if (!follows()) { Y.toast('No words with times right now'); return; } f(); Y.toast('Words ' + say(S.shift)); };
-    // the line for that spot, -1 before the first one
     function lineAt(p) {
         const L = S.words.lines; let i = S.i;
         if (i >= L.length || i >= 0 && L[i].at > p) i = -1;
@@ -10812,7 +10412,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     const follows = () => S.state === 'ok' && S.words.timed && !(S.song && S.song.cut);
 
-    // the page
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-lyr{height:min(420px,48vh);min-height:180px;overflow-y:auto;background:rgba(0,0,0,.22);padding:14px 8px}
@@ -10869,8 +10468,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         f.appendChild(h(`<span>${say || (x ? esc(x.trackName + ' by ' + x.artistName) + '. ' : '')}${say ? ' ' : ''}Words from <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">lrclib.net</a>.</span>`));
         if (S.id && S.state !== 'wait' && S.state !== 'looking') f.appendChild(btn(V.other ? 'Back' : 'Wrong song?', '', () => { V.other = !V.other; V.found = null; V.q = ''; fill(); }));
     }
-    // everything about when the words come
-    let clocks = () => {};   // puts the numbers in there right again
+    let clocks = () => {};
     function timing() {
         const box = V.time; if (!box) return; box.textContent = ''; clocks = () => {};
         if (S.state !== 'ok' || V.other || V.tap || S.song && S.song.cut) return;
@@ -10893,7 +10491,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         ui.optionRows(mod, s.rows, l => /every song|Words earlier|Words later|starts now/.test(l));
         box.appendChild(s);
     }
-    // your own times: the song starts over, and every press is the next line
     function tapStart() {
         const rows = []; S.words.lines.forEach((l, i) => { if (l.text) rows.push(i); });
         V.aim = false; V.tap = { rows, at: [] }; ck.pos = 0; M.seek(0); if (!M.clock().on) M.toggle();
@@ -10912,7 +10509,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const T = V.tap;
         const hit = () => { if (V.tap !== T) return; where(); T.at.push(Math.round((ck.pos - (mod.o.late || 0)) * 100) / 100); if (T.at.length === T.rows.length) tapEnd(true); else tapDraw(); };
         const b = btn('Next line', 'Space does the same', null);
-        // when it goes down, not when it comes back up
         b.addEventListener('pointerdown', e => { if (e.button === 0) hit(); });
         b.addEventListener('keydown', e => { if (['Space', 'Enter', 'ArrowDown'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) hit(); } });
         b.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); });
@@ -10920,7 +10516,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         f.append(h('<span>Press Space or the button when the yellow line starts.</span>'), b, back, btn('Save', 'Lines you didn\'t get to follow the last one', () => tapEnd(true)), btn('Cancel', '', () => tapEnd(false)));
         b.focus({ preventScroll: true }); V.box.scrollIntoView({ block: 'start' }); tapDraw();
     }
-    // pick the right song yourself
     function others(box) {
         const w = S.song ? wanted(S.song) : { title: '', by: '' };
         const r = h('<div style="display:flex;gap:6.8px;margin:0 6px 10px"><input class="yt-in" type="text" placeholder="Song and artist" style="flex:1"><button type="button" class="yt-btn go">Search</button></div>'), i = r.querySelector('input');
@@ -10937,7 +10532,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (!list.children.length) list.appendChild(h('<div class="yt-empty">Nothing found</div>'));
         box.appendChild(list);
     }
-    // keeps the line in the middle, unless you scrolled a moment ago
     function follow() {
         if (!page() || V.other || V.tap || !follows()) return;
         const i = lineAt(where()); if (i === V.cur) return;
@@ -10958,7 +10552,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     setInterval(() => { try { follow(); } catch (e) { Y.WARN('lyrics page', e); } }, 100);
 
-    // nothing playing: next time the page starts with your songs again
     Y.on('menu', shown => { if (!shown && !M.song()) V.open = false; });
 
     const mod = Y.define({
@@ -10984,7 +10577,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         },
         extraRows(into, ui) { if (!V.open) into.appendChild(ui.buttonsRow('The whole song', 'Also on the Music page.', [{ label: 'Open', onClick: () => show(true) }])); }
     });
-    // this was one setting before
     const old = Y.mods.opt(mod, 'where');
     if (old) { Y.mods.setOpt(mod, 'world', old !== 'sky'); Y.mods.setOpt(mod, 'sky', old !== 'world'); Y.mods.setOpt(mod, 'where', undefined); }
     Y.lyrics = { mod, open: () => V.open, show, button, render, state: S, where, lineAt, follows, read, retime, closest, shiftTo, find, wanted };
@@ -11000,10 +10592,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Lyrics in 3D. In the world a line stands a few blocks in front of you and stays there while you walk around it.
-// Above the horizon it's bent around you behind everything else, so hills and houses cover it.
-// And up in the sky it's painted on the sky itself, a few times around you, with the clouds in front.
-// Look up high and it turns towards you. In a fight it bends around the player you hit.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -11011,13 +10599,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     Y.__lyrics3d = true;
     const { clamp } = Y, L = Y.lyrics, mod = L.mod;
     const now = () => performance.now();
-    const EM = 72, PAD = 14, ROW = 1.22;   // the letters in the picture: size, room around them, line height
+    const EM = 72, PAD = 14, ROW = 1.22;
 
-    // colors of what's around you
     const TAU = Math.PI * 2, GREY = 12;
-    const seen = { bins: new Float32Array(13 * 4), sky: 0, all: 0, next: 0, detect: 0 };
+    const seen = { bins: new Float32Array(13 * 4), sky: 0, all: 0, next: 0, detect: 0, turn: 0 };
     let near = { w: null, k: '', c: null };
-    // the map already knows a color for every block
     function block(w, x, y, z) {
         const B = window.__BLOXMAP__; if (!B || !B.scanner.access || y < 0) return null;
         const k = (x >> 4) + ',' + (z >> 4);
@@ -11027,15 +10613,15 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return o && typeof o.rgb === 'object' ? o : null;
     }
     const f3 = [0, 0, 0], eye = [0, 0, 0];
-    let yaw = 0, rise = 0;   // which way you look, and how high up
-    // a few looks in every direction, more of them to the front. Old ones fade, so the colors change while you walk
-    function look(g) {
-        const w = g.world, B = window.__BLOXMAP__, b = seen.bins; near.k = '';
-        if (B && !B.scanner.access && now() > seen.detect) { seen.detect = now() + 2000; try { B.scanner.detect(); } catch (e) { /* the world isn't there yet */ } }
-        for (let i = 0; i < b.length; i++) b[i] *= 0.75;
-        seen.sky *= 0.75; seen.all *= 0.75;
-        for (let n = 0; n < 34; n++) {
-            const wide = n % 2 ? 1 : 0.45, a = Math.random() * TAU, up = Math.random() * 1.3 - 0.8;
+    let yaw = 0, rise = 0;
+    const RAYS = 34;
+    function look(g, rays) {
+        const w = g.world, B = window.__BLOXMAP__, b = seen.bins, fade = Math.pow(0.75, rays / RAYS); near.k = '';
+        if (B && !B.scanner.access && now() > seen.detect) { seen.detect = now() + 2000; try { B.scanner.detect(); } catch (e) {} }
+        for (let i = 0; i < b.length; i++) b[i] *= fade;
+        seen.sky *= fade; seen.all *= fade;
+        for (let n = 0; n < rays; n++) {
+            const wide = seen.turn++ % 2 ? 1 : 0.45, a = Math.random() * TAU, up = Math.random() * 1.3 - 0.8;
             let dx = f3[0] + Math.cos(a) * wide * 1.4, dy = f3[1] * 0.6 + up * wide, dz = f3[2] + Math.sin(a) * wide * 1.4;
             const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
             let hit = null, d = 1.5;
@@ -11051,22 +10637,19 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const x = Math.max(r, g, b), d = x - Math.min(r, g, b); if (!d) return 0;
         return ((x === r ? (g - b) / d + 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) / 6;
     }
-    // the same color, but bright enough to read
     function bright(r, g, b, light) {
         const x = Math.max(r, g, b) / 255, n = Math.min(r, g, b) / 255, l0 = (x + n) / 2, d = x - n, h = hue(r, g, b);
         let s = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, l = light;
-        if (d < 0.08) { s = Math.min(s, 0.18); l = 0.87; } else { s = clamp(s * 1.2 + 0.2, 0.45, 0.95); if (h > 0.55 && h < 0.8) l += 0.05; }   // blue looks darker than it is
+        if (d < 0.08) { s = Math.min(s, 0.18); l = 0.87; } else { s = clamp(s * 1.2 + 0.2, 0.45, 0.95); if (h > 0.55 && h < 0.8) l += 0.05; }
         const c = (1 - Math.abs(2 * l - 1)) * s, m = l - c / 2, k = h * 6, t = c * (1 - Math.abs(k % 2 - 1));
         return [[c, t, 0], [t, c, 0], [0, c, t], [0, t, c], [t, 0, c], [c, 0, t]][Math.floor(k) % 6].map(v => v + m);
     }
     const hexOf = s => { const n = parseInt(String(s || '#ffffff').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-    // up to four colors, the most common one first
     function palette(g, sky) {
         const b = seen.bins, got = [], light = sky ? 0.76 : 0.63;
         for (let i = 0; i < 13; i++) if (b[i * 4 + 3] > 0.4) got.push([b[i * 4 + 3], b[i * 4] / b[i * 4 + 3], b[i * 4 + 1] / b[i * 4 + 3], b[i * 4 + 2] / b[i * 4 + 3]]);
         got.sort((x, y) => y[0] - x[0]);
         const out = got.filter(x => x[0] > got[0][0] * 0.16).slice(0, 3).map(x => bright(x[1], x[2], x[3], light));
-        // and the sky, when you see enough of it: orange in the evening, blue during the day
         const gs = g.gameScene, sun = gs.sun, col = gs.sky && gs.sky.color;
         if (seen.all && seen.sky / seen.all > 0.12 && sun && sun.sun && sun.sun.visible) {
             const up = sun.offset.y / (sun.sunDist || 1);
@@ -11076,23 +10659,29 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return out.length ? out : [[1, 1, 1]];
     }
 
-    // the picture of one line, with the spot of every word in it
     const font = px => `${px}px 'Miniblox-Regular', sans-serif`;
     const pen = document.createElement('canvas').getContext('2d');
+    const wides = new Map();
+    function wideOf(text) {
+        let w = wides.get(text); if (w !== undefined) return w;
+        if (wides.size > 3000) wides.clear();
+        if (!document.fonts || document.fonts.check(font(EM))) wides.set(text, w = pen.measureText(text).width); else w = pen.measureText(text).width;
+        return w;
+    }
     function lay(line, wide) {
         pen.font = font(EM);
-        const words = line.words.map(w => ({ at: w.at, text: w.text, w: pen.measureText(w.text).width })), all = words.reduce((n, w) => n + w.w, 0);
-        const rows = [[]], fit = all / Math.max(1, Math.ceil(all / wide)) * 1.08;   // rows of about the same length
+        const words = line.words.map(w => ({ at: w.at, text: w.text, w: wideOf(w.text) })), all = words.reduce((n, w) => n + w.w, 0);
+        const rows = [[]], fit = all / Math.max(1, Math.ceil(all / wide)) * 1.08;
         let x = 0;
         for (const w of words) {
-            if (x && x + pen.measureText(w.text.trimEnd()).width > fit) { rows.push([]); x = 0; }
+            if (x && x + wideOf(w.text.trimEnd()) > fit) { rows.push([]); x = 0; }
             w.x = x; x += w.w; rows[rows.length - 1].push(w);
         }
-        for (const r of rows) { const z = r[r.length - 1]; z.w = pen.measureText(z.text.trimEnd()).width; r.wide = z.x + z.w; }
+        for (const r of rows) { const z = r[r.length - 1]; z.w = wideOf(z.text.trimEnd()); r.wide = z.x + z.w; }
         return rows;
     }
     function paint(cv, rows, sky) {
-        const w = Math.max(...rows.map(r => r.wide)) + PAD * 2, k = Math.min(1, 2048 / w);
+        const w = Math.max(...rows.map(r => r.wide)) + PAD * 2, k = Math.min(1, 1400 / w);
         cv.width = Math.ceil(w * k); cv.height = Math.ceil((rows.length * EM * ROW + PAD * 2) * k);
         const c = cv.getContext('2d'); c.scale(k, k); c.font = font(EM); c.textBaseline = 'middle'; c.lineJoin = 'round';
         rows.forEach((r, i) => {
@@ -11104,24 +10693,19 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return { w, h: rows.length * EM * ROW + PAD * 2 };
     }
 
-    // One line in 3D. Every word is its own strip, so it can light up by itself.
-    // There are two of these for each place: the line that's on and the one that's fading out
     let C = null, loading = false;
     function slot(k) {
         const sky = k === 'sky' || k === 'high';
         const cv = document.createElement('canvas'); cv.width = cv.height = 4;
         const mat = new C.MeshBasicMaterial({ map: new C.CanvasTexture(cv), transparent: true, vertexColors: true, depthWrite: false, side: 2, fog: false, toneMapped: false });
         if (sky) {
-            // as far away as it gets
             mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = gl_Position.w * 0.999995;'); };
             mat.customProgramCacheKey = () => 'yt-sky-words';
         }
         return { sky, high: k === 'high', ring: k === 'fight', cv, mat, mesh: null, line: null, words: [], born: 0, dying: 0, yaw: 0, away: 0 };
     }
-    let shape = 1.78;   // the screen, wide or tall
-    const BEND = 100;   // how far out the sky ones are, it only has to be more than the camera can cut off
-    // How to fit a line on the sky four times around you, or three times when that makes it a lot bigger.
-    // The higher up, the less room there is until the next one
+    let shape = 1.78;
+    const BEND = 100;
     function around(line, want, low) {
         let best = null;
         for (const times of [4, 3]) {
@@ -11133,13 +10717,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                     return a < 1 && Math.atan2(Math.sin(a), Math.cos(a) * Math.cos(up)) < Math.PI / times - 0.04;
                 });
                 while (e > 0.02 && !fits()) e *= 0.96;
-                if (!top || e > top.em * 0.98) top = { rows: r, em: e, times, tilt: low + r.length * ROW * e / 2 };   // fewer rows when the letters are the same size
+                if (!top || e > top.em * 0.98) top = { rows: r, em: e, times, tilt: low + r.length * ROW * e / 2 };
             }
             if (!best || top.em > best.em * 1.15) best = top;
         }
         return best;
     }
-    // How to fit it on an arch: how big the letters get when the inside of the arch is 1
     const SPAN = 3.5;
     function arch(line, want) {
         let top = null;
@@ -11152,8 +10735,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     function build(s, line, size) {
         drop(s);
-        const o = mod.o; let tilt = o.world ? 0.6 : 0.4;   // how high up, out of the way of the ones below
-        // em: radians per letter height up there, blocks down here
+        const o = mod.o; let tilt = o.world ? 0.6 : 0.4;
         let rows, em, times = 1;
         if (s.high) ({ rows, em, times, tilt } = around(line, 0.13 * size, o.sky ? tilt + 0.05 + 0.05 * Math.max(1, size) : o.world ? 0.5 : 0.45));
         else if (s.ring) ({ rows, em } = arch(line, 0.27 * size));
@@ -11166,17 +10748,16 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         tex.minFilter = 1008; tex.magFilter = 1006; tex.generateMipmaps = true; tex.anisotropy = 4;
         const pos = [], uv = [], idx = [], u = em / EM; s.words = [];
         for (let c = 0; c < times; c++) rows.forEach((r, i) => {
-            const mid = pic.h / 2 - PAD - (i + 0.5) * EM * ROW, far = 1 + (rows.length - i - 0.5) * ROW * em;   // the arch: middle of the row, and how far out that is
+            const mid = pic.h / 2 - PAD - (i + 0.5) * EM * ROW, far = 1 + (rows.length - i - 0.5) * ROW * em;
             const y1 = pic.h / 2 - (i ? PAD + i * EM * ROW : 0), y0 = pic.h / 2 - (i === rows.length - 1 ? pic.h : PAD + (i + 1) * EM * ROW);
             r.forEach((w, n) => {
-                const next = r[n + 1], back = q => /\s$/.test(q.text) ? 7 : 0;   // the outline starts a little before the word
+                const next = r[n + 1], back = q => /\s$/.test(q.text) ? 7 : 0;
                 const x0 = r.left + w.x - (n ? back(r[n - 1]) : PAD), x1 = next ? r.left + next.x - back(w) : r.left + w.x + w.w + PAD;
                 const cuts = s.sky || s.ring ? Math.max(1, Math.ceil((x1 - x0) * u / 0.06)) : 1, from = pos.length / 3;
                 for (let q = 0; q <= cuts; q++) {
                     const x = x0 + (x1 - x0) * q / cuts, a = (x - pic.w / 2) * u;
                     for (const y of [y0, y1]) {
                         if (s.sky) {
-                            // around you at eye height and then tilted up, so it stays straight when you look at it
                             const e = y * u, up = Math.sin(e), out = Math.cos(a) * Math.cos(e);
                             const px = Math.sin(a) * Math.cos(e) * BEND, pz = (up * Math.sin(tilt) - out * Math.cos(tilt)) * BEND, tc = Math.cos(c / times * TAU), ts = Math.sin(c / times * TAU);
                             pos.push(px * tc + pz * ts, (up * Math.cos(tilt) + out * Math.sin(tilt)) * BEND, pz * tc - px * ts);
@@ -11185,7 +10766,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                     }
                     if (q) { const v = from + q * 2; idx.push(v - 2, v, v - 1, v - 1, v, v + 1); }
                 }
-                s.words.push({ at: w.at, from, to: pos.length / 3, copy: c });
+                s.words.push({ at: w.at, from, to: pos.length / 3, copy: c, was: -1 });
             });
         });
         const geo = new C.BufferGeometry(), n = pos.length / 3;
@@ -11198,9 +10779,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // where it goes: in front of you, a bit above what you look at, closer when there's a wall
-    const spot = { x: 0, y: 0, z: 0, yaw: 0, k: 1, d: 0, on: false };   // on: right on a wall
-    const upThere = () => mod.o.sky || mod.o.high;   // then the ones in the world stay low, out of the way
+    const spot = { x: 0, y: 0, z: 0, yaw: 0, k: 1, d: 0, on: false };
+    const upThere = () => mod.o.sky || mod.o.high;
     let flip = 1;
     const last = { x: 0, z: 0, t: 0, v: 0 };
     const SOFT = /grass$|^(tall_|short_)|fern|flower|tulip|dandelion|poppy|orchid|allium|daisy|lilac|rose|peony|sapling|torch|vine|snow$|carpet|rail|sign|button|lever|wheat|carrot|potato|beetroot|sugar_cane|bush|mushroom$/;
@@ -11209,7 +10789,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const w = g.world, a = side * 0.16, sx = -Math.sin(yaw), sz = -Math.cos(yaw), dx = sx * Math.cos(a) - sz * Math.sin(a), dz = sz * Math.cos(a) + sx * Math.sin(a);
         near.k = '';
         if (rise > 0.5 && !upThere()) {
-            // you look up: right where you look, as far as there's room
             const c = Math.cos(Math.min(rise, 1.45)), n = Math.sin(Math.min(rise, 1.45));
             let q = 1; while (q < 8 && !solid(w, eye[0] + dx * c * q, eye[1] + n * q, eye[2] + dz * c * q)) q += 0.25;
             spot.on = q < 2; q = spot.on ? 1.2 : q - 0.5;
@@ -11218,7 +10797,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             return spot;
         }
         const want = 7.5 + clamp(last.v * 1.2, 0, 7), steep = clamp(Math.tan(clamp(rise, -1, 1)), -0.25, upThere() ? 0 : 0.7) * 0.8;
-        // lower when there's a ceiling
         let d = 0, up = 0.9; const y = q => eye[1] + up + q * (0.05 + steep) * (up > 0.5 ? 1 : 0.4);
         for (const h of [0.9, 0.3, -0.2]) {
             const was = up; up = h;
@@ -11227,8 +10805,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             if (d > want * 0.6) break;
         }
         spot.on = d < 1.5; d = spot.on ? 1.2 : d < want ? d - 0.6 : want;
-        up *= clamp(d / 4, 0.3, 1);   // up close that would be over your head
-        // and room to the left and right
+        up *= clamp(d / 4, 0.3, 1);
         const k0 = Math.min(d / 7.5, 1.25), side0 = half * k0;
         const room = s => { let n = 0; while (n < side0 && !solid(w, eye[0] + dx * d - dz * n * s, y(d), eye[2] + dz * d + dx * n * s)) n += 0.25; return Math.min(n, side0); };
         const lf = spot.on ? side0 : room(-1), rt = spot.on ? side0 : room(1), k = k0 * clamp((lf + rt) / 2 / side0, 0.55, 1), off = (rt - lf) / 2;
@@ -11237,8 +10814,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     const turn = (a, b) => ((b - a) % TAU + TAU * 1.5) % TAU - Math.PI;
 
-    // The ones in the sky turn around you when you look up high, so the closest one is straight in front of you
-    const spin = (y, x, y2) => {   // around the up axis, then tilted, then around the up axis again, as a quaternion
+    const spin = (y, x, y2) => {
         const a = Math.sin(y / 2), b = Math.cos(y / 2), c = Math.sin(x / 2), d = Math.cos(x / 2), e = Math.sin(y2 / 2), f = Math.cos(y2 / 2);
         const qx = b * c, qy = a * d, qz = -a * c, qw = b * d;
         return [qx * f - qz * e, qy * f + qw * e, qz * f + qx * e, qw * f - qy * e];
@@ -11257,12 +10833,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const k = 1 - Math.exp(-dt * 5), sign = dot4(s.q, s.aim) < 0 ? -1 : 1; let n = 0;
         for (let i = 0; i < 4; i++) { s.q[i] += (s.aim[i] * sign - s.q[i]) * k; n += s.q[i] * s.q[i]; }
         n = Math.sqrt(n); for (let i = 0; i < 4; i++) s.q[i] /= n;
-        s.turned += ((up ? 1 : 0) - s.turned) * k;   // the other ones go away meanwhile
+        s.turned += ((up ? 1 : 0) - s.turned) * k;
     }
 
-    // A fight starts when you hit another player, or one close to you hits you. It never follows somebody you can't see
     const F = { who: null, t: 0, hit: 0, x: 0, y: 0, z: 0, r: 0, lost: 0, hurt: 0 };
     const FIGHT = 5218;
+    let sight = 0, clearNow = true, sightOf = null;
     const tellsOn = e => { const m = e.mesh; try { return !!m && !m.renderArmorOnly && !(e.isInvisible && e.isInvisible()) && !(e.isSpectator && e.isSpectator()); } catch (er) { return false; } };
     const chest = e => { const p = e.mesh && e.mesh.position || e.pos; return [p.x, p.y + (e.height || 1.8) * 0.55, p.z]; };
     function clearTo(w, c) {
@@ -11289,7 +10865,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         F.hurt = hurt;
         const e = F.who; if (!e) return false;
         const c = chest(e), d = Math.hypot(c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]), dead = e.dead || e.deathTime > 0 || e.getHealth && e.getHealth() <= 0;
-        F.lost = tellsOn(e) && clearTo(g.world, c) ? 0 : F.lost + dt;
+        if (e !== sightOf || t - sight > 100) { sight = t; sightOf = e; clearNow = clearTo(g.world, c); }
+        F.lost = tellsOn(e) && clearNow ? 0 : F.lost + dt;
         if (dead || t - F.t > FIGHT || d > 14 || F.lost > 1.2) { F.who = null; return false; }
         const r = clamp(d * 0.48, 1.12, 3.2), k = F.r ? Math.min(1, dt * 12) : 1;
         if (!F.lost) { F.x += (c[0] - F.x) * k; F.y += (c[1] - F.y) * k; F.z += (c[2] - F.z) * k; }
@@ -11297,7 +10874,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return true;
     }
 
-    const sets = { world: null, sky: null, high: null, fight: null }, LAST = s => s.high ? 1300 : 450;   // how long a line takes to go away
+    const sets = { world: null, sky: null, high: null, fight: null }, LAST = s => s.high ? 1300 : 450;
     let north = null;
     let pal = { world: null, sky: null, t: 0 };
     function shadeOf(s, i) {
@@ -11306,16 +10883,19 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     function color(s, i, p, t) {
         const c = shadeOf(s, i), one = mod.o.words, a = s.mesh.geometry.attributes.color, d = a.array, dying = s.dying ? clamp(1 - (t - s.dying) / LAST(s), 0, 1) : 1;
-        // slowly to a new color, not from one frame to the next
-        s.c = s.c && !s.fresh ? s.c.map((v, k) => v + (c[k] - v) * 0.04) : c.slice(); s.fresh = false;
-        const beat = s.ring ? Math.max(0, 1 - (t - F.hit) / 260) * 0.7 : 0;   // lights up when somebody gets hit
+        if (s.c && !s.fresh) for (let k = 0; k < 3; k++) s.c[k] = Math.abs(c[k] - s.c[k]) < 0.01 ? c[k] : s.c[k] + (c[k] - s.c[k]) * 0.04; else s.c = c.slice();
+        s.fresh = false;
+        const beat = s.ring ? Math.max(0, 1 - (t - F.hit) / 260) * 0.7 : 0;
         const [R, G, B] = beat ? s.c.map(v => v + (1 - v) * beat) : s.c, born = clamp((t - s.born) / (s.high ? 500 : 250), 0, 1);
+        const shade = (Math.round(R * 255) << 16 | Math.round(G * 255) << 8 | Math.round(B * 255)) >>> 0; let any = false;
         for (const w of s.words) {
-            const f = s.dying && one && p < w.at ? 0 : clamp((p - w.at) / (s.high ? 0.35 : 0.16), 0, 1), up = one ? 0 : 0.62;   // before it's sung: not there yet, or white and see-through
+            const f = s.dying && one && p < w.at ? 0 : clamp((p - w.at) / (s.high ? 0.35 : 0.16), 0, 1), up = one ? 0 : 0.62;
             const al = (up + (1 - up) * f) * born * dying * (s.turned && w.copy !== s.copy ? 1 - s.turned : 1);
+            const is = (Math.round(f * 63) * 256 + Math.round(al * 255)) * 16777216 + (f ? shade : 0); if (w.was === is) continue;
+            w.was = is; any = true;
             for (let v = w.from; v < w.to; v++) { d[v * 4] = 0.9 + (R - 0.9) * f; d[v * 4 + 1] = 0.9 + (G - 0.9) * f; d[v * 4 + 2] = 0.9 + (B - 0.9) * f; d[v * 4 + 3] = al; }
         }
-        a.needsUpdate = true;
+        if (any) a.needsUpdate = true;
     }
     function clear() { north = null; for (const k in sets) if (sets[k]) for (const s of sets[k]) drop(s); }
 
@@ -11328,7 +10908,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         yaw = Math.atan2(-e[2], e[0]); rise = Math.asin(clamp(f3[1], -1, 1));
         if (t - last.t > 200) { const s = (t - last.t) / 1000, v = ((eye[0] - last.x) * f3[0] + (eye[2] - last.z) * f3[2]) / s; last.v = s < 1 && Math.abs(v) < 60 ? last.v * 0.5 + v * 0.5 : 0; last.x = eye[0]; last.z = eye[2]; last.t = t; }
         const p = L.where(), i = L.follows() ? L.lineAt(p) : -1, line = i >= 0 ? L.state.words.lines[i] : null, live = line && line.text && p < line.end + 0.6 ? line : null;
-        if (mod.o.around && (live || !pal.world) && t > seen.next) { seen.next = t + 450; try { look(g); if (!pal.world) { look(g); look(g); } } catch (er) { if (!look.bad) { look.bad = true; Y.WARN('lyrics colors', er); } } }
+        if (mod.o.around && (live || !pal.world) && t > seen.next) { seen.next = t + 80; try { look(g, pal.world ? 6 : RAYS * 2); } catch (er) { if (!look.bad) { look.bad = true; Y.WARN('lyrics colors', er); } } }
         if (!pal.world || t - pal.t > 1000) pal = { world: palette(g, false), sky: palette(g, true), t };
         const war = mod.o.pvp && fight(g, dt);
         for (const k in sets) {
@@ -11353,7 +10933,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                     m.position.set(F.x, F.y, F.z); m.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)) * 0.8, Math.atan2(-dx, -dz), 0);
                     m.scale.setScalar(F.r * (1 + b * b * 0.1 + (s.dying ? (t - s.dying) / LAST(s) * 0.25 : 0)));
                 } else if (s.high) {
-                    // the old line goes up a little while it fades
                     face(s, dt); m.position.set(eye[0], eye[1], eye[2]); m.quaternion.set(s.q[0], s.q[1], s.q[2], s.q[3]); m.scale.y = s.dying ? 1 + (t - s.dying) / LAST(s) * 0.12 : 1;
                 } else if (s.sky) {
                     s.away = Math.abs(turn(s.yaw, yaw)) > 1 ? s.away + dt : 0; if (s.away > 0.8) s.going = true;
@@ -11361,16 +10940,15 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                     face(s, dt); m.position.set(eye[0], eye[1], eye[2]); m.quaternion.set(s.q[0], s.q[1], s.q[2], s.q[3]);
                 } else {
                     const dx = s.x - eye[0], dz = s.z - eye[2], d = Math.hypot(dx, dz), up = Math.atan2(s.y + s.tall * s.k / 2 - eye[1], d);
-                    const face = up > 0.8 ? yaw : Math.atan2(-dx, -dz), a = Math.abs(turn(yaw, face)), lean = clamp((up - 0.3) / 0.35, 0, 1);   // the higher up, the more it turns to you
+                    const face = up > 0.8 ? yaw : Math.atan2(-dx, -dz), a = Math.abs(turn(yaw, face)), lean = clamp((up - 0.3) / 0.35, 0, 1);
                     if (lean && !s.dying) s.yaw += turn(s.yaw, face) * Math.min(1, dt * 5) * lean;
-                    // you push it along when you walk up to it, until there's a wall
                     if (!s.dying && !s.to && last.v > 1 && a < 1 && up < 0.7 && d < Math.min(5.5, s.d * 0.7)) {
                         const q = last.v * dt, l = Math.hypot(f3[0], f3[2]) || 1, fx = f3[0] / l, fz = f3[2] / l; near.k = '';
                         if (!solid(g.world, s.x + fx * (q + 0.4), s.y, s.z + fz * (q + 0.4))) { s.x += fx * q; s.z += fz * q; s.y += (eye[1] + 0.9 - s.y) * Math.min(1, dt * 2); s.yaw += turn(s.yaw, face) * Math.min(1, dt * 3); }
                     }
-                    const over = !upThere() && (rise > 0.55 && rise - up > 0.55 || up > 0.9 && up - rise > 0.75);   // you look over it, or under it
+                    const over = !upThere() && (rise > 0.55 && rise - up > 0.55 || up > 0.9 && up - rise > 0.75);
                     s.away = a > 0.95 || d > 26 || over ? s.away + dt : 0;
-                    if (!s.dying && s.away > (over ? 0.25 : 0.5)) { Object.assign(s, place(g, s.half, flip, s.tall), { to: null, away: 0, born: t }); s.mat.depthTest = !s.on; }   // you look somewhere else, so it shows up there
+                    if (!s.dying && s.away > (over ? 0.25 : 0.5)) { Object.assign(s, place(g, s.half, flip, s.tall), { to: null, away: 0, born: t }); s.mat.depthTest = !s.on; }
                     else if (!s.dying && !s.to && d < s.d * 0.25 && last.v > 1) { s.to = Object.assign({}, place(g, s.half, flip, s.tall)); s.d = s.to.d; s.mat.depthTest = !s.to.on; }
                     if (s.to) { const q = Math.min(1, dt * 6); s.x += (s.to.x - s.x) * q; s.y += (s.to.y - s.y) * q; s.z += (s.to.z - s.z) * q; s.k += (s.to.k - s.k) * q; s.yaw += turn(s.yaw, s.to.yaw) * q; if (Math.hypot(s.to.x - s.x, s.to.z - s.z) < 0.15) s.to = null; }
                     m.position.set(s.x, s.y + s.tall * s.k / 2 + (s.dying ? (t - s.dying) / 450 * 0.5 * s.k : 0), s.z); m.rotation.set(up * lean, s.yaw, 0); m.scale.setScalar(s.k);
@@ -11386,7 +10964,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         try { frame(dt); } catch (e) { if (!frame.bad) { frame.bad = true; Y.WARN('lyrics', e); } }
     });
     Y.on('leave', () => { F.who = null; clear(); seen.bins.fill(0); seen.sky = seen.all = 0; pal.world = null; });
-    // a new size needs new letters
     Y.on('opt', (m, id) => { if (m === mod && (id === 'size' || id === 'pvp' || id in sets)) clear(); });
     L.world = { sets, palette: () => pal, seen, clear, fight: F, hit };
 })();
@@ -11401,15 +10978,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Voice chat. Talks to the same relay as the separate Miniblox Voice Chat extension (miniblox-voicechat-server),
-// so both can hear each other. Everything goes through the relay, players never connect to each other.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__voice) return;
     Y.__voice = true;
 
-    // The separate extension got here first. Two of them would fight over the mic, so stay out of its way.
     if (window.__MBVC__) {
         Y.menu.addPage({ id: 'voice', label: 'Voice Chat', icon: 'mic', color: '#ffaa5a', order: 44, render(el, ui) {
             const s = ui.section('');
@@ -11422,38 +10996,35 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const { h, esc, clamp, toast } = Y;
     const PROTO = 2;
     const SERVER_URL = 'wss://mbvc.mbvoice.workers.dev/v2';
-    const RANGE = 48;            // blocks, same as Simple Voice Chat
+    const RANGE = 48;
     const WHISPER_RANGE = 24;
     const FULL_VOLUME_DIST = 3;
-    const FRAME_MS = 60;         // Opus packet length
-    const JITTER = 0.12;         // seconds of buffer for incoming voice
-    const MAX_DELAY = 0.26;      // skip packets instead of falling further behind than this
+    const FRAME_MS = 60;
+    const JITTER = 0.12;
+    const MAX_DELAY = 0.26;
     const now = () => performance.now();
 
-    // settings
 
     const DEFAULTS = {
         enabled: false, mode: 'ptt', threshold: -50, micGain: 100, volume: 100, spatial: true, showIcons: true, muted: false, deafened: false,
         micId: '', speakerId: '', noiseSuppression: true, echoCancellation: true, autoGain: true, invites: true, playerVol: {}, playerMuted: {}
     };
-    let old = null;   // what the separate extension saved, if it was ever used here
-    try { old = JSON.parse(localStorage.getItem('mbvc.settings.v1')); } catch (e) { /* none */ }
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem('mbvc.settings.v1')); } catch (e) {}
     const S = { ...DEFAULTS };
     {
         const saved = Y.data('voice') || old || {};
         for (const k in DEFAULTS) if (saved[k] !== null && typeof saved[k] === typeof DEFAULTS[k]) S[k] = saved[k];
         S.playerVol = { ...S.playerVol }; S.playerMuted = { ...S.playerMuted };
-        S.enabled = false;   // follows the mod's own switch
+        S.enabled = false;
     }
     const save = () => Y.data('voice', S);
     const Keys = { down: { ptt: false, whisper: false } };
     window.addEventListener('blur', () => { Keys.down.ptt = Keys.down.whisper = false; });
 
-    // who is around
 
-    const cleanName = n => Y.strip(n);   // some servers put \red\ in names
+    const cleanName = (n, e) => Y.who(n, e && e.profile && e.profile.username);
 
-    // which world, by its invite code (miniblox.io/join/CODE)
     function roomCode(g) {
         const m = /^\/join\/([A-Za-z0-9_-]{3,40})/.exec(location.pathname);
         if (m) return m[1].toLowerCase();
@@ -11467,25 +11038,23 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         try {
             const map = g.playerList && g.playerList.playerDataMap, me = g.player;
             if (!map || !map.size || !me || !map.has(me.id)) return null;
-            const myName = cleanName(map.get(me.id).name), myLower = myName.toLowerCase();
+            const myName = cleanName(map.get(me.id).name, me), myLower = myName.toLowerCase();
             if (!myName) return null;
-            const names = new Map(), ents = new Map();
+            const names = new Map(), ents = new Map(), wp = g.world.players;
             for (const [id, d] of map) {
                 if (id === me.id || !d || !d.name) continue;
-                const n = cleanName(d.name);
+                const n = cleanName(d.name, wp && wp.get(id));
                 if (n && n.toLowerCase() !== myLower) names.set(n.toLowerCase(), n);
             }
-            const wp = g.world.players;
             if (wp) for (const [id, e] of wp) {
                 if (id === me.id || !e || !e.pos) continue;
-                const d = map.get(id), n = cleanName((d && d.name) || e.name);
+                const d = map.get(id), n = cleanName((d && d.name) || e.name, e);
                 if (n && n.toLowerCase() !== myLower) ents.set(n.toLowerCase(), e);
             }
             return { g, me, myName, names, ents, room: roomCode(g) };
         } catch (e) { return null; }
     }
 
-    // relay connection
 
     const te = new TextEncoder();
     const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -11495,8 +11064,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const r1 = v => Math.round(v * 10) / 10;
     const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-    // The relay ties your name to this random key, so nobody else can talk as you.
-    // It's kept out of the exported Yeti settings on purpose.
     const KEY_STORE = 'mbvc.voicekey.v2';
     const KEY_RE = /^[A-Za-z0-9_-]{32,64}$/;
     function voiceKey() {
@@ -11504,7 +11071,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         try { k = localStorage.getItem(KEY_STORE) || ''; } catch (e) { k = ''; }
         if (!KEY_RE.test(k)) {
             k = b64url(crypto.getRandomValues(new Uint8Array(32)));
-            try { localStorage.setItem(KEY_STORE, k); } catch (e) { /* private mode */ }
+            try { localStorage.setItem(KEY_STORE, k); } catch (e) {}
         }
         return k;
     }
@@ -11537,14 +11104,14 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     const Link = {
         active: false, ws: null, room: '', name: '', state: 'off', err: '', id: 0, startedAt: 0,
-        peers: new Map(),   // server id -> { id, name, lower, m, d, dist, near, audible, sameGroup, speaking, whisper }
-        groups: [],         // other groups in this world: [{ n, l, c }]
-        group: null,        // your group: { name, members: Set<server id> }
-        leaving: '',        // the group you just left, until the server says so too
+        peers: new Map(),
+        groups: [],
+        group: null,
+        leaving: '',
         backoff: 0, retryAt: 0, sentKey: '', sentAt: 0, sentPos: null, pingAt: 0,
-        invites: [],        // groups somebody asked you into: [{ n, from, till }]
-        ban: null,          // { until, why, auto } while you're banned
-        mute: 0, warn: 0,   // the auto mod muted you until then, and how many warnings you have
+        invites: [],
+        ban: null,
+        mute: 0, warn: 0,
         muted() { return this.mute > Date.now(); },
         online() { return this.state === 'online' && !!this.ws; },
         byName(l) { for (const p of this.peers.values()) if (p.lower === l) return p; return null; },
@@ -11569,7 +11136,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             this.ws = null;
             if (ws) {
                 ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
-                try { ws.close(1000); } catch { /* already closed */ }
+                try { ws.close(1000); } catch {}
             }
             for (const id of this.peers.keys()) AudioEngine.dropRx(id);
             this.peers.clear(); this.groups = []; this.group = null; this.invites = []; this.id = 0;
@@ -11585,11 +11152,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             ws.binaryType = 'arraybuffer';
             this.ws = ws;
             ws.onopen = () => this.sendJson({ t: 'hello', v: PROTO, n: this.name, k: voiceKey() });
-            ws.onmessage = ev => { try { this.onMessage(ev.data); } catch (e) { /* ignore bad messages */ } };
+            ws.onmessage = ev => { try { this.onMessage(ev.data); } catch (e) {} };
             ws.onclose = () => { if (this.ws === ws) { this.ws = null; this.close(); this.retry(); } };
             ws.onerror = () => {};
         },
-        // Banned: hang up this second, then look once a minute if it's over. You never have to reload for it
         out(b) {
             const was = this.ban, t = Date.now(), until = +b.until || 0;
             this.ban = { until, why: safeText(b.why, 120), auto: !!b.auto };
@@ -11608,11 +11174,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         },
         sendJson(o) {
             const ws = this.ws;
-            if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch { /* closing */ } }
+            if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch {} }
         },
         sendBin(u8) {
             const ws = this.ws;
-            if (this.online() && ws.readyState === 1 && ws.bufferedAmount < 32768) { try { ws.send(u8); } catch { /* closing */ } }
+            if (this.online() && ws.readyState === 1 && ws.bufferedAmount < 32768) { try { ws.send(u8); } catch {} }
         },
         addPeer(o) {
             if (!o || !Number.isInteger(o.id) || o.id === this.id || typeof o.n !== 'string') return;
@@ -11651,7 +11217,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 case 'st': { const p = this.peers.get(o.id); if (p) { p.m = !!o.m; p.d = !!o.d; } break; }
                 case 'groups': this.groups = Array.isArray(o.list) ? o.list.slice(0, 40) : []; break;
                 case 'group': {
-                    if (o.n && o.n === this.leaving) break;   // sent before it knew you left
+                    if (o.n && o.n === this.leaving) break;
                     this.leaving = '';
                     const was = this.group ? this.group.name : '';
                     this.group = o.n ? { name: safeText(o.n, 16), members: new Set((Array.isArray(o.members) ? o.members : []).filter(Number.isInteger)) } : null;
@@ -11674,13 +11240,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             else if (code === 'invite-gone') toast('That group is gone, or the player left');
             else if (code === 'group-bad') toast('Group names can only have letters, numbers and spaces');
         },
-        // Tell the server our flags, where we are, and who our game sees in voice range (and where).
-        // The server never passes any of this on. It only forwards voice when both players' games agree.
         tick(st) {
             const t = now();
             if (this.active && !this.ws && (this.state !== 'error' || this.err === 'banned') && t >= this.retryAt) this.open();
             if (!this.online() || !st) return;
-            if (t - this.pingAt > 20000) { this.pingAt = t; try { this.ws.send('ping'); } catch { /* closing */ } }
+            if (t - this.pingAt > 20000) { this.pingAt = t; try { this.ws.send('ping'); } catch {} }
             const key = (st.m ? 1 : 0) + '' + (st.d ? 1 : 0) + '|' + st.tg.map(e => e[0]).sort((a, b) => a - b).join(',');
             let moved = 0;
             const last = this.sentPos;
@@ -11698,16 +11262,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         },
     };
 
-    // sound
 
     const falloff = (d, r) => d <= FULL_VOLUME_DIST ? 1 : d >= r ? 0 : Math.pow(1 - (d - FULL_VOLUME_DIST) / (r - FULL_VOLUME_DIST), 1.3);
-    // Chrome, Edge, Opera and Brave have all of this. Firefox and Safari 26 can turn sound into Opus too, but they
-    // have no MediaStreamTrackProcessor, so there a small audio worklet hands over the microphone's sound instead
     const HAS_CODECS = typeof AudioEncoder === 'function' && typeof AudioDecoder === 'function' && typeof EncodedAudioChunk === 'function' && typeof AudioData === 'function' &&
         (typeof MediaStreamTrackProcessor === 'function' || typeof AudioWorkletNode === 'function');
     const FIREFOX = /Firefox\//.test(navigator.userAgent), SAFARI = /^((?!Chrom|Android|Firefox|Edg|OPR).)*Safari\//.test(navigator.userAgent);
     const tooOld = () => SAFARI ? 'Voice chat needs Safari 26 or newer. You can update it with macOS or iOS.' : FIREFOX ? 'Voice chat needs a newer Firefox, on a computer.' : 'Your browser is too old for voice chat. Update it, or use Chrome, Edge, Firefox or Safari 26.';
-    // runs on the browser's audio thread: 20 ms of sound at a time, always at 48000 Hz because Opus wants that
     const TAP = `registerProcessor('yeti-mic', class extends AudioWorkletProcessor {
         constructor() { super(); this.on = false; this.out = new Float32Array(960); this.n = 0; this.at = 0; this.last = 0; this.step = sampleRate / 48000; this.port.onmessage = e => { this.on = e.data; this.n = 0; }; }
         put(v) { this.out[this.n++] = v; if (this.n === 960) { this.port.postMessage(this.out); this.n = 0; } }
@@ -11720,9 +11280,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             return true;
         }
     })`;
-    // how much sound is in an Opus packet, in ms. The first byte says it (RFC 6716, 3.1)
     const opusMs = b => { const k = b[0] >> 3, one = k < 12 ? [10, 20, 40, 60][k & 3] : k < 16 ? [10, 20][k & 1] : [2.5, 5, 10, 20][k & 3], c = b[0] & 3; return one * (c === 0 ? 1 : c < 3 ? 2 : b[1] & 63); };
-    // puts packets with one frame each into a single one (3.2.5). They have to be the same kind of frame
     function opusJoin(list) {
         if (list.length === 1) return list[0];
         const head = [list[0][0] & 0xfc | 3, 0x80 | list.length];
@@ -11731,9 +11289,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         let at = head.length; for (const b of list) { out.set(b.subarray(1), at); at += b.length - 1; }
         return out;
     }
-    // sound from the decoder as numbers from -1 to 1. Not every browser can convert it by itself
     function samples(ad, out) {
-        try { ad.copyTo(out, { planeIndex: 0, format: 'f32-planar' }); return; } catch { /* the slow way */ }
+        try { ad.copyTo(out, { planeIndex: 0, format: 'f32-planar' }); return; } catch {}
         const step = /planar$/.test(ad.format) ? 1 : ad.numberOfChannels, T = /^s16/.test(ad.format) ? Int16Array : /^s32/.test(ad.format) ? Int32Array : /^u8/.test(ad.format) ? Uint8Array : Float32Array;
         const raw = new T(ad.numberOfFrames * step), size = T === Int16Array ? 32768 : T === Int32Array ? 2147483648 : T === Uint8Array ? 128 : 1;
         ad.copyTo(raw, { planeIndex: 0 });
@@ -11747,10 +11304,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 const list = await navigator.mediaDevices.enumerateDevices();
                 this.inputs = list.filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
                 this.outputs = list.filter(d => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
-            } catch { /* not allowed yet */ }
+            } catch {}
         },
     };
-    try { navigator.mediaDevices.addEventListener('devicechange', () => Devices.refresh()); } catch { /* old browser */ }
+    try { navigator.mediaDevices.addEventListener('devicechange', () => Devices.refresh()); } catch {}
 
     const Debug = { mock: null, fakeMic: false, worklet: false };
 
@@ -11760,18 +11317,17 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         level: -100, lastVoice: 0, vad: false, talking: false, whisper: false, testMic: false,
         sending: false, txUntil: 0, wake: null,
         codecOk: HAS_CODECS, txRunning: false, enc: null, encKey: '', encOpts: null, encOpen: false, seq: 0,
-        rx: new Map(), // server id -> { dec, gain, pan, next, last, ts, whisper, on, dir }
+        rx: new Map(),
         init() {
             if (this.ctx) return this.ctx;
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return null;
             let ctx;
-            // Firefox doesn't take a microphone in when the rates are different, so it picks its own
             try { ctx = new AC({ latencyHint: 'balanced', ...(FIREFOX ? {} : { sampleRate: 48000 }) }); } catch { ctx = new AC({ latencyHint: 'balanced' }); }
             this.ctx = ctx;
             this.master = ctx.createGain(); this.master.connect(ctx.destination);
             this.dest = ctx.createMediaStreamDestination();
-            try { this.dest.channelCount = 1; this.dest.channelCountMode = 'explicit'; } catch { /* stays stereo */ }
+            try { this.dest.channelCount = 1; this.dest.channelCountMode = 'explicit'; } catch {}
             this.gate = ctx.createGain(); this.gate.gain.value = 0; this.gate.connect(this.dest);
             this.micGain = ctx.createGain(); this.micGain.gain.value = S.micGain / 100;
             this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 1024;
@@ -11783,11 +11339,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             this.startTx();
             return ctx;
         },
-        resume() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); },   // Safari also has 'interrupted', after a call
+        resume() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); },
         async applySink() {
             const c = this.ctx;
             if (!c || typeof c.setSinkId !== 'function') return;
-            try { await c.setSinkId(S.speakerId || ''); } catch { /* device gone */ }
+            try { await c.setSinkId(S.speakerId || ''); } catch {}
         },
         async startMic(force) {
             if (!force && this.micState !== 'off') return;
@@ -11830,13 +11386,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         },
         stopMic() {
             this.micTok++;
-            if (this.micSrc) { try { this.micSrc.disconnect(); } catch { /* gone */ } }
+            if (this.micSrc) { try { this.micSrc.disconnect(); } catch {} }
             if (this.micStream) this.micStream.getTracks().forEach(t => t.stop());
             this.micSrc = null; this.micStream = null;
             if (this.micState === 'ok' || this.micState === 'asking') this.micState = 'off';
         },
 
-        // Sending: microphone -> Opus packets (WebCodecs) -> voice server. Only while you talk.
         async startTx() {
             if (!this.codecOk || this.txRunning) return;
             const track = this.dest && this.dest.stream.getAudioTracks()[0];
@@ -11845,12 +11400,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             try {
                 const base = { codec: 'opus', sampleRate: 48000, numberOfChannels: 1, bitrate: 24000 };
                 if (!(await AudioEncoder.isConfigSupported(base)).supported) throw new Error('Opus encoding unsupported');
-                // 60 ms packets: a third of the messages of the default 20 ms, which keeps the free server plan happy.
                 const opus = { frameDuration: FRAME_MS * 1000, complexity: 5, usedtx: false, useinbandfec: false };
                 try { this.encOpts = (await AudioEncoder.isConfigSupported({ ...base, opus })).supported ? opus : null; } catch { this.encOpts = null; }
                 const reader = typeof MediaStreamTrackProcessor === 'function' && !Debug.worklet ? new MediaStreamTrackProcessor({ track }).readable.getReader() : await this.tap();
                 for (;;) {
-                    // the mic makes 100 pieces a second, no need to look at them while you're quiet
                     if (!this.sending) { this.endTx(); if (reader.on) reader.on(false); await new Promise(r => { this.wake = r; }); if (reader.on) reader.on(true); }
                     const { value, done } = await reader.read();
                     if (done) break;
@@ -11862,16 +11415,15 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             }
             this.txRunning = false;
         },
-        // the same as the reader above, for browsers without one
         async tap() {
             const ctx = this.ctx, url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
             try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
             const node = new AudioWorkletNode(ctx, 'yeti-mic', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' });
-            const quiet = ctx.createGain(); quiet.gain.value = 0;   // it only runs when it leads somewhere
+            const quiet = ctx.createGain(); quiet.gain.value = 0;
             this.gate.connect(node); node.connect(quiet); quiet.connect(ctx.destination);
             const list = []; let want = null, time = 0;
             node.port.onmessage = e => {
-                if (!this.sending) { if (want) { const f = want; want = null; f({}); } return; }   // you just stopped, the loop above has to see that
+                if (!this.sending) { if (want) { const f = want; want = null; f({}); } return; }
                 const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: e.data.length, numberOfChannels: 1, timestamp: time, data: e.data }); time += 20000;
                 if (want) { const f = want; want = null; f({ value: ad }); } else if (list.length < 10) list.push(ad); else ad.close();
             };
@@ -11881,7 +11433,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             };
         },
         ear: null,
-        endTx() { if (this.ear) this.ear(null); if (this.enc && this.encOpen) { this.encOpen = false; try { this.enc.flush().then(() => this.flushTx(), () => {}); } catch { /* closed */ } } },
+        endTx() { if (this.ear) this.ear(null); if (this.enc && this.encOpen) { this.encOpen = false; try { this.enc.flush().then(() => this.flushTx(), () => {}); } catch {} } },
         onPcm(ad) {
             try {
                 if (!this.sending) return;
@@ -11890,7 +11442,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 if (!this.enc || this.enc.encodeQueueSize > 20) return;
                 this.encOpen = true;
                 this.enc.encode(ad);
-                if (this.ear) this.ear(ad);   // the auto mod
+                if (this.ear) this.ear(ad);
             } catch {
                 this.enc = null;
             } finally {
@@ -11898,7 +11450,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             }
         },
         makeEncoder(rate, channels, key) {
-            try { if (this.enc && this.enc.state !== 'closed') this.enc.close(); } catch { /* closed */ }
+            try { if (this.enc && this.enc.state !== 'closed') this.enc.close(); } catch {}
             const enc = new AudioEncoder({ output: chunk => this.onChunk(chunk), error: () => { if (this.enc === enc) this.enc = null; } });
             const cfg = { codec: 'opus', sampleRate: rate, numberOfChannels: channels, bitrate: 24000 };
             if (this.encOpts) cfg.opus = this.encOpts;
@@ -11906,7 +11458,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             this.enc = enc; this.encKey = key;
         },
         few: [],
-        // Not every browser's encoder can do 60 ms. Three packets of 20 ms go out as one then
         onChunk(chunk) {
             if (!chunk.byteLength || chunk.byteLength > 900) return;
             const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
@@ -11925,11 +11476,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             Link.sendBin(b);
         },
 
-        // Receiving: Opus packet from the server -> decoder -> scheduled buffer -> volume -> 3D panner.
         onPacket(id, flags, data) {
             if (!this.ctx || !this.codecOk || !S.enabled || S.deafened) return;
             const p = Link.peers.get(id);
-            if (!p || !p.audible) return;  // only players your own game sees in range, or your group
+            if (!p || !p.audible) return;
             let r = this.rx.get(id);
             if (!r) {
                 if (this.rx.size >= 24) return;
@@ -11955,7 +11505,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 r.dec = new AudioDecoder({ output: ad => this.play(r, ad), error: () => this.dropRx(id) });
                 r.dec.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 1 });
             } catch {
-                try { gain.disconnect(); pan.disconnect(); } catch { /* gone */ }
+                try { gain.disconnect(); pan.disconnect(); } catch {}
                 return null;
             }
             this.rx.set(id, r);
@@ -11970,13 +11520,13 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 const out = buf.getChannelData(0);
                 samples(ad, out);
                 const ct = ctx.currentTime;
-                if (r.next < ct + 0.02) r.next = ct + JITTER;   // ran dry: buffer a little again
-                else if (r.next > ct + MAX_DELAY) return;        // fell behind after a burst: skip a packet to catch up
+                if (r.next < ct + 0.02) r.next = ct + JITTER;
+                else if (r.next > ct + MAX_DELAY) return;
                 if (!r.on) { r.on = true; r.pan.connect(this.master); }
                 const s = ctx.createBufferSource();
                 s.buffer = buf; s.connect(r.gain); s.start(r.next);
                 r.next += buf.duration;
-            } catch { /* skip this packet */ } finally {
+            } catch {} finally {
                 ad.close();
             }
         },
@@ -11984,11 +11534,10 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const r = this.rx.get(id);
             if (!r) return;
             this.rx.delete(id);
-            try { if (r.dec && r.dec.state !== 'closed') r.dec.close(); } catch { /* closed */ }
-            try { r.gain.disconnect(); r.pan.disconnect(); } catch { /* gone */ }
+            try { if (r.dec && r.dec.state !== 'closed') r.dec.close(); } catch {}
+            try { r.gain.disconnect(); r.pan.disconnect(); } catch {}
         },
 
-        // puts a voice left, right, behind you and so on. pos is null for groups: those are straight ahead
         place(r, pos, eye) {
             let x = 0, y = 0, z = -1;
             if (pos) {
@@ -11997,12 +11546,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 if (l > 0.3) { x = a / l; y = b / l; z = c / l; }
             }
             const d = r.dir;
-            if (x * d[0] + y * d[1] + z * d[2] > 0.999) return;   // less than 3 degrees, nobody hears that
+            if (x * d[0] + y * d[1] + z * d[2] > 0.999) return;
             r.dir = [x, y, z];
             r.pan.positionX.value = x; r.pan.positionY.value = y; r.pan.positionZ.value = z;
         },
 
-        // Runs 20 times a second. Returns the state the server needs (or null outside a world).
         tick(snap) {
             if (!this.ctx) return null;
             const t = now(), ct = this.ctx.currentTime;
@@ -12021,7 +11569,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const wants = S.mode === 'ptt' ? (Keys.down.ptt || whisperHeld) : this.vad;
             this.talking = canTalk && wants;
             this.whisper = this.talking && whisperHeld;
-            if (this.talking) this.txWhisper = this.whisper; // the fade-out tail keeps the same range
+            if (this.talking) this.txWhisper = this.whisper;
             this.gate.gain.setTargetAtTime(this.talking ? 1 : 0, ct, this.talking ? 0.008 : 0.04);
             this.micGain.gain.setTargetAtTime(S.micGain / 100, ct, 0.05);
             const mon = this.testMic ? (S.mode === 'voice' ? (this.vad ? 1 : 0) : 1) : 0;
@@ -12029,8 +11577,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             this.master.gain.setTargetAtTime(S.deafened || !S.enabled ? 0 : S.volume / 100, ct, 0.05);
             if (!snap) { this.sending = false; this.txUntil = 0; return null; }
 
-            // Where your camera is and which way it points. The sound's own listener never moves: moving it makes the
-            // browser work out every voice again for every single sample, and that was most of the lag.
             const cam = snap.g && snap.g.gameScene && snap.g.gameScene.camera, eye = cam && cam.matrixWorld ? cam.matrixWorld.elements : null;
 
             const mp = snap.me && snap.me.pos;
@@ -12038,7 +11584,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const tg = [];
             let anyNear = false;
             for (const p of Link.peers.values()) {
-                // Only players in this world's player list count, and only where *your* game sees them.
                 const ent = snap.names.has(p.lower) ? snap.ents.get(p.lower) : null;
                 let dist = Infinity;
                 if (ent && ent.pos && mp) {
@@ -12065,15 +11610,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 r.gain.gain.setTargetAtTime(g, ct, 0.06);
 
                 this.place(r, S.spatial && eye ? pos : null, eye);
-                // nobody talking costs nothing
-                if (r.on && !p.speaking && r.next < ct - 0.3) { r.on = false; try { r.pan.disconnect(); } catch { /* wasn't connected */ } }
+                if (r.on && !p.speaking && r.next < ct - 0.3) { r.on = false; try { r.pan.disconnect(); } catch {} }
             }
             for (const [id, r] of this.rx) {
                 if (!Link.peers.has(id) || (t - r.last > 10000 && r.next < ct)) this.dropRx(id);
             }
 
-            // Keep sending a moment after you stop so the fade-out isn't cut off (longer if the browser
-            // is running this loop slowly, e.g. in a background tab).
             const dt = this.lastTick ? t - this.lastTick : 50;
             this.lastTick = t;
             if (this.talking && anyNear && Link.online()) this.txUntil = t + Math.max(150, dt * 1.6);
@@ -12083,7 +11625,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         },
     };
 
-    // groups, kept on the relay
 
     const Group = {
         get name() { return Link.group ? Link.group.name : ''; },
@@ -12098,7 +11639,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const g = Link.group;
             if (!g) return;
             Link.sendJson({ t: 'gl' });
-            Link.leaving = g.name; Link.group = null;   // don't wait for the server, you should stop hearing them right away
+            Link.leaving = g.name; Link.group = null;
             toast('Left group ' + g.name);
         },
         invite(p) {
@@ -12107,7 +11648,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             Link.sendJson({ t: 'gi', to: p.id });
             toast(`Invited ${Y.mask(p.name)} to ${Group.name}`);
         },
-        // somebody wants you in their group. You have two minutes, and don't need the password
         invited(o) {
             const p = Link.peers.get(o.from), n = safeText(o.n, 16);
             if (!p || !n || !S.invites || S.playerMuted[p.lower] || (Link.group && Link.group.name === n)) return;
@@ -12130,7 +11670,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // icons
 
     const MIC = [
         '....XXXX....',
@@ -12197,7 +11736,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const PAL = { X: '#ffffff', R: '#ff5555', G: '#b4b4b4' };
     const TINT = { green: '#6fd08a', grey: '#a0a0a0', dim: '#5c5c5c' };
     const iconCache = new Map();
-    // 12x12 pixel art with the black 1px outline Minecraft HUD icons have, on a 14x14 canvas.
     function icon(name, tint) {
         const k = name + '|' + (tint || '');
         let c = iconCache.get(k);
@@ -12229,7 +11767,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return `<img src="${iconUrl(name, tint)}" width="${size}" height="${size}" style="image-rendering:pixelated;flex:none;vertical-align:middle">`;
     }
 
-    // status lines
 
     function statusText() {
         if (!S.enabled) return 'Off';
@@ -12275,7 +11812,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         toast(S.deafened ? 'Deafened' : 'Undeafened');
     }
 
-    // the Voice Chat page
 
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
@@ -12366,7 +11902,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         live = []; page = el;
         Devices.refresh();
 
-        // invites run out after two minutes, so they come first
         const asked = ui.section(''); let isig = '';
         L(() => {
             const sig = Group.waiting().map(i => i.n + i.from).join('|') + !!Link.group; if (sig === isig) return;
@@ -12432,7 +11967,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         let gsig = null;
         L(() => {
             const sig = [Group.name, Link.online(), ...Group.members().map(p => p.name).sort(), ...Group.others().map(g => g.name + g.locked + g.count)].join('|');
-            const typing = document.activeElement;   // not while you type a name. A button you just clicked has focus too, that one is fine
+            const typing = document.activeElement;
             if (sig === gsig || (typing && typing.tagName === 'INPUT' && grp.rows.contains(typing))) return;
             gsig = sig; grp.rows.innerHTML = '';
             groupRows(grp.rows, ui);
@@ -12481,7 +12016,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // on screen
 
     function hudIcon() {
         if (!Loop.snap || !S.enabled) return '';
@@ -12500,10 +12034,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         return `<div>${esc(Group.name)}</div>` + row(Link.name || 'You', AudioEngine.talking) + Group.members().map(p => row(p.name, p.speaking)).join('');
     }
 
-    // Speaker icons above whoever is talking. They hang on the player's model in the world, so they go wherever that goes.
-    // Like the name they shine through walls, but not for people who sneak, and never for somebody who is invisible.
     const Heads = {
-        C: null, loading: false, looks: new Map(), on: new Map(),   // on: model -> its icon
+        C: null, loading: false, looks: new Map(), on: new Map(),
         look(peer, m, through) {
             const name = peer.whisper ? 'whisper' : 'speaker', tint = peer.sameGroup ? TINT.green : peer.whisper ? TINT.grey : null, k = name + tint + through;
             if (!this.looks.has(k)) {
@@ -12523,8 +12055,8 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             if (!want.size) return;
             if (!this.C) { if (!this.loading) { this.loading = true; Y.three().then(C => { if (C.Sprite && C.SpriteMaterial && C.CanvasTexture) this.C = C; }, () => { this.loading = false; }); } return; }
             const hidden = (snap.g.serverInfo || {}).serverCategory === 'murder', hp = Y.mods.get('hpbar'), o = hp && hp._on && hp.o;
-            const lift = 0.58 + (o && o.where !== 'below' ? o.scale / 100 * (o.number ? 0.4 : 0.16) : 0);   // above the health bar
-            const c = cam.matrixWorld.elements, near = 28 / (cam.projectionMatrix.elements[5] * innerHeight);   // 14 pixels, at least
+            const lift = 0.58 + (o && o.where !== 'below' ? o.scale / 100 * (o.number ? 0.4 : 0.16) : 0);
+            const c = cam.matrixWorld.elements, near = 28 / (cam.projectionMatrix.elements[5] * innerHeight);
             for (const [m, [peer, e]] of want) {
                 let s = this.on.get(m); const look = this.look(peer, m, !e.sneak && !hidden);
                 if (!s) { s = new this.C.Sprite(look); s.center.set(0.5, 0); s.renderOrder = 999; s.userData.unlit = true; this.on.set(m, s); }
@@ -12535,7 +12067,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
     };
 
-    // main loop, 20 times a second while the mod is on
 
     const Loop = {
         snap: null, greeted: false,
@@ -12568,7 +12099,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     };
     let timer = 0;
 
-    // on by default only for people who picked it: the Yeti Voice Chat extension, or the old one was in use here
     const wanted = Y.bundles.has('voice') || !!(old && old.welcomed && old.enabled !== false);
     const mod = Y.define({
         id: 'voice', name: 'Voice Chat', icon: 'mic', cat: 'utility', defaultOn: wanted, page: 'voice',
@@ -12589,7 +12119,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         disable() {
             S.enabled = false; Keys.down.ptt = Keys.down.whisper = false;
             clearInterval(timer); timer = 0;
-            try { Loop.tick(); } catch (e) {}   // hangs up and lets go of the mic
+            try { Loop.tick(); } catch (e) {}
         },
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Microphone, volume and groups', '', [{ label: 'Open', onClick: () => Y.menu.open('voice') }])); }
     });
@@ -12598,18 +12128,16 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     css(); document.addEventListener('DOMContentLoaded', css);
     window.addEventListener('pointerdown', () => AudioEngine.resume(), true);
     window.addEventListener('keydown', () => AudioEngine.resume(), true);
-    window.addEventListener('pagehide', () => { try { Link.stop(); } catch (e) { /* closing anyway */ } });
+    window.addEventListener('pagehide', () => { try { Link.stop(); } catch (e) {} });
     Y.on('frame', () => { if (mod._on || Heads.on.size) Heads.frame(); });
 
-    // banned from everything online: the Yeti server says so first, no need to wait for the relay
     Y.on('banned', b => { if (Link.active && !Link.ban) Link.out(b); });
 
-    // ask once, since it needs the microphone
     let asked = false;
     Y.on('tick', () => {
         if (asked || mod._on || Y.data('voiceAsked') || (Y.legal && !Y.legal.ok())) return;
         if (document.pointerLockElement || Y.typing() || Y.menu.isOpen() || !document.body || !Y.game() || document.querySelector('.yt-offer')) return;
-        if (Y.mods.get('perf') && !Y.data('perfOffered') && !Y.data('perfPreset')) return;   // one question at a time
+        if (Y.mods.get('perf') && !Y.data('perfOffered') && !Y.data('perfPreset')) return;
         asked = true;
         const done = () => { Y.data('voiceAsked', true); Y.store.save(false); };
         Y.offer({ id: 'voice', title: 'Want voice chat?', text: `Hold ${keyName('ptt')} to talk to players near you. Your browser will ask for your microphone. Voice chat is for players who are 13 or older.`,
@@ -12621,8 +12149,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     Y.hud.add({ id: 'voice', mod: 'voice', anchor: 'br', order: 5, bg: false, label: 'Mic icon', render: hudIcon });
     Y.hud.add({ id: 'voicegroup', mod: 'voice', anchor: 'tl', order: 70, bg: false, label: 'Voice group', render: hudGroup });
 
-    // this also tells the separate extension that voice chat is already running
-    // the message says to open the menu, so that has to end up at the invite
     Y.on('menu', shown => {
         if (!shown || now() - Group.news > 12000 || !Group.waiting().length) return;
         Group.news = -1e9; if (!Y.menu.page || Y.menu.page.id !== 'voice') Y.menu.open('voice');
@@ -12640,19 +12166,15 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Voice chat auto mod. While you talk, a small speech model on your own computer listens for slurs (src/auto-mod/listen.mjs).
-// All it ever tells the voice relay is that there was one, and the relay counts the warnings. No sound and no words are
-// saved or sent for this, and it only listens to you, never to the others.
 (function () {
     'use strict';
     const Y = window.__YETI__, V = window.__MBVC__;
     if (!Y || Y.automod || !V || !V.AudioEngine || V.version !== 'yeti') return;
     const { Link, AudioEngine } = V;
 
-    // about 24 MB, fetched the first time you talk to somebody and kept in the browser after that
     const FROM = 'https://raw.githubusercontent.com/Veninyt/YetiClient/v1.16.0/auto-mod/', SHELF = 'yeti-auto-mod';
     const FILES = {"listen":["listen.mjs",14844,"47ed9da329f29969348cadf75da0d7b070bd4a21df4526ec2f2691b9f28eb6af"],"ort":["ort.wasm.min.mjs",53725,"c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234"],"glue":["ort-wasm-simd-threaded.mjs",24738,"30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"],"wasm":["ort-wasm-simd-threaded.wasm.gz",3827372,"c3c9024ba5d62ee0c1b646bed8bcaee64391850afe066c74141480700e4e42b1"],"encoder":["encoder.onnx.gz",5490766,"7ae95e71d1bc25bc60b642f34fff54a7a8207d0bb73a41f0c97023a985195bb4"],"decoder":["decoder.onnx.gz",14927989,"8034da17a6e8f81f1d3f7578798f7173564421204d41f4442e9d484aaebae6e8"],"words":["words.txt",208312,"4e6840dd2fb435692dd76d6e865bf26856bf69dbd53b4e4a6d5ad27ed30339f6"]};
-    const PIECE = 7, TAIL = 0.6, PAUSE = 700, IDLE = 5 * 60000;   // seconds, seconds, ms, ms
+    const PIECE = 7, TAIL = 0.6, PAUSE = 700, IDLE = 5 * 60000;
     const E = { state: '', got: 0, all: Object.values(FILES).reduce((n, f) => n + f[1], 0), worker: null, busy: false, next: null, rest: 0, used: 0, tries: 0, retry: 0, heard: 0, maybe: 0 };
 
     const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -12687,23 +12209,21 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     function answer({ data }) {
         E.busy = false; E.heard++;
         if (data.error) { Y.WARN('auto mod', data.error); stop(); E.retry = Date.now() + 60000; return; }
-        E.rest = Date.now() + data.took * 0.5;   // slow computers get a break in between, the game comes first
+        E.rest = Date.now() + data.took * 0.5;
         if (!data.slur || !Link.online() || Link.muted()) return;
-        // 2 is certain. 1 is only probably, that needs a second one within ten minutes, and not the same one heard twice
         const t = Date.now(), ago = t - E.maybe;
         if (data.slur > 1 || ago > 9000 && ago < 600000) { E.maybe = 0; Link.sendJson({ t: 'slur' }); } else if (ago > 9000) E.maybe = t;
     }
     function listen(sound, rate) {
         if (!E.worker || Link.muted()) return;
-        if (E.busy || Date.now() < E.rest) { E.next = [sound, rate]; return; }   // only the newest piece waits
+        if (E.busy || Date.now() < E.rest) { E.next = [sound, rate]; return; }
         E.busy = true; E.next = null; E.worker.postMessage({ sound, rate }, [sound.buffer]);
     }
     setInterval(() => {
         if (E.next && !E.busy && Date.now() >= E.rest) listen(...E.next);
-        if (E.worker && !E.busy && Date.now() - E.used > IDLE) stop();   // gives the memory back when you stop talking for a while
+        if (E.worker && !E.busy && Date.now() - E.used > IDLE) stop();
     }, 250);
 
-    // what you say, in pieces: up to a break, or 7 seconds. The next piece starts a little earlier, so no word is cut in half
     let bits = [], many = 0, rate = 48000, timer = 0;
     function cut(more) {
         clearTimeout(timer); timer = 0;
@@ -12713,7 +12233,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         bits = tail ? [tail] : []; many = tail ? tail.length : 0;
         if (all.length > rate * 0.4) listen(all, rate);
     }
-    // called for every bit of sound that is sent, and with nothing when you stop
     AudioEngine.ear = ad => {
         if (!ad) { if (many && !timer) timer = setTimeout(cut, PAUSE); return; }
         E.used = Date.now();
@@ -12744,7 +12263,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Kills, deaths, playtime, blocks and clicks per planet, per day and in total
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -12754,9 +12272,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const G = () => Y.game();
     const now = () => performance.now();
 
-    // counters
     const FIELDS = [
-        // id, label, kind
         ['play', 'Time played', 'time'],
         ['kills', 'Kills', 'n'],
         ['deaths', 'Deaths', 'n'],
@@ -12780,7 +12296,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const load = () => {
         const d = Y.data('stats') || {};
         const o = { all: Object.assign(blank(), d.all || {}), modes: d.modes || {}, days: d.days || {}, planets: d.planets || {}, since: d.since || Date.now(), migrated: d.migrated || 0 };
-        // statistics from before planets were tracked: keep them, labelled by the game mode they were counted in
         if (o.migrated < 1) {
             for (const [mid, m] of Object.entries(o.modes)) {
                 if (!m || !num(m.play, 0) && !num(m.kills, 0) && !num(m.deaths, 0)) continue;
@@ -12799,7 +12314,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     window.addEventListener('beforeunload', save);
 
     const modeId = () => { try { const g = G(); const m = g.info && g.info.gamemode; return String((m && (m.id || m)) || 'unknown'); } catch (e) { return 'unknown'; } };
-    // the planet (world or server) you are on: name from the server, keyed so every instance of the same world adds up
     const cleanName = n => strip(String(n || '')).replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim();
     function planetNow() {
         try {
@@ -12837,17 +12351,15 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     }
     function trimDays() { const keys = Object.keys(saved.days).sort(); while (keys.length > 60) delete saved.days[keys.shift()]; }
 
-    // watchers
     const myName = () => { const g = G(), p = g && g.player; return strip(String((p && (p.name || (p.profile && p.profile.username))) || (g && g.info && g.info.username) || '')).trim(); };
     const health = e => { try { if (typeof e.getHealth === 'function') return e.getHealth(); } catch (er) {} return num(e.health, NaN); };
     let ctrl = null;
     (async () => { try { const ns = await Y.importModule(await Y.indexReady()); for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && typeof v.giveHotbarItem === 'function') { ctrl = v; break; } } catch (e) {} })();
     const looked = () => { try { const o = ctrl && ctrl.objectMouseOver; return o || null; } catch (e) { return null; } };
 
-    // clicks, CPS and hits
     const clicks = [];
     let leftDown = false, lastRight = 0;
-    const recent = new Map();   // entity -> {t, name}
+    const recent = new Map();
     let feedSeen = false;
     window.addEventListener('mousedown', e => {
         if (!Y.playing()) return;
@@ -12863,7 +12375,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const check = () => {
             const h1 = hurt(ent);
             if (h1 > h0 || (h0 === 0 && h1 > 0)) {
-                const r = recent.get(ent); if (r && now() - r.t < 400) return;   // a click before this one got it
+                const r = recent.get(ent); if (r && now() - r.t < 400) return;
                 bump('hits');
                 recent.set(ent, { t: now(), name: strip(String(ent.name || (ent.profile && ent.profile.username) || '')).trim(), player: !!ent.profile });
                 Y.emit('hit', ent);
@@ -12875,7 +12387,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     window.addEventListener('blur', () => { leftDown = false; });
     Y.stats = { cps: () => { const t = now(); while (clicks.length && t - clicks[0] > 1000) clicks.shift(); return clicks.length; } };
 
-    // kills: the game's kill feed, with hit tracking as a backup on servers that have none
     function addKill(name) {
         bump('kills'); curStreak++; bump('streak', curStreak, true);
         Y.emit('kill', name);
@@ -12894,14 +12405,13 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const VERB = /^(killed|eliminated|slew|slain|destroyed|knocked out|finished|shot|defeated|pummeled|pushed)\b/i;
         const kill = victim => { victim = String(victim || '').replace(/[^\w]/g, ''); for (const [e, r] of recent) if (r.name && r.name.toLowerCase() === victim.toLowerCase()) recent.delete(e); addKill(victim); };
         if (i === 0) {
-            // "<me> killed <victim>" is a kill, "<me> was killed by <x>" / "<me> fell..." is a death
             const rest = t.slice(me.length).trim();
             if (VERB.test(rest)) kill(rest.split(/\s+/).pop());
             else addDeath();
         } else {
             const before = t.slice(0, i).trim();
-            if (/\b(by|to)$/i.test(before) || /\bwhile fighting$/i.test(before)) kill(t.split(/\s+/)[0]);   // "<victim> was killed by <me>"
-            else if (/\b(killed|eliminated|slew|destroyed|knocked out|finished|shot|defeated)$/i.test(before)) addDeath();   // "<x> killed <me>"
+            if (/\b(by|to)$/i.test(before) || /\bwhile fighting$/i.test(before)) kill(t.split(/\s+/)[0]);
+            else if (/\b(killed|eliminated|slew|destroyed|knocked out|finished|shot|defeated)$/i.test(before)) addDeath();
         }
     }
     function hookChat() {
@@ -12918,7 +12428,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // blocks
     function hookWorld(w) {
         if (!w || w.__ytStats || typeof w.setBlockState !== 'function') return;
         const orig = w.setBlockState;
@@ -12946,7 +12455,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
     }
 
-    // time, distance, jumps, damage, deaths, matches
     let last = null, lastHp = null, lastTick = 0, wasGround = true, lastSummary = null, wasDead = false;
     Y.on('join', w => {
         hookWorld(w); bump('joins');
@@ -12961,21 +12469,17 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         const t = now(), dt = lastTick ? Math.min(2000, t - lastTick) : 0; lastTick = t;
         if (!Y.inWorld() || !p || !p.pos) return;
         if (!document.hidden && dt) bump('play', dt);
-        // movement (ignores teleports and riding)
         if (last) {
             const d = Math.hypot(p.pos.x - last.x, p.pos.z - last.z);
             if (d < 12 && !p.ridingEntity) bump('walked', d);
         }
         last = { x: p.pos.x, z: p.pos.z };
-        // damage + deaths
         const hp = health(p), dead = !!(g.info && g.info.showDeathScreen) || (Number.isFinite(hp) && hp <= 0);
         if (Number.isFinite(hp) && lastHp != null && hp < lastHp && !dead) bump('dmg', lastHp - hp);
         if (dead && !wasDead) addDeath();
         wasDead = dead;
         lastHp = Number.isFinite(hp) ? hp : lastHp;
-        // matches
         try { const s = g.info.lastGameSummary; if (s && s !== lastSummary) { lastSummary = s; bump('games'); } } catch (e) {}
-        // backup kill tracking
         for (const [e, r] of recent) {
             const age = t - r.t;
             const died = num(e.deathTime, 0) > 0 || (Number.isFinite(health(e)) && health(e) <= 0) || e.dead || !g.world.entities.has(e.id);
@@ -12984,7 +12488,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
         trimDays();
     });
-    // jumps: count take-offs from the ground while moving up
     Y.on('frame', () => {
         if (!Y.inWorld()) return;
         const p = G().player; if (!p) return;
@@ -12993,7 +12496,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         wasGround = ground;
     });
 
-    // display
     const fmt = (kind, o) => {
         if (kind === 'ratio') { const d = num(o.deaths, 0), k = num(o.kills, 0); return d ? (k / d).toFixed(2) : k ? k.toFixed(2) : '0.00'; }
         if (kind === 'pct') { const s = num(o.swings, 0); return s ? Math.round(num(o.hits, 0) / s * 100) + '%' : '-'; }
@@ -13016,9 +12518,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
         return el;
     }
-    // saved data
-    // Planets Miniblox itself remembers you playing (its "Jump back in" list), its own play-time counter,
-    // and the replays you recorded on each planet. Read when the page opens, never sent anywhere.
     function gamePlanets() {
         const out = new Map();
         try {
@@ -13028,7 +12527,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 const name = cleanName(r.worldName);
                 if (name) out.set('p:' + name.toLowerCase(), { name, owner: r.ownerUsername ? String(r.ownerUsername) : '', cat: String(r.gameMode || 'planet'), type: String(r.worldType || '') });
             }
-        } catch (e) { /* not there */ }
+        } catch (e) {}
         return out;
     }
     const gamePlayMs = () => { const v = num(+localStorage.getItem('rl_play_ms'), 0); return v > 0 ? v : 0; };
@@ -13045,7 +12544,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 o.ms += num(m.duration, 0); o.n++; o.last = Math.max(o.last, num(m.created, 0) + num(m.duration, 0));
                 out.set(k, o);
             }
-        } catch (e) { /* replay mod off */ }
+        } catch (e) {}
         recCache = out; recAt = now();
         return out;
     }
@@ -13058,7 +12557,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         if (s < 86400 * 30) return Math.round(s / 86400) + 'd ago';
         return new Date(t).toLocaleDateString();
     };
-    // every planet with numbers, plus the ones only Miniblox or your replays remember
     async function planetRows() {
         const rec = await recordings(), game = gamePlanets(), rows = new Map();
         for (const [k, e] of Object.entries(saved.planets)) rows.set(k, { k, e, owner: '', rec: rec.get(k) || null });
@@ -13089,7 +12587,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             tr.onclick = () => onPick(r);
             tb.appendChild(tr);
         }
-        const wrap = h('<div class="yt-pwrap"></div>');   // scrolls sideways in a narrow window instead of cutting columns off
+        const wrap = h('<div class="yt-pwrap"></div>');
         wrap.appendChild(t);
         return wrap;
     }
@@ -13108,7 +12606,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
     let view = 'planets', picked = null;
-    // draws into its own box, so a page switch (which reuses the scroll area) stops the live refresh
     function render(host, ui) {
         const el = h('<div class="yt-statsbox"></div>');
         host.appendChild(el);
@@ -13175,7 +12672,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             st.textContent = '.yt-stats{columns:2;column-gap:24px}.yt-stats>div{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;font-size:13.5px;break-inside:avoid}.yt-stats>div:nth-child(odd){background:rgba(255,255,255,.07)}.yt-stats span+span{color:#ffe98a}.yt-ptbl .yt-prow{cursor:pointer}.yt-ptbl .yt-prow:hover td{background:rgba(255,255,255,.07)}.yt-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.yt-ps{font-size:10.5px;opacity:.6;margin-top:2px;white-space:nowrap}.yt-pwrap{overflow-x:auto;max-width:100%}.yt-pwrap::-webkit-scrollbar{height:9px}.yt-pwrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28)}.yt-ptbl td.n,.yt-ptbl th.n{white-space:nowrap}';
             document.head.appendChild(st);
         }
-        // live refresh while a counting view is open
         clearTimeout(el.__t);
         if (view === 'here' || view === 'all' || (view === 'planets' && picked && here && picked === here.key)) el.__t = setTimeout(() => { if (el.isConnected) paint(el, ui); }, 3000);
     }
@@ -13197,26 +12693,22 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// World map and waypoints. Chunks are scanned a little at a time, closest first, and saved in IndexedDB.
 (function () {
     'use strict';
     if (window.__BLOXMAP__) return;
     try { performance.setResourceTimingBufferSize(5000); } catch (e) {}
 
     const VERSION = '2.1.0';
-    // pixel icons from YetiClient (falls back to plain text when loaded on its own)
     const IC = (name, color, size) => { const Y = window.__YETI__; return Y ? Y.icon(name, color || '#fff', size || 12) : ''; };
-    // false while YetiClient has the World Map switched off
     const enabled = () => { const Y = window.__YETI__; return !Y || !Y.mods.get('worldmap') || Y.mods.isOn('worldmap'); };
     const LOG = (...a) => console.log('%c[BloxMap]', 'color:#5fd3ff;font-weight:bold', ...a);
-    const R = 256;                       // region size in blocks
+    const R = 256;
     const now = () => performance.now();
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const stripCodes = s => String(s == null ? '' : s).replace(/§./g, '').replace(/\\[a-z0-9_+#]+\\/gi, '').trim();
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isMapLike = v => !!v && typeof v === 'object' && typeof v.get === 'function' && typeof v.entries === 'function';
 
-    // settings
     const SKEY = 'bloxmap.settings.v1';
     const DEFAULTS = {
         mapKey: 'KeyJ', waypointKey: 'KeyK',
@@ -13225,11 +12717,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     };
     const S = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } })());
     const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
-    // 2.1: the old M / B defaults opened the map instead of Miniblox's messages and shop; move anyone still on them
     if (!S.keysV2) { if (S.mapKey === 'KeyM') S.mapKey = 'KeyJ'; if (S.waypointKey === 'KeyB') S.waypointKey = 'KeyK'; S.keysV2 = true; saveSettings(); }
     const keyLabel = code => String(code || '').replace(/^Key/, '').replace(/^Digit/, '');
 
-    // bridge
     const Bridge = {
         game: null, nextFind: 0,
         find() {
@@ -13281,13 +12771,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const a = document.activeElement;
             return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
         },
-        // camera world matrix elements (Miniblox's camera sits at 0,0,0 inside a player rig)
         camWorld() {
             const c = this.camera;
             try { if (c && c.matrixWorld && c.matrixWorld.elements) return c.matrixWorld.elements; } catch (e) {}
             return null;
         },
-        // horizontal facing: angle in radians, 0 = +X, π/2 = +Z
         heading() {
             const m = this.camWorld();
             if (m) { const fx = -m[8], fz = -m[10]; if (fx || fz) return Math.atan2(fz, fx); }
@@ -13310,13 +12798,11 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
     };
 
-    // game assets
-    // The game's own sprite atlas + block models, used to color blocks like Xaero's map.
     const _imports = new Map();
     function importModule(abs) {
         if (_imports.has(abs)) return _imports.get(abs);
         const p = (async () => {
-            try { return await import(abs); } catch (e) { /* page route below */ }
+            try { return await import(abs); } catch (e) {}
             return await new Promise((res, rej) => {
                 const id = 'bm' + Math.random().toString(36).slice(2);
                 const sc = document.createElement('script'); sc.type = 'module';
@@ -13350,7 +12836,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                 if (idx && (!u.spritesheet || !u.blockmodels || !u.atlas || !u.gamedata)) { try { scan(await (await fetch(idx)).text()); } catch (e) { this.errors.push('index: ' + e.message); } }
                 const imp = async url => url ? importModule(new URL(url, location.origin).href).catch(e => { this.errors.push(url + ': ' + e.message); return null; }) : null;
                 const [ss, bm, gd] = await Promise.all([imp(u.spritesheet), imp(u.blockmodels), imp(u.gamedata)]);
-                // block table (id -> name, state-id ranges) in case chunks hand back numbers
                 for (const v of Object.values(gd || {})) {
                     if (Array.isArray(v) && v.length > 50 && v[0] && 'hardness' in v[0] && 'name' in v[0]) {
                         this.blocksById = new Map(v.map(b => [b.id, b.name]));
@@ -13376,7 +12861,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             Colors.clear();
             LOG('textures:', { frames: this.frames ? Object.keys(this.frames).length : 0, models: !!this.models, atlas: !!this.px, errors: this.errors });
         },
-        // average color of a sprite (first square frame), alpha-weighted; null if unknown
         avg(tex) {
             if (!this.frames || !this.px || !tex) return null;
             const f0 = this.frames[tex + '.png'] || this.frames[tex];
@@ -13393,7 +12877,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             if (a === 0) return null;
             return [r / a, g / a, b / a, a / (w * h * 255)];
         },
-        // texture name used for a block's top face
         topTexture(name) {
             const M = this.models; if (!M || !M[name]) return this.frames && (this.frames[name + '.png'] ? name : this.frames[name + '_top.png'] ? name + '_top' : null);
             const chain = []; let m = M[name], g = 0;
@@ -13409,8 +12892,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // colors
-    const AIR = 0x1000000;   // sentinel: skip (air / invisible)
+    const AIR = 0x1000000;
     const LIQUID_WATER = 1, LIQUID_LAVA = 2;
     const AIR_NAMES = /^(air|cave_air|void_air|barrier|light|structure_void|moving_piston)$/;
     const TINTS = [
@@ -13429,8 +12911,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             } catch (e) {}
             return null;
         },
-        // { rgb: [r,g,b] | AIR, liquid } for a block object, cached per block
-        // block-state -> block (Miniblox may hand back either)
         norm(b) {
             if (b && typeof b === 'object' && typeof b.getBlock === 'function' && !this.material(b) && !b.name) { try { const x = b.getBlock(); if (x) return x; } catch (e) {} }
             return b;
@@ -13465,25 +12945,24 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             if (/^lava$/.test(name)) liquid = LIQUID_LAVA;
             let rgb = null;
             if (AIR_NAMES.test(name) || (!name && block.id === 0)) rgb = AIR;
-            else if (mat && mat.materialMapColor === 0 && !liquid) rgb = AIR;          // glass etc., invisible on vanilla maps too
+            else if (mat && mat.materialMapColor === 0 && !liquid) rgb = AIR;
             if (rgb == null && name) {
                 const tex = liquid === LIQUID_WATER ? 'water_still' : liquid === LIQUID_LAVA ? 'lava_still' : Assets.topTexture(name);
                 const a = tex && Assets.avg(tex);
                 if (a) {
                     rgb = [a[0], a[1], a[2]];
                     for (const [re, t] of TINTS) if (re.test(tex)) { rgb = [rgb[0] * t[0] / 255, rgb[1] * t[1] / 255, rgb[2] * t[2] / 255]; break; }
-                    if (a[3] < 0.35 && !liquid) rgb = rgb.map(v => v * 0.9); // sparse sprites (flowers): slightly darker
+                    if (a[3] < 0.35 && !liquid) rgb = rgb.map(v => v * 0.9);
                 }
             }
             if (rgb == null && mat) { const m = mat.materialMapColor; rgb = [(m >> 16) & 255, (m >> 8) & 255, m & 255]; }
-            if (rgb == null) rgb = name ? [128, 128, 128] : AIR;   // unknown object with no name/material -> treat as air
+            if (rgb == null) rgb = name ? [128, 128, 128] : AIR;
             c = { rgb, liquid, name };
             this.cache.set(block, c);
             return c;
         }
     };
 
-    // region store
     const DB = {
         db: null, opening: null,
         open() {
@@ -13550,7 +13029,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                             if (r.rgba[j + 3] === 0 && d[j + 3] !== 0) { r.rgba[j] = d[j]; r.rgba[j + 1] = d[j + 1]; r.rgba[j + 2] = d[j + 2]; r.rgba[j + 3] = 255; if (rec.h) r.h[i] = rec.h[i]; if (rec.g) r.g[i] = rec.g[i]; }
                         }
                         r.bmpDirty = true;
-                    } catch (e) { /* corrupt record: ignore */ }
+                    } catch (e) {}
                 }
                 r.state = 'ready'; MapUI.dirty = true;
             });
@@ -13558,7 +13037,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             this.evict();
             return r;
         },
-        // g: how high the ground under a tree or a plant is, 0 when there is none on it
         set(wx, wz, r8, g8, b8, h, g) {
             const rx = Math.floor(wx / R), rz = Math.floor(wz / R);
             const reg = this.region(rx, rz, true);
@@ -13566,7 +13044,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             reg.rgba[j] = r8; reg.rgba[j + 1] = g8; reg.rgba[j + 2] = b8; reg.rgba[j + 3] = 255;
             reg.h[i] = clamp(h, 0, 255); reg.g[i] = clamp(g || 0, 0, 255);
             reg.dirty = true; reg.bmpDirty = true;
-            reg.q[(lz >> 7) * 2 + (lx >> 7)]++;   // Distant Land looks at this to see what changed
+            reg.q[(lz >> 7) * 2 + (lx >> 7)]++;
         },
         height(wx, wz) {
             const rx = Math.floor(wx / R), rz = Math.floor(wz / R);
@@ -13615,7 +13093,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // scanner
     const GROWS = /leaves|_log$|_wood$|_stem$|vine|mushroom_block|sapling|^snow(_layer)?$|(short|tall)_grass|^grass$|fern|bush|^seagrass|flower|tulip|dandelion|poppy|orchid|allium|bluet|daisy|lilac|peony|rose|sugar_cane|bamboo/;
     const Scanner = {
         seen: new Map(), queue: new Map(), mode: null, lastNear: 0, scanned: 0, msTotal: 0, idleHandle: 0,
@@ -13644,7 +13121,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const run = deadline => {
                 this.idleHandle = 0;
                 const p = Bridge.player; if (!p) return;
-                // real idle time -> up to 6 ms; starved (game renders every frame) -> 2 ms every 100 ms (~2% CPU)
                 const idle = deadline && !deadline.didTimeout && deadline.timeRemaining ? deadline.timeRemaining() : 0;
                 const end = now() + (idle > 1 ? Math.min(6, idle) : 2);
                 const px = p.pos.x / 16, pz = p.pos.z / 16;
@@ -13659,8 +13135,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             this.idleHandle = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 100 }) : setTimeout(() => run(null), 100);
         },
         isAir(b) { const c = b && Colors.of(b); return !c || c.rgb === AIR; },
-        // how to read a block out of a chunk. Tried in order against the column you're
-        //      standing in; the first one that finds "air above, solid below" wins.
         access: null, accessName: null, probe: null,
         posClass() {
             if (this._BP !== undefined) return this._BP;
@@ -13668,7 +13142,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             try { cands.push(Bridge.world.spawnPoint); } catch (e) {}
             try { cands.push(Bridge.game.controller.objectMouseOver.block); } catch (e) {}
             for (const c of cands) if (c && typeof c.x === 'number' && typeof c.y === 'number' && typeof c.z === 'number' && c.constructor && c.constructor !== Object) { this._BP = c.constructor; return this._BP; }
-            return null;   // not cached: retry later
+            return null;
         },
         pos(x, y, z) {
             const BP = this.posClass();
@@ -13749,7 +13223,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
                         if (fc) { r = r * a + fc[0] * (1 - a); g = g * a + fc[1] * (1 - a); bl = bl * a + fc[2] * (1 - a); }
                         const dk = 1 - Math.min(d, 16) * 0.012; r *= dk; g *= dk; bl *= dk;
                     } else {
-                        // Xaero/vanilla-style slope shading against the block to the north
                         let hn = Store.height(wx, wz - 1);
                         if (hn < 0 && lz > 0) hn = h;
                         if (hn >= 0) { const f = clamp(1 + (h - hn) * 0.07, 0.72, 1.22); r *= f; g *= f; bl *= f; }
@@ -13761,7 +13234,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
     };
 
-    // waypoints
     const COLORS = ['#ff5555', '#ffaa00', '#ffff55', '#55ff55', '#00aa00', '#55ffff', '#00aaaa', '#5555ff', '#0000aa', '#ff55ff', '#aa00aa', '#ffffff', '#aaaaaa', '#555555', '#aa0000', '#c46200'];
     const Waypoints = {
         world: null, list: [],
@@ -13781,7 +13253,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         update(id, patch) { const w = this.list.find(x => x.id === id); if (w) { Object.assign(w, patch); this.save(); } },
         remove(id) { this.list = this.list.filter(x => x.id !== id); this.save(); },
         initials: n => (String(n).trim().split(/\s+/).map(s => s[0]).join('').slice(0, 2) || '?').toUpperCase(),
-        // death points
         wasDead: false, lastAlive: null,
         tick() {
             const p = Bridge.player; if (!p || !p.pos) return;
@@ -13801,8 +13272,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // three.js
-    // The game's own three.js module (same URL -> same instance as its renderer).
     const Three = {
         state: 'idle', C: {}, url: null, errors: [],
         async load() {
@@ -13840,9 +13309,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
     };
 
-    // 3d waypoint icons
-    // Floating icons placed in the game's 3D scene (camera-facing sprites). They keep a
-    // constant on-screen size like Xaero's, and show the name when you look at them.
     const World3D = {
         group: null, items: new Map(), scene: null,
         get active() { return Three.state === 'ready' && !!this.sceneObj(); },
@@ -13852,7 +13318,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const sc = this.sceneObj(); if (!sc) return false;
             if (!this.group) {
                 const G = Three.C.Group;
-                this.group = G ? new G() : new Three.C.Sprite();   // a bare Object3D works as a parent too
+                this.group = G ? new G() : new Three.C.Sprite();
                 this.group.name = 'bloxmap-waypoints';
                 if (!G) this.group.material = new Three.C.SpriteMaterial({ opacity: 0, transparent: true });
                 this.group.frustumCulled = false;
@@ -13901,14 +13367,12 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             const m = cam && cam.matrixWorld && cam.matrixWorld.elements; if (!m) return;
             const w = it.w, px = w.x + .5, py = w.y + 1.6, pz = w.z + .5;
             const dx = px - m[12], dy = py - m[13], dz = pz - m[14], dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
-            // constant on-screen size: world units per screen pixel at this distance
             let vh = 0; try { vh = renderer.domElement.clientHeight || renderer.domElement.height; } catch (e) {}
             vh = vh || innerHeight;
             const fov = (cam.fov || 70) * Math.PI / 180, wpp = 2 * dist * Math.tan(fov / 2) / vh;
-            const iconPx = 34 * (S.beaconScale || 1);                   // icon box height on screen
-            const h = Math.max(256 / 72 * iconPx * wpp, 0.35);          // texture is 256 px tall, icon box 72 px
+            const iconPx = 34 * (S.beaconScale || 1);
+            const h = Math.max(256 / 72 * iconPx * wpp, 0.35);
             it.sprite.scale.set(h * 2, h, 1);
-            // focused = looking roughly at it (name shown), like Xaero
             const fwx = -m[8], fwy = -m[9], fwz = -m[10];
             const focused = (dx * fwx + dy * fwy + dz * fwz) / dist > Math.cos(7 * Math.PI / 180) || dist < 6;
             const d = dist < 1000 ? Math.round(dist) + 'm' : (dist / 1000).toFixed(1) + 'km';
@@ -13921,7 +13385,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             c.clearRect(0, 0, W, H);
             c.textAlign = 'center'; c.textBaseline = 'middle';
             const ff = (MapUI.font || getComputedStyle(document.body).fontFamily || 'sans-serif');
-            // icon box (centre of the texture = waypoint position)
             const label = w.type === 'death' ? '☠' : Waypoints.initials(w.name);
             c.font = `bold 44px ${ff}`;
             const bw = Math.max(72, c.measureText(label).width + 28), bx = (W - bw) / 2, by = H / 2 - 36;
@@ -13929,7 +13392,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             c.fillStyle = w.color; c.fillRect(bx, by, bw, 72);
             c.lineWidth = 6; c.strokeStyle = '#000'; c.fillStyle = '#fff';
             c.strokeText(label, W / 2, H / 2 + 2); c.fillText(label, W / 2, H / 2 + 2);
-            // distance under the icon, name above it when focused
             c.font = `bold 34px ${ff}`; c.lineWidth = 7;
             c.strokeText(distText, W / 2, H / 2 + 72); c.fillText(distText, W / 2, H / 2 + 72);
             if (focused) {
@@ -13942,8 +13404,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         }
     };
 
-    // FALLBACK 2D BEACONS (overlay)
-    // Only used if the game's three.js can't be reached (e.g. Offscreen Rendering is ON).
     const Beacons = {
         root: null, els: new Map(), raf: 0, canvasEl: null, rectAt: 0, rect: null,
         ensureRoot() {
@@ -14014,7 +13474,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // map ui
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 #bloxmap-beacons{position:fixed;inset:0;pointer-events:none;z-index:2147483000}
@@ -14207,7 +13666,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             btn.textContent = '...';
             const h = e => {
                 e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', h, true);
-                S[btn.dataset.k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : e.code; saveSettings();   // Esc takes the key off
+                S[btn.dataset.k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : e.code; saveSettings();
                 this.renderSettings();
             };
             window.addEventListener('keydown', h, true);
@@ -14346,7 +13805,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             }
             const ff = this.font || (this.font = getComputedStyle(this.el).fontFamily || 'sans-serif');
             c.font = `12px ${ff}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-            // other players
             if (S.showPlayers) for (const o of Bridge.otherPlayers()) {
                 const s = this.toScreen(o.x, o.z);
                 if (s.x < -20 || s.y < -20 || s.x > W + 20 || s.y > H + 20) continue;
@@ -14354,7 +13812,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 c.beginPath(); c.arc(s.x, s.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
                 if (o.name) { c.lineWidth = 3; c.strokeText(o.name, s.x, s.y - 12); c.fillText(o.name, s.x, s.y - 12); }
             }
-            // waypoints
             for (const w of Waypoints.list) {
                 const s = this.toScreen(w.x + .5, w.z + .5);
                 if (s.x < -30 || s.y < -30 || s.x > W + 30 || s.y > H + 30) continue;
@@ -14372,7 +13829,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 }
                 if (z >= 0.5 || this.hoverWp === w) { c.font = `12px ${ff}`; c.strokeText(w.name, s.x, s.y + 18); c.fillText(w.name, s.x, s.y + 18); }
             }
-            // me
             const p = Bridge.player;
             if (p) {
                 const s = this.toScreen(p.pos.x, p.pos.z), a = Bridge.heading();
@@ -14384,7 +13840,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
     };
 
-    // dialog
     const Dialog = {
         wrap: null, editing: null, color: COLORS[0],
         build() {
@@ -14451,13 +13906,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // input
     window.addEventListener('keydown', e => {
         if (e.repeat) return;
-        if (Dialog.isOpen) return;                         // the dialog handles its own keys
+        if (Dialog.isOpen) return;
         if (MapUI.open) {
             if (e.target && e.target.closest && e.target.closest('#bloxmap-ui')) return;
-            // the map owns the keyboard while it's open (like Xaero's)
             if ((S.mapKey && e.code === S.mapKey) || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); MapUI.close(); return; }
             if (e.code === 'KeyF') { MapUI.follow = !MapUI.follow; MapUI.dirty = true; MapUI.syncButtons(); }
             else if (S.waypointKey && e.code === S.waypointKey) { const p = Bridge.player; if (p) Dialog.openNew(p.pos.x, p.pos.z, p.pos.y); }
@@ -14472,7 +13925,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     window.addEventListener('beforeunload', () => Store.flush(true));
     document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(true); });
 
-    // heartbeat
     let lastSave = now();
     function heartbeat() {
         try {
@@ -14493,11 +13945,10 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     (function registerWithYeti() {
         const Y = window.__YETI__;
         if (!Y) return;
-        // the map keeps plain key codes (KeyM); YetiClient speaks "M"
         const toId = code => String(code || '').replace(/^Key/, '').replace(/^Digit/, '');
         const toCode = id => { const p = String(id || '').split('+').pop(); return /^[A-Z]$/.test(p) ? 'Key' + p : /^[0-9]$/.test(p) ? 'Digit' + p : p; };
         const kb = (k, label) => ({ label, get: () => toId(S[k]), set: v => { S[k] = toCode(v); saveSettings(); MapUI.renderSettings(); } });
-        const set = (k, v) => { S[k] = v; saveSettings(); MapUI.dirty = true; Beacons.start(); try { World3D.sync(); World3D.visibility(); } catch (e) { /* not ready */ } MapUI.renderSettings(); };
+        const set = (k, v) => { S[k] = v; saveSettings(); MapUI.dirty = true; Beacons.start(); try { World3D.sync(); World3D.visibility(); } catch (e) {} MapUI.renderSettings(); };
         const rows = (into, ui) => {
             into.appendChild(ui.buttonsRow('Map', Bridge.inWorld() ? '' : 'Join a world first.', [{ label: 'Open', icon: 'map', kind: 'go', onClick: () => { Y.menu.close(); MapUI.show(); } }]));
             into.appendChild(ui.toggleRow({ label: 'Beacons', desc: 'Light beams over your waypoints.', get: () => S.showBeacons, set: v => set('showBeacons', v) }));
@@ -14535,7 +13986,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     const boot = () => { injectCSS(); heartbeat(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-    // debug
     window.__BLOXMAP__ = {
         version: VERSION, settings: S, store: Store, scanner: Scanner, waypoints: Waypoints, beacons: Beacons, three: Three, world3d: World3D, assets: Assets, bridge: Bridge, colors: Colors,
         status() {
@@ -14563,7 +14013,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Everything about how far you see: Farther Render, Chunk Loading and Distant Land.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -14574,9 +14023,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     const P = () => { const g = G(); return g && g.player; };
     const rd = () => { const s = Y.settings(); return s && s.renderDistance ? +s.renderDistance.value || 5 : 5; };
 
-    // farther render
-    // Miniblox's slider stops at 8 and its servers don't send anything past 10 chunks. So 10 is what gets asked for, and
-    // everything you have seen stays up to the distance you picked instead of being thrown away and loaded again.
     const SENT = 10;
     const farther = Y.define({
         id: 'farrender', name: 'Farther Render', item: 'lantern', cat: 'perf', defaultOn: false,
@@ -14596,15 +14042,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (r.value !== farther.o.dist) r.value = farther.o.dist;
         }, 250);
     }
-    // The server doesn't tell you about blocks that change that far out, so a kept chunk is asked for again once you get
-    // near it. If nothing changed the server only says so, and there is nothing to draw again.
-    const old = new Map();   // "x,z" -> true, kept chunks that were out of reach
+    const old = new Map();
     function hookKeeping() {
         const cm = G().chunkManager;
         if (!cm || cm.__ytKeep || typeof cm.isWithinRenderDistanceXZ !== 'function') return;
         const within = cm.isWithinRenderDistanceXZ, same = cm.handlePacketChunkUnchanged, apply = cm.applyChunkData;
-        // Only ask for what the server really sends. It counts from where you are, and with Chunk Loading the middle can be
-        // somewhere else. Chunks it never answers for would keep the others waiting.
         cm.isWithinRenderDistanceXZ = function (x, z, c, r) {
             if (r !== rd() || !farther._on && !loading._on) return within.call(this, x, z, c, r);
             if (!within.call(this, x, z, c, Math.min(r, SENT))) return false;
@@ -14632,16 +14074,12 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
         if (old.size > 3284) old.clear();
     }
-    // Miniblox only drops one chunk at a time. That's too slow for a bigger circle when you fly: twice as many as needed
-    // stayed loaded, and those cost FPS and memory.
     const FAST = 8;
     function tidy() {
         const cm = G().chunkManager, cp = G().world.chunkProvider; if (!cm || typeof cm.unloadsPerTick !== 'number' || !cp.getLoadedChunkCount) return;
         const many = (farther._on || loading._on) && cp.getLoadedChunkCount() > 3.3 * (rd() + 2) ** 2;
         if (many) cm.unloadsPerTick = FAST; else if (cm.unloadsPerTick === FAST) cm.unloadsPerTick = 1;
     }
-    // When the browser runs low on memory, Miniblox sets the render distance to 3 and loads everything again. It never puts
-    // it back, so that happens here once there is room. The second time it stays low, or it would go on like that forever.
     const cut = { last: 0, at: 0, n: 0, full: 0 };
     const memory = () => { const m = performance.memory; return m && m.jsHeapSizeLimit ? Math.max(m.usedJSHeapSize, m.totalJSHeapSize) / m.jsHeapSizeLimit : 0; };
     function watch() {
@@ -14657,9 +14095,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     }
     Y.on('leave', () => { old.clear(); cut.n = 0; });
 
-    // chunk loading
-    // Miniblox keeps you in the middle of the loaded land, so every 16 blocks a new row comes in. Here the middle stays
-    // where it is until you get close to the edge, then everything ahead of you loads in one go.
     const loading = Y.define({
         id: 'chunkload', name: 'Chunk Loading', item: 'hopper', cat: 'perf', defaultOn: false,
         desc: 'You choose how close to the edge of the loaded land you get before new chunks load.',
@@ -14667,10 +14102,9 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     });
     const mid = { x: 0, z: 0, r: 0, w: null }, pace = { x: 0, z: 0, t: 0, v: 0 };
     function middle(at) {
-        // with Farther Render the slider can say 20, but no more than 10 around the middle get loaded
         const r = Math.min(rd(), SENT), w = G() && G().world, left = (r + 0.5) * 16 - Math.hypot(at.x - mid.x, at.z - mid.z), t = now();
         if (t - pace.t > 300) { pace.v = Math.hypot(at.x - pace.x, at.z - pace.z) / (t - pace.t) * 1000; pace.x = at.x; pace.z = at.z; pace.t = t; }
-        const early = Math.min(64, pace.v * 1.5);   // chunks need a moment to get here, so start sooner when you're fast
+        const early = Math.min(64, pace.v * 1.5);
         if (mid.w !== w || mid.r !== r || left <= loading.o.edge + early) { mid.w = w; mid.r = r; mid.x = Math.floor(at.x / 16) * 16 + 8; mid.z = Math.floor(at.z / 16) * 16 + 8; }
         return mid;
     }
@@ -14682,11 +14116,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         Object.defineProperty(cm, '__ytMid', { value: true });
     }
 
-    // distant land
-    // The world map keeps the height and color of the ground, and past your render distance that gets drawn as big simple
-    // blocks: 2 blocks wide close by, 16 far out. The server sends land up to 10 chunks away, so what you haven't been to
-    // yet is asked for one chunk at a time while nothing else loads. It goes on the map and is thrown away again.
-    const T = 128;   // blocks in a tile, a quarter of a region of the map
+    const T = 128;
     const land = Y.define({
         id: 'horizons', name: 'Distant Land', item: 'grass_block', cat: 'perf', defaultOn: false,
         desc: 'Shows the land past your render distance, with less detail the farther it is. Places you have been to stay visible from much farther.',
@@ -14713,7 +14143,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const c = cv.getContext('2d', { willReadFrequently: true });
             L.mask = { cv, c, tex, im: c.createImageData(64, 64) };
             const mat = L.mat = new C.MeshBasicMaterial({ vertexColors: true, fog: true, side: 2 });
-            // chunks Miniblox draws itself are marked in a small picture, so the same land isn't drawn twice
             mat.onBeforeCompile = sh => {
                 sh.uniforms.ytMask = { value: tex };
                 sh.vertexShader = 'uniform sampler2D ytMask;\nattribute vec4 ytCh;\n' + sh.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
@@ -14729,9 +14158,8 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     function clear() { for (const t of L.tiles.values()) drop(t); L.tiles.clear(); L.queue = []; L.reach = L.fog = 0; L.sig = ''; }
     Y.on('leave', () => { clear(); scout.asked.clear(); scout.done.clear(); scout.list = []; scout.at = ''; });
 
-    // land that isn't on the map yet
     const scout = { asked: new Map(), done: new Set(), list: [], at: '', next: 0, ms: 0, got: 0, frame: 16, last: 0 };
-    const mine = (x, z) => { const p = P(), r = rd(); return Math.max(Math.abs(x - (Math.floor(p.pos.x) >> 4)), Math.abs(z - (Math.floor(p.pos.z) >> 4))) <= r; };   // Miniblox gets this one itself
+    const mine = (x, z) => { const p = P(), r = rd(); return Math.max(Math.abs(x - (Math.floor(p.pos.x) >> 4)), Math.abs(z - (Math.floor(p.pos.z) >> 4))) <= r; };
     function hookScout() {
         const cm = G().chunkManager;
         if (!cm || cm.__ytScout || typeof cm.handlePacketChunkData !== 'function') return;
@@ -14741,7 +14169,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (!scout.asked.delete(t.x + ',' + t.z) || t.dimension !== w.dimensionId || w.chunkProvider.isLoaded(t.x, t.z) || mine(t.x, t.z)) return data.apply(this, arguments);
             const t0 = now(), cp = w.chunkProvider;
             try { cp.loadChunk(t.x, t.z, t); const ch = w.getChunkByID(t.x, t.z); if (ch) Map3().scanner.scan(ch); } catch (e) { if (!scout.bad) { scout.bad = true; Y.WARN('distant land', e); } }
-            try { cp.unloadChunk(t.x, t.z); } catch (e) { /* never got in */ }
+            try { cp.unloadChunk(t.x, t.z); } catch (e) {}
             scout.got++; scout.ms = scout.ms * 0.9 + (now() - t0) * 0.1;
             return Promise.resolve();
         };
@@ -14757,22 +14185,21 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         if (at !== scout.at) {
             scout.at = at; scout.list = [];
             for (let x = -SENT; x <= SENT; x++) for (let z = -SENT; z <= SENT; z++) { const d = Math.hypot(x, z); if (d <= SENT && Math.max(Math.abs(x), Math.abs(z)) > r) scout.list.push([d, px + x, pz + z]); }
-            scout.list.sort((a, b) => b[0] - a[0]);   // taken from the end, so the closest comes first
+            scout.list.sort((a, b) => b[0] - a[0]);
         }
         const any = g.chunkRenderManager.meshes.values().next().value; if (!any) return;
         for (let i = 0; i < 60 && scout.list.length; i++) {
             const [, x, z] = scout.list.pop(), k = x + ',' + z;
             if (scout.done.has(k)) continue;
             const reg = M.store.region(x >> 4, z >> 4, false);
-            if (reg && reg.state !== 'ready') { scout.list.push([0, x, z]); scout.next = t + 200; return; }   // still being read from the browser's storage
+            if (reg && reg.state !== 'ready') { scout.list.push([0, x, z]); scout.next = t + 200; return; }
             scout.done.add(k);
             if (seen(x * 16 + 8, z * 16 + 8)) continue;
             const c = new any.pos.constructor(x, z);
-            scout.asked.set(k, t); cm.requestChunk(c); cm.releaseChunkRequest(c);   // Miniblox doesn't have to wait for it
+            scout.asked.set(k, t); cm.requestChunk(c); cm.releaseChunkRequest(c);
             scout.next = t + (scout.frame > 34 ? 500 : 90); return;
         }
     }
-    // how far around you most of the land is known. The fog ends there, so you don't look at the edge of nothing.
     function reach(px, pz, from, to) {
         let far = 0, miss = 0;
         for (let d = from; d <= to; d += 16) {
@@ -14784,10 +14211,8 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // every tile gets put together in here first
     const buf = { pos: new Int16Array(1 << 17), color: new Uint16Array(1 << 17), ch: new Uint8Array(1 << 17) };
     const grow = () => { for (const k in buf) { const old = buf[k]; buf[k] = new old.constructor(old.length * 2); buf[k].set(old); } };
-    // what the map knows about one tile, as a mesh
     const DIRS = [[1, 0, 0.62], [-1, 0, 0.62], [0, 1, 0.8], [0, -1, 0.8]];
     const DIRT = [122, 87, 60], STONE = [118, 118, 118];
     function build(tx, tz, cell) {
@@ -14795,16 +14220,16 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         if (!reg) return { mesh: null, cell, v: 0 };
         if (reg.state !== 'ready') return null;
         const R = 256, ox = (tx & 1) * T, oz = (tz & 1) * T, n = T / cell, w = n + 2, step = Math.max(1, cell >> 2), all = (cell / step) ** 2;
-        const H = new Int16Array(w * w).fill(-1), U = new Int16Array(w * w).fill(-1), col = new Float32Array(n * n * 3), kind = new Uint8Array(n * n);   // kind: 1 grass, 2 water, 3 snow
+        const H = new Int16Array(w * w).fill(-1), U = new Int16Array(w * w).fill(-1), col = new Float32Array(n * n * 3), kind = new Uint8Array(n * n);
         const lawn = [0, 0, 0, 0];
         for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
-            const a = [0, 0, 0, 0, 0], t = [0, 0, 0, 0, 0, 0];   // the open ground, and what grows on it
+            const a = [0, 0, 0, 0, 0], t = [0, 0, 0, 0, 0, 0];
             for (let dz = 0; dz < cell; dz += step) for (let dx = 0; dx < cell; dx += step) {
                 const i = (oz + z * cell + dz) * R + ox + x * cell + dx, j = i * 4;
                 if (!reg.rgba[j + 3]) continue;
                 const h = reg.h[i], u = reg.g[i], up1 = i >= R && reg.rgba[j - R * 4 + 3] ? reg.h[i - R] : h;
                 const water = reg.rgba[j + 2] > reg.rgba[j] * 1.65 && reg.rgba[j + 2] > reg.rgba[j + 1] * 1.3;
-                const f = water ? 1 : Math.max(0.72, Math.min(1.22, 1 + (h - up1) * 0.07));   // the map darkens slopes, here the light does that
+                const f = water ? 1 : Math.max(0.72, Math.min(1.22, 1 + (h - up1) * 0.07));
                 const q = u && h - u > 2 ? t : a;
                 q[0] += reg.rgba[j] / f; q[1] += reg.rgba[j + 1] / f; q[2] += reg.rgba[j + 2] / f; q[3] += u && h - u <= 2 ? u : h; q[4]++;
                 if (q === t) t[5] += u;
@@ -14812,17 +14237,16 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const tree = t[4] > a[4], q = tree ? t : a, k = q[4], c = (z * n + x) * 3, i = (z + 1) * w + x + 1;
             if ((a[4] + t[4]) * 2 < all) continue;
             let r = Math.min(255, q[0] / k), g = Math.min(255, q[1] / k), b = Math.min(255, q[2] / k);
-            if (b > r * 1.65 && b > g * 1.3) { r = 50; g = 94; b = 134; kind[z * n + x] = 2; }   // the map paints water brighter than it is
+            if (b > r * 1.65 && b > g * 1.3) { r = 50; g = 94; b = 134; kind[z * n + x] = 2; }
             else if (Math.min(r, g, b) > 180 && Math.max(r, g, b) < Math.min(r, g, b) * 1.12) kind[z * n + x] = 3;
             else if (!tree && g > r * 1.12 && g > b * 1.3) { kind[z * n + x] = 1; lawn[0] += r; lawn[1] += g; lawn[2] += b; lawn[3]++; }
             col[c] = r; col[c + 1] = g; col[c + 2] = b;
             H[i] = Math.round(q[3] / k) + 1; if (tree) U[i] = Math.round(t[5] / k) + 1;
         }
-        // the row around it comes from the neighbors, so there is no wall between two tiles
         for (let i = 0; i < n; i++) for (const [x, z] of [[-1, i], [n, i], [i, -1], [i, n]]) H[(z + 1) * w + x + 1] = M.store.height(tx * T + x * cell + (cell >> 1), tz * T + z * cell + (cell >> 1)) + 1 || -1;
-        let q4 = 0;   // corners so far, times 4
-        const up = y => Math.round(y * 9);   // in ninths, because water stops a ninth below the top of its block
-        const full = v => { v *= 257; return v > 65535 ? 65535 : v; };   // Miniblox shows its block textures as they are, without any color conversion
+        let q4 = 0;
+        const up = y => Math.round(y * 9);
+        const full = v => { v *= 257; return v > 65535 ? 65535 : v; };
         const quad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, r, g, b, x, z) => {
             if (q4 + 16 > buf.pos.length) grow();
             const p = buf.pos, c = buf.color, m = buf.ch;
@@ -14836,7 +14260,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const bx = dx ? ax : dz > 0 ? x1 : x0, bz = dz ? az : dx > 0 ? z0 : z1;
             quad(ax, top, az, ax, end, az, bx, end, bz, bx, top, bz, r, g, b, x, z);
         };
-        // the middle of a treetop: as many cells of the same height on one side as on the other, and nothing higher
         const run = (at, by) => { let k = 0; while (k < 5 && U[at + by * (k + 1)] >= 0 && H[at + by * (k + 1)] === H[at]) k++; return H[at + by * (k + 1)] > H[at] ? -9 : k; };
         const middle = at => { const l = run(at, -1), r = run(at, 1), t = run(at, -w), b = run(at, w); return Math.min(l, r, t, b) >= 0 && (l - r >> 1) === 0 && (t - b >> 1) === 0; };
         const grass = lawn[3] ? lawn.slice(0, 3).map(v => v / lawn[3] * 0.72) : null;
@@ -14844,8 +14267,8 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const at = (z + 1) * w + x + 1, h = H[at]; if (h < 0) continue;
             const c = (z * n + x) * 3, r = col[c], g = col[c + 1], b = col[c + 2], kd = kind[z * n + x], u = U[at], tree = u >= 0;
             const x0 = x * cell, x1 = x0 + cell, z0 = z * cell, z1 = z0 + cell, cx = x0 >> 4, cz = z0 >> 4;
-            const air = tree && cell <= 4 && h - u > 3, low = air ? Math.max(u + 2, h - 4) : -1;   // close by you can look under the leaves
-            const shade = kd === 2 ? 1 : 0.95 + ((x * 89 ^ z * 69 ^ tx * 84 ^ (tx + tz) * 73) & 7) / 80;   // a little uneven, like the real textures
+            const air = tree && cell <= 4 && h - u > 3, low = air ? Math.max(u + 2, h - 4) : -1;
+            const shade = kd === 2 ? 1 : 0.95 + ((x * 89 ^ z * 69 ^ tx * 84 ^ (tx + tz) * 73) & 7) / 80;
             const lid = kd === 2 ? h - 1 / 9 : h;
             quad(x0, lid, z0, x0, lid, z1, x1, lid, z1, x1, lid, z0, r * shade, g * shade, b * shade, cx, cz);
             if (air) { const [r2, g2, b2] = grass || [r * 0.7, g * 0.7, b * 0.7]; quad(x0, u, z0, x0, u, z1, x1, u, z1, x1, u, z0, r2, g2, b2, cx, cz); }
@@ -14853,16 +14276,14 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             for (const [dx, dz, sh] of DIRS) {
                 const next = at + dz * w + dx, edge = x + dx < 0 || z + dz < 0 || x + dx >= n || z + dz >= n;
                 let o = H[next]; if (!tree && U[next] >= 0) o = U[next];
-                // Miniblox's own land can start at any chunk border and never has exactly the same height, so hang down a little there
                 const rim = cell <= 4 && !((dx ? (dx > 0 ? x1 : x0) : dz > 0 ? z1 : z0) & 15) ? h - (kd === 2 ? 1 : 3) : 999;
-                if (o < 0) o = kd === 2 ? h : edge ? Math.max(0, h - 20) : Math.max(0, h - 8);   // nobody knows what's next to it, so close the gap
-                else if (edge) o = Math.min(o, h - (cell >> 1));   // the neighbor can have bigger blocks
+                if (o < 0) o = kd === 2 ? h : edge ? Math.max(0, h - 20) : Math.max(0, h - 8);
+                else if (edge) o = Math.min(o, h - (cell >> 1));
                 if (kd === 2 && h - o < 2) o = h;
                 o = Math.max(0, Math.min(o, rim));
                 if (air) o = Math.max(o, low);
                 if (o >= h) continue;
                 const wall = (top, end, q) => { if (end < top) side(x0, x1, z0, z1, dx, dz, top, end, q[0] * sh, q[1] * sh, q[2] * sh, cx, cz); };
-                // under grass and snow there is some dirt, and then stone
                 if (kd === 1 || kd === 3) { const turf = [(r + DIRT[0] * 2) / 3, (g + DIRT[1] * 2) / 3, (b + DIRT[2] * 2) / 3], mid = Math.max(o, h - 4); wall(h, mid, turf); wall(mid, o, STONE); }
                 else if (kd === 2) wall(lid, o, [r / sh, g / sh, b / sh]);
                 else wall(h, o, [r * 0.95, g * 0.95, b * 0.95]);
@@ -14895,7 +14316,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const mx = (tx + 0.5) * T - px, mz = (tz + 0.5) * T - pz, d = Math.hypot(mx, mz);
             if (d > range + 90) continue;
             const k = tx + ',' + tz, tile = L.tiles.get(k); keep.add(k);
-            if (Math.max(Math.abs(mx), Math.abs(mz)) + T / 2 < own * 0.7) continue;   // Miniblox draws all of it
+            if (Math.max(Math.abs(mx), Math.abs(mz)) + T / 2 < own * 0.7) continue;
             const chunks = d / 16, cell = Math.min(32, fine * (chunks < 14 ? 1 : chunks < 26 ? 2 : chunks < 48 ? 4 : 8));
             const reg = M.store.regions.get((tx >> 1) + ',' + (tz >> 1)), v = reg && reg.q ? reg.q[(tz & 1) * 2 + (tx & 1)] : 0;
             if (!tile) { if (M.store.known.has((tx >> 1) + ',' + (tz >> 1))) want.push([d, tx, tz, cell]); }
@@ -14907,7 +14328,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         L.reach = reach(px, pz, own + 32, land.o.range * 16);
         mark();
     }
-    // which chunks are Miniblox's own
     function mark() {
         const rm = G().chunkRenderManager; if (!rm || !rm.meshes || !L.mask) return;
         let sig = 0; const list = [];
@@ -14922,13 +14342,12 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         if (!L.queue.length || (++turn % 3)) return;
         const t0 = now(), scene = G().gameScene.scene;
         const [, tx, tz, cell] = L.queue.shift(), k = tx + ',' + tz;
-        const made = build(tx, tz, cell); if (!made) return;   // still coming out of the browser's storage
+        const made = build(tx, tz, cell); if (!made) return;
         const old = L.tiles.get(k); if (old) drop(old);
         made.t = now(); L.tiles.set(k, made);
         if (made.mesh) scene.add(made.mesh);
         L.ms = L.ms * 0.9 + (now() - t0) * 0.1;
     }
-    // same daylight as the chunks: the lights of the scene on a block's top side, times how light it is outside
     let lights = null, lit = 0;
     function light() {
         const gs = G().gameScene, kids = gs.chunkMeshes && gs.chunkMeshes.children, u = kids && kids[0] && kids[0].material && kids[0].material.userData;
@@ -14987,29 +14406,26 @@ input:checked+.bm-tg::before{left:auto;right:3px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Shulker box and backpack preview, drawn with the game's own item icons
 (function () {
     'use strict';
     if (window.__SHULKER_TIP__) return;
     try { performance.setResourceTimingBufferSize(5000); } catch (e) {}
 
-    // config
     const CFG = {
-        key: 'ShiftLeft',      // KeyboardEvent.code, 'ShiftRight' for right shift
-        scale: 2,              // icon scale (2 -> 32px icons)
-        showTotals: true,      // summed totals list under the grid
+        key: 'ShiftLeft',
+        scale: 2,
+        showTotals: true,
         maxTotals: 8,
-        cubeBlocks: true,      // draw full blocks as 3D cubes (like the inventory)
+        cubeBlocks: true,
         backpacks: true
     };
     const VERSION = '1.3.0';
     const enabled = () => { const Y = window.__YETI__; return !Y || !Y.mods.get('shulker') || Y.mods.isOn('shulker'); };
-    try { Object.assign(CFG, JSON.parse(localStorage.getItem('yeti.shulker') || '{}')); } catch (e) { /* defaults */ }
+    try { Object.assign(CFG, JSON.parse(localStorage.getItem('yeti.shulker') || '{}')); } catch (e) {}
     const saveCfg = () => { try { localStorage.setItem('yeti.shulker', JSON.stringify(CFG)); } catch (e) {} };
-    const SLOT = 18;           // px per slot at scale 1 (16px icon + padding)
+    const SLOT = 18;
     const LOG = (...a) => console.log('%c[ShulkerTip]', 'color:#b48cff;font-weight:bold', ...a);
 
-    // helpers
     const titleCase = s => String(s).replace(/^minecraft:/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     const stripCodes = s => String(s).replace(/§./g, '').replace(/\\[a-z_]+\\/gi, '').trim();
     const isMapLike = v => !!v && typeof v === 'object' && typeof v.get === 'function' && typeof v.entries === 'function' && typeof v.size === 'number';
@@ -15036,13 +14452,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
     }
 
-    // import() an already-loaded game module (same URL -> same instance, nothing re-runs).
-    // Falls back to a page-level <script type="module"> if import() isn't allowed here.
     const _imports = new Map();
     function importModule(abs) {
         if (_imports.has(abs)) return _imports.get(abs);
         const p = (async () => {
-            try { return await import(abs); } catch (e) { /* try the page route */ }
+            try { return await import(abs); } catch (e) {}
             return await new Promise((res, rej) => {
                 const id = 'st' + Math.random().toString(36).slice(2);
                 const sc = document.createElement('script');
@@ -15059,8 +14473,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return p;
     }
 
-    // assets
-    // Everything the game uses to draw item icons, loaded lazily on first use.
     const Assets = {
         state: 'idle', urls: {}, frames: null, atlasW: 1024, atlas: null,
         itemsById: null, itemsByName: null, models: null, waiters: [], errors: [],
@@ -15095,7 +14507,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             for (const el of document.querySelectorAll('[style*="spritesheet"]')) scan(el.getAttribute('style'));
             u.index = u.index || [...document.querySelectorAll('script[type="module"][src]')].map(x => x.src).find(x => /\/assets\/index-[\w-]+\.js/.test(x)) || null;
             if (u.index && (!u.spritesheet || !u.gamedata || !u.blockmodels || !u.atlas || !u.GuiItemStack || !u.GuiHud)) {
-                // The main bundle lists its chunks; it's already in the browser cache.
                 try { scan(await (await fetch(u.index)).text()); } catch (e) { this.errors.push('index fetch: ' + e); }
             }
             return u;
@@ -15111,7 +14522,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         },
 
         jsonFromText(text, startsWith) {
-            // pulls the first JSON.parse(`...`) payload that starts with `startsWith`
             if (!text) return null;
             const re = /JSON\.parse\(`/g; let m;
             while ((m = re.exec(text))) {
@@ -15120,7 +14530,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 const e = text.indexOf('`)', s);
                 if (e < 0) return null;
                 const raw = text.slice(s, e);
-                try { return JSON.parse(raw); } catch (er) { /* try cooked */ }
+                try { return JSON.parse(raw); } catch (er) {}
                 try { return JSON.parse(raw.replace(/\\\\/g, '\\').replace(/\\`/g, '`')); } catch (er) { return null; }
             }
             return null;
@@ -15130,7 +14540,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const u = await this.findUrls();
             const [ss, gd, bm] = await Promise.all([this.importOrText(u.spritesheet), this.importOrText(u.gamedata), this.importOrText(u.blockmodels)]);
 
-            // sprite frames, { "name.png": { frame: {x,y,w,h} } }, atlas size in meta
             for (const v of Object.values(ss.mod || {})) {
                 if (v && typeof v === 'object' && v.frames && typeof v.frames === 'object') {
                     this.frames = v.frames; this.atlasW = (v.meta && v.meta.size && v.meta.size.w) || 1024; break;
@@ -15138,7 +14547,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             }
             if (!this.frames && ss.text) { const f = this.jsonFromText(ss.text, '{'); if (f) this.frames = f; }
 
-            // item table, [{ id, name, displayName, stackSize, maxDurability }]
             let items = null;
             for (const v of Object.values(gd.mod || {})) {
                 if (Array.isArray(v) && v.length > 100 && v[0] && 'id' in v[0] && 'stackSize' in v[0] && !('hardness' in v[0])) { items = v; break; }
@@ -15149,12 +14557,10 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 for (const it of items) { if (it && it.name) { this.itemsById.set(it.id, it); this.itemsByName.set(it.name, it); } }
             }
 
-            // block models, { stone: {parent:'cube_all', textures:{all:'stone'}}, ... }
             for (const v of Object.values(bm.mod || {})) {
                 if (v && typeof v === 'object' && v.cube_all && v.cube) { this.models = v; break; }
             }
 
-            // atlas image (hashed per release, e.g. /textures/spritesheet.237112773bbe.png)
             const tryImg = src => new Promise(res => {
                 if (!src) return res(null);
                 const img = new Image();
@@ -15182,7 +14588,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // icons
     const TINT_GREEN = '#7cbd6b';
     const needsTint = t => /^(grass_block_top|grass|short_grass|tall_grass_(top|bottom)|fern|large_fern_(top|bottom)|vine|lily_pad|sugar_cane)$/.test(t) ||
         (/_leaves$/.test(t) && !/(cherry|azalea|pale_oak|autumn)/.test(t));
@@ -15191,7 +14596,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         tex: new Map(), icons: new Map(),
         clear() { this.tex.clear(); this.icons.clear(); },
 
-        // 16x16 canvas of one atlas sprite (tinted where the game tints it), or null.
         texture(name) {
             if (!name) return null;
             if (this.tex.has(name)) return this.tex.get(name);
@@ -15202,7 +14606,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 const w = f.w || 16, h = f.h || 16;
                 out = document.createElement('canvas'); out.width = 16; out.height = 16;
                 const c = out.getContext('2d'); c.imageSmoothingEnabled = false;
-                // animated textures are vertical strips: draw only the first frame
                 const sh = Math.min(h, w);
                 c.drawImage(Assets.atlas, f.x * k, f.y * k, w * k, sh * k, 0, 0, 16, 16);
                 if (needsTint(name)) {
@@ -15215,7 +14618,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             return out;
         },
 
-        // Resolve a block model to { up, left, right } textures if it's a full cube.
         cubeFaces(name) {
             const models = Assets.models;
             if (!CFG.cubeBlocks || !models || !models[name]) return null;
@@ -15251,7 +14653,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             return null;
         },
 
-        // Cached icon canvas for an item name at `px` device pixels, or null.
         get(name, px) {
             if (!Assets.atlas || !name) return null;
             const key = name + '@' + px;
@@ -15277,7 +14678,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (!top || !left || !right) return null;
             const out = document.createElement('canvas'); out.width = px; out.height = px;
             const c = out.getContext('2d'); c.imageSmoothingEnabled = false;
-            // isometric cube like the inventory: top rhombus + two shaded sides
             const half = px * 0.445, q = half * 0.5, h = half * 1.13;
             const cx = px / 2, y0 = (px - (2 * q + h)) / 2;
             const T = [cx, y0], R = [cx + half, y0 + q], B = [cx, y0 + 2 * q], L = [cx - half, y0 + q];
@@ -15295,17 +14695,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     };
 
 
-    // game icons
-    // Uses the game's own icon pipeline (what <GuiItemStack> does in every inventory slot):
-    //   describe(stack) -> { kind: 'canvas' | 'image' | 'atlas', backgroundImage, ... }
-    //   draw(ctx, 0, 0, stack, size, false) for 'canvas' (3D blocks)
-    //   allItems() -> an ItemStack for every registered item, mod items included.
     const GameIcons = {
         state: 'idle', ItemStack: null, describe: null, draw: null, allItems: null,
         byName: null, byId: null, listAt: 0, errors: [],
 
         importMap(src) {
-            // { localName: exportName } for the chunk's import from ./index-*.js
             const m = src && src.match(/import\{([^}]*)\}from"\.\/index-[\w-]+\.js"/);
             const map = {};
             if (!m) return map;
@@ -15362,27 +14756,25 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             }
         },
 
-        // A real ItemStack for a parsed content entry, or null.
         stackFor(entry) {
             if (this.state !== 'ready') return null;
             this.index(false);
             const find = () => (entry.rawId != null && typeof entry.rawId === 'number' && this.byId && this.byId.get(entry.rawId)) ||
                 (this.byName && (this.byName.get(entry.fullId) || this.byName.get(entry.id)));
             let base = find();
-            if (!base) { this.index(true); base = find(); }   // mods registered since last look
+            if (!base) { this.index(true); base = find(); }
             let st = null;
             if (base) {
                 try { st = typeof base.clone === 'function' ? base.clone() : null; } catch (e) { st = null; }
                 if (!st && this.ItemStack) { try { st = new this.ItemStack(base.item); } catch (e) { st = null; } }
             }
             if (!st) return null;
-            try { st.stackSize = 1; } catch (e) {}   // counts are drawn by the tooltip
+            try { st.stackSize = 1; } catch (e) {}
             if (entry.damage) { try { st.itemDamage = entry.damage; } catch (e) {} }
             if (entry.tag && typeof entry.tag === 'object') { try { st.data = entry.tag; } catch (e) {} }
             return st;
         },
 
-        // DOM element showing this stack's icon exactly like an inventory slot, or null.
         element(st, cssPx) {
             let T; try { T = this.describe(st); } catch (e) { return null; }
             if (!T) return null;
@@ -15409,7 +14801,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // nbt reader
     function unwrap(v) {
         for (let i = 0; i < 4 && v && typeof v === 'object' && !Array.isArray(v) && !isMapLike(v); i++) {
             let keys; try { keys = Object.keys(v); } catch (e) { break; }
@@ -15419,7 +14810,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (keys.length <= 3 && keys.includes('data') && v.data != null && !keys.includes('id')) { v = v.data; continue; }
             break;
         }
-        if (typeof v === 'string' && v.length < 200000 && /^\s*[{[]/.test(v)) { try { return JSON.parse(v); } catch (e) { /* not JSON */ } }
+        if (typeof v === 'string' && v.length < 200000 && /^\s*[{[]/.test(v)) { try { return JSON.parse(v); } catch (e) {} }
         return v;
     }
     function nget(obj, key) {
@@ -15460,7 +14851,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
         let entries;
         try { entries = isMapLike(root) ? [...root.entries()] : Object.entries(root); } catch (e) { return null; }
-        // prefer BlockEntityTag.Items, then any items-like list
         for (const [k, v] of entries) {
             if (typeof k === 'string' && ITEMS_KEY.test(k)) { const l = nlist(v); if (l && (l.length === 0 || l.some(x => x && typeof x === 'object'))) return l; }
         }
@@ -15519,7 +14909,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return { slot: typeof s === 'number' ? s : idx, id: name, fullId: typeof id === 'string' ? id : name, rawId,
             name: custom || (def && def.displayName) || null, count, damage, tag: tag && typeof tag === 'object' ? tag : null };
     }
-    // A backpack keeps its items as one long piece of text, with a null for every empty slot
     function backpackList(st) {
         let v; try { v = st.data && st.data.BackpackItems; } catch (e) { return null; }
         if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { return null; } }
@@ -15535,7 +14924,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return out;
     }
 
-    // tooltip
     const css = `
 #shulker-tip{position:fixed;z-index:2147483646;pointer-events:none;display:none;
  padding:6px 7px 7px;background:rgba(16,1,16,.94);border:2px solid #25015b;
@@ -15573,7 +14961,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // icon element for one content entry: game renderer -> own atlas renderer -> letter
     function iconElement(it, cssPx) {
         const st = it.stack || GameIcons.stackFor(it);
         if (st && GameIcons.state === 'ready') {
@@ -15594,7 +14981,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     function buildGrid(items) {
         const maxSlot = items.reduce((m, it) => Math.max(m, it.slot), 26);
         const rows = Math.max(3, Math.ceil((maxSlot + 1) / 9));
-        // the biggest backpack has 15 rows, so the icons shrink when it wouldn't fit on the screen
         const room = innerHeight - 60 - (CFG.showTotals ? Math.min(CFG.maxTotals + 1, new Set(items.map(it => it.name || it.id)).size) * 17 : 0);
         const s = Math.max(0.75, Math.min(CFG.scale, Math.floor(room / (rows * SLOT) * 4) / 4));
         tipGrid.style.setProperty('--u', s + 'px');
@@ -15630,7 +15016,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return [...m.entries()].sort((a, b) => b[1] - a[1]);
     }
 
-    let current = null; // { stack, sig }
+    let current = null;
     const sigOf = st => { try { return st.data; } catch (e) { return null; } };
 
     function render(st) {
@@ -15677,7 +15063,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         current = null;
     }
 
-    // WHAT'S UNDER THE CURSOR (React)
     let fiberKey = null;
     function fiberOf(el) {
         if (fiberKey) { const f = el[fiberKey]; if (f) return f; }
@@ -15692,7 +15077,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         try { v = p.stack; } catch (e) { v = undefined; }
         if (isStack(v)) return v;
         try { if (isStack(p.itemStack)) return p.itemStack; } catch (e) {}
-        // GuiItemStack-style props: { stack, item, res, fill } with no stack -> empty slot
         if (Object.prototype.hasOwnProperty.call(p, 'stack') && v == null && ('res' in p || 'fill' in p || 'item' in p)) return EMPTY;
         for (const k in p) {
             if (k === 'children' || k === 'style' || k === 'className' || k === 'ref') continue;
@@ -15705,7 +15089,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return null;
     }
     function stackFromElement(el) {
-        // find the nearest element React knows about, then climb its component chain
         for (let e = el, d = 0; e && e.nodeType === 1 && d < 8; e = e.parentElement, d++) {
             const f = fiberOf(e);
             if (!f) continue;
@@ -15719,7 +15102,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return null;
     }
 
-    // fallback for canvas-drawn GUIs: a hovered-slot field on the game object
     const GameHover = {
         game: null, path: null, nextTry: 0,
         findGame() {
@@ -15793,11 +15175,9 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (s) return s;
             if (!sawReact && fiberOf(el)) sawReact = true;
         }
-        // only if the GUI isn't React DOM (e.g. the 3D canvas has focus)
         return sawReact ? null : GameHover.stack();
     }
 
-    // input
     let held = false, rightHeld = false, mx = -1, my = -1, queued = 0;
 
     function update() {
@@ -15810,7 +15190,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     }
     function schedule() { if (!queued) queued = requestAnimationFrame(update); }
     function syncShift(e) {
-        // keeps state right even if a keyup was missed (alt-tab, focus changes)
         if (!e.shiftKey && (held || rightHeld)) { held = false; rightHeld = false; hide(); }
     }
 
@@ -15828,7 +15207,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         syncShift(e);
         if (held) schedule();
     }, { capture: true, passive: true });
-    // slot contents change on click (moving items), re-read once afterwards
     window.addEventListener('mouseup', e => { syncShift(e); if (held) { current = null; setTimeout(schedule, 60); } }, { capture: true, passive: true });
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hide(); });
 
@@ -15851,7 +15229,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         });
     })();
 
-    // debug
     window.__SHULKER_TIP__ = {
         version: VERSION, config: CFG, assets: Assets, gameIcons: GameIcons, readContents,
         debug(delaySec = 0) {
@@ -15891,8 +15268,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Records what the game has loaded (chunks, players, mobs, chat) and plays it back in its own viewer,
-// with a free camera, keyframes and video export. Based on how Flashback works in Minecraft.
 (function () {
     'use strict';
     if (window.__MBREPLAY__) return;
@@ -15939,7 +15314,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     }
     const fileSafe = s => String(s || 'replay').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || 'replay';
 
-    // settings
     const SKEY = 'mbreplay.settings.v1';
     const DEFAULTS = {
         recordKey: 'F4', libraryKey: 'Shift+F4',
@@ -15962,8 +15336,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return p.join('+');
     }
 
-    // bridge
-    // The client leaks no game global; the React root holds the game singleton in its fiber tree.
     const Bridge = {
         game: null, nextFind: 0,
         find() {
@@ -16008,7 +15380,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const a = document.activeElement;
             return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
         },
-        // the atlas the game is drawing with right now (respects texture packs)
         liveAtlasImage() {
             try {
                 const cm = this.game && this.game.chunkRenderManager;
@@ -16021,8 +15392,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
     };
 
-    // assets
-    // Bundle chunk names carry a per-build hash, so every URL is discovered at runtime.
     const Assets = {
         urls: {}, indexText: null, bootText: null,
         async indexSrc() {
@@ -16061,7 +15430,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     function importModule(abs) {
         if (_imports.has(abs)) return _imports.get(abs);
         const p = (async () => {
-            try { return await import(abs); } catch (e) { /* fall back to a module script tag */ }
+            try { return await import(abs); } catch (e) {}
             return await new Promise((res, rej) => {
                 const id = 'mbr' + Math.random().toString(36).slice(2);
                 const sc = document.createElement('script'); sc.type = 'module';
@@ -16082,8 +15451,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // three.js
-    // The game's own three.js module (same URL -> same instance as the game's renderer).
     const Three = {
         ready: null, C: {}, url: null,
         load() {
@@ -16120,9 +15487,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
     };
 
-    // codec
-    // Container: 'MBR1' | u32 header length | 8 reserved | JSON header | pad8 | binary data.
-    // Typed arrays in the object are replaced by {__ta, o, n} references into the binary data.
     const TA = { Float32Array, Float64Array, Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array };
     const Codec = {
         encode(obj) {
@@ -16175,7 +15539,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return new Uint8Array(await new Response(st).arrayBuffer());
     }
 
-    // db
     const txDone = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
     const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const DB = {
@@ -16215,9 +15578,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
     }
 
-    // recorder
-    // Entity sample layout (Float32, F values per sample):
-    //   0 t(ms)  1 x  2 y  3 z  4 yaw(head)  5 pitch  6 bodyYaw  7 flags  8 hurtTime  9 held item (string id)  10 deathTime  11 spare
     const F = 12;
     const FL = { SNEAK: 1, SPRINT: 2, PUNCH: 4, DEAD: 8, GROUND: 16, INVIS: 32, USING: 64, SPEC: 128, FIRE: 256, SLEEP: 512 };
     const call0 = (o, k) => { try { return (o && typeof o[k] === 'function') ? o[k]() : undefined; } catch (e) { return undefined; } };
@@ -16259,14 +15619,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         try {
             const it = s && (s.item || (typeof s.getItem === 'function' && s.getItem()));
             if (!it) return false;
-            // the game draws flowers, torches and the like flat even though they are blocks
             if (typeof it.isItemBlock === 'function') return !!(it.isItemBlock() && (typeof it.drawAsBlock !== 'function' || it.drawAsBlock()));
             return !!it.block;
         } catch (e) { return false; }
     }
-    // texture name of a stack, with a leading '#' when it is a block (held as a little cube)
     function heldName(s) { const t = texOfStack(s); return t && isBlockStack(s) ? '#' + t : t; }
-    // one inventory slot for replays: [texture, count, damage, max damage, name, enchanted]
     function invStack(s) {
         if (!s) return null;
         let it = null;
@@ -16313,7 +15670,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return f;
     }
 
-    // one encoded segment, ready for gzip + storage
     function encSeg(seg) {
         const ents = {};
         for (const id in seg.ents) ents[id] = new Float32Array(seg.ents[id]);
@@ -16324,10 +15680,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             fx: { h: new Float32Array(seg.fx.h), d: new Int16Array(seg.fx.d), c: new Uint8Array(seg.fx.c) }
         };
     }
-    // Particles. Miniblox moves them 20 times a second, so after each of those steps this notes where every particle is,
-    // how big, what color and which picture, whatever kind it is. Both recorders share the work.
-    // Saved per particle: h = [time, x, y, z, points, 1 for a bit of a block], and per point
-    // d = [step, dx, dy, dz, size, picture] and c = [r, g, b, alpha].
     const FX_MAX = 1500;
     const FxRec = {
         er: null, live: new Map(), res: new Map(), texKeys: new WeakMap(), step: 0,
@@ -16336,7 +15688,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const er = g.gameScene && g.gameScene.effectRenderer;
             if (!er || er === this.er || !er.fxLayers || typeof er.addEffect !== 'function' || typeof er.updateEffects !== 'function') return;
             this.live.clear(); this.er = er;
-            Atlas.loadFrames();   // block bits get saved with the names of their textures
+            Atlas.loadFrames();
             if (er.__mbrFx) return;
             Object.defineProperty(er, '__mbrFx', { value: true });
             const add = er.addEffect, update = er.updateEffects, self = this;
@@ -16351,7 +15703,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 return r;
             };
         },
-        // what the game would draw right now: [x, y, z, size, picture, r, g, b, alpha]
         read(p) {
             try { p.renderParticle(this.er.scene, Bridge.game.player, 0); } catch (e) { return null; }
             const sp = p.sprite;
@@ -16368,25 +15719,24 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         texKey(map) {
             let k = this.texKeys.get(map);
             if (k !== undefined) return k;
-            const im = map.image; if (!im || !im.width) return null;   // still loading
+            const im = map.image; if (!im || !im.width) return null;
             k = null;
             try {
                 const cv = document.createElement('canvas'), f = Math.min(1, 64 / Math.max(im.width, im.height)); cv.width = Math.max(1, im.width * f); cv.height = Math.max(1, im.height * f);
                 const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0, cv.width, cv.height);
                 const url = cv.toDataURL('image/png'); k = 'fx' + hashStr(url); this.res.set(k, url);
-            } catch (e) { /* not readable, leave these out */ }
+            } catch (e) {}
             this.texKeys.set(map, k);
             return k;
         },
-        // bits of a broken block are tiny copies of the block. Four looks per block are enough
         bitKey(p) {
             if (p.__mbrBit) return p.__mbrBit;
             const k = 'fxb' + p.state.id + '.' + (this.bitN = (this.bitN | 0) + 1) % 4;
             if (!this.res.has(k)) {
                 const b = p.lightBrightness;
-                p.lightBrightness = 1; p.buildLocalGeometry();   // the colors without the shade of this spot
+                p.lightBrightness = 1; p.buildLocalGeometry();
                 const uv = new Float32Array(p.localUVs), tx = [];
-                for (let q = 0; q < uv.length; q += 8) {   // per face: which texture, and the pixels in it
+                for (let q = 0; q < uv.length; q += 8) {
                     const at = Atlas.nameAt((uv[q] + uv[q + 6]) * 512, 1024 - (uv[q + 1] + uv[q + 7]) * 512); if (!at) break;
                     tx.push(at[0]);
                     for (let i = q; i < q + 8; i += 2) { uv[i] = uv[i] * 1024 - at[1]; uv[i + 1] = (1 - uv[i + 1]) * 1024 - at[2]; }
@@ -16399,7 +15749,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         },
         begin(p) {
             if (!p || this.live.size >= FX_MAX || this.live.has(p)) return;
-            let v = null; try { v = this.read(p); } catch (e) { /* a kind without a picture */ }
+            let v = null; try { v = this.read(p); } catch (e) {}
             this.live.set(p, { t0: now(), s: v ? [v] : [], none: v ? 0 : 1, seen: this.step });
         },
         tick() {
@@ -16409,15 +15759,14 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 if (!tr) { this.begin(p); const t = this.live.get(p); if (t) t.seen = n; continue; }
                 tr.seen = n;
                 if (tr.none > 3) continue;
-                let v = null; try { v = this.read(p); } catch (e) { /* same */ }
+                let v = null; try { v = this.read(p); } catch (e) {}
                 if (v) { if (!tr.s.length) tr.t0 = now(); tr.s.push(v); } else tr.none++;
             }
             for (const [p, tr] of this.live) if (tr.seen !== n) {
                 this.live.delete(p);
-                if (tr.s.length) { let v = null; try { v = this.read(p); } catch (e) { /* gone */ } if (v) tr.s.push(v); this.save(tr); }
+                if (tr.s.length) { let v = null; try { v = this.read(p); } catch (e) {} if (v) tr.s.push(v); this.save(tr); }
             }
         },
-        // ends every particle here and goes on with it as a new one, so nothing reaches across a pause or a saved piece
         cut() {
             if (!this.on()) { this.live.clear(); return; }
             for (const tr of this.live.values()) {
@@ -16426,7 +15775,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 tr.t0 += (tr.s.length - 1) * 50; tr.s = [tr.s[tr.s.length - 1]];
             }
         },
-        // points in between that a straight line hits anyway don't need saving
         thin(s) {
             const out = [0], n = s.length;
             const straight = (a, b) => {
@@ -16459,8 +15807,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     };
     const newBase = () => ({ chunks: new Map(), gone: new Map(), life: new Map(), skinOf: new Map(), armor: new Map(), inv: new Map(), last: new Map(), skins: {}, models: {}, time: null });
     const RECS = [];
-    // 'main' records to storage as you play. 'clip' keeps only the last few seconds in memory
-    // (5-second slices plus a base state) until you save them as a clip.
     function makeRecorder(mode) { return {
         mode, paused: false, pausedAt: 0, pausedTotal: 0, ring: [], base: null, saving: false,
         active: false, id: null, meta: null, t0: 0, world: null, dim: 0, seg: null, segIndex: 0, timer: 0,
@@ -16498,7 +15844,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             this.installHook();
             FxRec.hook(g); FxRec.cut();
             this.active = true;
-            // a held Web Lock tells other tabs (and recovery after a crash) this recording is still live
             if (this.mode === 'main') {
                 try { if (navigator.locks) navigator.locks.request('mbreplay-rec-' + this.id, () => new Promise(res => { this.releaseLock = res; })).catch(() => {}); } catch (e) {}
                 try { await DB.putMeta(Object.assign({}, this.meta)); } catch (e) { WARN('db', e); UI.toast('Could not open storage: ' + e.message); this.active = false; return; }
@@ -16530,11 +15875,10 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             FxRec.cut();
             this.pausedTotal += now() - this.pausedAt; this.paused = false;
             this.lastChunkScan = -1e9;
-            try { this.scanChunks(); this.sample(); } catch (e) { /* next tick catches up */ }
+            try { this.scanChunks(); this.sample(); } catch (e) {}
             UI.rec.update();
             if (this.mode === 'main') UI.toast('Recording');
         },
-        // library thumbnail: copy the game canvas right after the game has drawn a frame
         grabThumb(id) {
             if (!this.active || this.id !== id || (this.meta && this.meta.thumb)) return;
             const cv = [...document.querySelectorAll('canvas')].filter(c => !c.closest('#mbr-viewer,#mbr-ui')).sort((a, b) => b.width * b.height - a.width * a.height)[0];
@@ -16648,7 +15992,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 if (!ci || ci.obj !== ch || ci.stale) { try { this.snapChunk(ch, k, t); } catch (e) { this.badSnaps = (this.badSnaps | 0) + 1; if (this.badSnaps < 20) WARN('chunk snapshot', k, e); } continue; }
                 const mc = ch.modCount | 0;
                 if (mc !== ci.mod) {
-                    if (ci.hookMod === mc) ci.mod = mc;                 // fully explained by hooked block events
+                    if (ci.hookMod === mc) ci.mod = mc;
                     else if ((() => { try { return this.cellsChanged(ch, ci); } catch (e) { return false; } })()) { try { this.snapChunk(ch, k, t); } catch (e) { ci.mod = mc; } }
                     else ci.mod = mc;
                 }
@@ -16665,8 +16009,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         },
         readEnt(e, info) {
             const yaw = num(e.yaw, 0), pitch = num(e.pitch, 0);
-            // the game ticks 20 times a second and draws players in between two ticks. Reading only the last tick
-            // saved some moments twice and skipped others, which looked like stop motion
             let x = e.pos.x, y = e.pos.y, z = e.pos.z; const p = e.prevPos;
             if (p && typeof e.lastUpdate === 'number') {
                 const k = clamp((now() - e.lastUpdate) / 50, 0, 1), dx = x - p.x, dy = y - p.y, dz = z - p.z;
@@ -16692,7 +16034,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 this.seg.life.push([e.id, Math.round(t), 1]);
             }
             const info = st.info;
-            if (info.kind === 'player') { const s = (e.mesh && e.mesh.__ytSkin) || ''; if (st.dress !== s) { st.dress = s; st.skinTries = 0; info.skin = ''; } }   // put on another one (skins.js)
+            if (info.kind === 'player') { const s = (e.mesh && e.mesh.__ytSkin) || ''; if (st.dress !== s) { st.dress = s; st.skinTries = 0; info.skin = ''; } }
             if (info.kind === 'player' && !info.skin && st.skinTries < 30 && t >= st.nextSkin) {
                 st.skinTries++; st.nextSkin = t + 1000;
                 const sk = this.captureSkin(e);
@@ -16716,13 +16058,10 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 if (!ch) return;
             }
             const buf = this.seg.ents[e.id] || (this.seg.ents[e.id] = []);
-            // after an idle stretch, repeat the old state one tick earlier so playback holds still
-            // instead of drifting slowly across the gap
             if (last && t - st.lastT > 80) { buf.push(Math.max(st.lastT + 1, t - 50)); for (const x of last) buf.push(x); }
             buf.push(t); for (const x of v) buf.push(x);
             st.last = v; st.lastT = t;
         },
-        // what a player carries: everything for you (with health, food and XP), the held item and armor for others
         sampleInv(e, st, t, self) {
             const inv = e.inventory; if (!inv) return;
             const slots = [], put = (slot, s) => { const r = invStack(s); if (r) { r.unshift(slot); slots.push(r); } };
@@ -16744,12 +16083,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             st.invSig = sig;
             this.seg.inv.push([e.id, Math.round(t), o]);
         },
-        // armor: item names + the exact textures the game drew (resource packs and dyes included)
         sampleArmor(e, st, t) {
             let names = '';
             try { const a = e.inventory && e.inventory.armor; if (a) names = [0, 1, 2, 3].map(i => { const s = a[i]; return s && s.item ? String(s.item.name || '') : ''; }).join('|'); } catch (er) { return; }
             if (names === st.armorNames && !st.armorRetry) return;
-            if (names !== st.armorNames) { st.armorNames = names; st.armorRetry = 12; st.armorAt = t + 150; }   // let the mesh put the new piece on first
+            if (names !== st.armorNames) { st.armorNames = names; st.armorRetry = 12; st.armorAt = t + 150; }
             if (t < st.armorAt) return;
             const parts = names.split('|'), keys = ['', '', '', ''], slot = ['helmet', 'chestplate', 'leggings', 'boots'];
             let missing = false;
@@ -16761,8 +16099,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 const key = o ? this.captureTex(o, 'a') : null;
                 if (key) keys[i] = key; else missing = true;
             }
-            // record what we have now; if the game hasn't built a texture yet, keep looking for a few seconds and
-            // record again once it shows up (meanwhile the viewer uses Miniblox's own armor files)
             const sig = names + '#' + keys.join('|');
             if (sig !== st.armorSig) { st.armorSig = sig; this.seg.armor.push([e.id, Math.round(t), parts, keys]); }
             if (missing && --st.armorRetry > 0) { st.armorAt = t + 700; return; }
@@ -16803,7 +16139,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (!this.skinKeys.has(key)) { this.skinKeys.add(key); this.seg.skins[key] = url; }
             return { key, slim };
         },
-        // A static copy of a mob's own mesh (bind pose), so replays show real mob models.
         captureModel(e) {
             const root = e.mesh;
             if (!root || typeof root.traverse !== 'function' || !root.matrixWorld) return null;
@@ -16834,7 +16169,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                         images[key] = url; part.tex = key;
                         part.flipY = mat.map.flipY !== false ? 1 : 0;
                         if (mat.map.repeat && mat.map.offset) part.uvx = [mat.map.repeat.x, mat.map.repeat.y, mat.map.offset.x, mat.map.offset.y];
-                    } catch (er) { /* tainted or odd image: flat color */ }
+                    } catch (er) {}
                 }
                 parts.push(part);
             });
@@ -16882,7 +16217,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (t - this.lastFlush > 30000) this.flush(false);
             if (S.maxMinutes > 0 && t > S.maxMinutes * 60000) this.stop('time limit reached');
         },
-        // clip buffer
         clipLen() { return clamp(+S.clipSeconds || 30, 5, 600) * 1000; },
         rotate() {
             FxRec.cut();
@@ -16893,7 +16227,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             const B = this.base;
             for (const [k, tt] of B.gone) if (tt < t - keep) { B.gone.delete(k); B.chunks.delete(k); }
         },
-        // fold an expired slice into the base so its chunks, entities and textures stay known
         absorb(seg) {
             const B = this.base;
             for (const c of seg.chunks) B.chunks.set(ck(c.x, c.z), c);
@@ -16904,7 +16237,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             Object.assign(B.skins, seg.skins); Object.assign(B.models, seg.models);
             for (const id in seg.ents) { const a = seg.ents[id]; if (a.length >= F) B.last.set(+id, a.slice(a.length - F)); }
             if (seg.time.length) B.time = seg.time[seg.time.length - 1];
-            // blocks changed in the dropped slice: snapshot those chunks again so the base stays right
             for (let i = 0; i < seg.bxyz.length; i += 4) { const ci = this.chunks.get(ck(seg.bxyz[i] >> 4, seg.bxyz[i + 2] >> 4)); if (ci) ci.stale = true; }
             for (const [id, on] of B.life) if (!on) { B.life.delete(id); B.last.delete(id); B.skinOf.delete(id); B.armor.delete(id); B.inv.delete(id); }
         },
@@ -16990,8 +16322,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     const Recorder = makeRecorder('main'), ClipRec = makeRecorder('clip');
     RECS.push(Recorder, ClipRec);
 
-    // replay data
-    function upperBoundT(arr, times, val) {   // first j with times[arr[j]] > val
+    function upperBoundT(arr, times, val) {
         let lo = 0, hi = arr.length;
         while (lo < hi) { const m = (lo + hi) >> 1; if (times[arr[m]] > val) hi = m; else lo = m + 1; }
         return lo;
@@ -17024,7 +16355,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             R.duration = Math.max(R.duration, seg.t1 || 0);
             await sleep(0);
         }
-        // block events -> one flat list + per-chunk index lists (already in time order)
         let total = 0; for (const b of bts) total += b.length;
         R.blockT = new Float32Array(total); R.blockXYZ = new Int32Array(total * 4);
         let o = 0;
@@ -17037,7 +16367,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         R.blocksByChunk = new Map();
         for (const [k, a] of byChunk) R.blocksByChunk.set(k, Int32Array.from(a));
         for (const l of R.chunkSnaps.values()) l.sort((a, b) => a.t - b.t);
-        // entities: concat samples, life intervals, walk distance, body yaw
         for (const [eid, E] of R.ents) {
             let n = 0; for (const p of E.parts) n += p.length;
             const d = new Float32Array(n); let off = 0;
@@ -17068,7 +16397,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         const d = new Int16Array(rows * 6), c = new Uint8Array(rows * 4); let o = 0;
         for (const s of list) { d.set(s.d, o * 6); c.set(s.c, o * 4); o += s.d.length / 6; }
         all.sort((a, b) => a.t - b.t);
-        // the most there are at once, that's how much room the viewer makes
         const most = [0, 0];
         for (const bit of [0, 1]) {
             const ends = all.filter(p => p.bit === bit), starts = ends.map(p => p.t); ends.sort((a, b) => a.end - b.end);
@@ -17077,8 +16405,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         let long = 0; for (const p of all) long = Math.max(long, p.end - p.t);
         return { all, d, c, most, long };
     }
-    // cumulative horizontal distance (limb swing) + MC-style body yaw that lags the head
-    // evens out the small steps between samples. Replays from before 1.7 need more of it
     function smoothPath(E, sigma) {
         const d = E.data, n = E.n, W = sigma * 2.5, o = new Float32Array(n * 5), CH = [1, 2, 3, 4, 5];
         for (let i = 0; i < n; i++) {
@@ -17089,7 +16415,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 for (let c = 0; c < 3; c++) sum[c] += k * (d[q + CH[c]] - d[p + CH[c]]);
                 sum[3] += k * wrapPi(d[q + 4] - d[p + 4]); sum[4] += k * (d[q + 5] - d[p + 5]);
             };
-            const far = (a, b) => Math.abs(d[a * F + 1] - d[b * F + 1]) + Math.abs(d[a * F + 2] - d[b * F + 2]) + Math.abs(d[a * F + 3] - d[b * F + 3]) > 4;   // teleports stay sharp
+            const far = (a, b) => Math.abs(d[a * F + 1] - d[b * F + 1]) + Math.abs(d[a * F + 2] - d[b * F + 2]) + Math.abs(d[a * F + 3] - d[b * F + 3]) > 4;
             add(i);
             for (let j = i - 1; j >= 0 && t - d[j * F] < W && !far(j, j + 1); j--) add(j);
             for (let j = i + 1; j < n && d[j * F] - t < W && !far(j, j - 1); j++) add(j);
@@ -17113,17 +16439,15 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 const speed = dist / dt * 1000;
                 if (speed > 0.5 && dist < 5) {
                     let mv = Math.atan2(-dx, -dz);
-                    if (Math.abs(wrapPi(mv - head)) > 1.9) mv = wrapPi(mv + Math.PI);    // walking backwards
+                    if (Math.abs(wrapPi(mv - head)) > 1.9) mv = wrapPi(mv + Math.PI);
                     body = lerpAngle(body, mv, clamp(dt / 200, 0, 1));
                 }
                 const diff = wrapPi(head - body);
                 if (Math.abs(diff) > 0.87) body = head - Math.sign(diff) * 0.87;
             } else body = head;
             d[o + 6] = body;
-            // when this punch began, so the arm starts its swing at the start
             E.hit[i] = d[o + 7] & FL.PUNCH ? (i > 0 && d[o - F + 7] & FL.PUNCH && d[o] - d[o - F] < 400 ? E.hit[i - 1] : d[o]) : -1;
         }
-        // walking speed over the last and next eighth of a second, for how far the legs swing
         for (let i = 0, a = 0, b = 0; i < n; i++) {
             const t = d[i * F];
             while (a < i && d[a * F] < t - 125) a++;
@@ -17132,8 +16456,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             E.spd[i] = len > 0 ? (E.cum[b] - E.cum[a]) / Math.max(100, len) * 1000 : 0;
         }
     }
-    // a curve through the samples instead of straight lines, so nobody changes direction with a jerk.
-    // It never swings past a sample, or feet would dip into the ground.
     function curve(d, a, b, c, u, dt, angle) {
         const D = angle ? wrapPi(d[b + c] - d[a + c]) : d[b + c] - d[a + c], s = D / dt;
         const slope = (p, q) => { const g = d[q] - d[p]; return g > 0 && g < 160 ? (angle ? wrapPi(d[q + c] - d[p + c]) : d[q + c] - d[p + c]) / g : 0; };
@@ -17146,7 +16468,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         for (const [a, b] of E.iv) if (t >= a && t <= b) return true;
         return false;
     }
-    // interpolated entity state at time t into out (F values) + limb swing; false if not present
     function entityState(E, t, out) {
         if (!entityAlive(E, t)) return false;
         const d = E.data, n = E.n;
@@ -17162,9 +16483,9 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
         const b = hi * F, ta = d[a], tb = d[b], u = clamp((t - ta) / Math.max(1, tb - ta), 0, 1);
         out[0] = t;
-        const gap = tb - ta, still = gap > 160;   // a long gap means nothing moved
+        const gap = tb - ta, still = gap > 160;
         for (const c of [1, 2, 3]) out[c] = still ? lerp(d[a + c], d[b + c], u) : curve(d, a, b, c, u, gap, false);
-        if (Math.abs(d[b + 1] - d[a + 1]) + Math.abs(d[b + 3] - d[a + 3]) > 8) { out[1] = d[b + 1]; out[2] = d[b + 2]; out[3] = d[b + 3]; } // teleport
+        if (Math.abs(d[b + 1] - d[a + 1]) + Math.abs(d[b + 3] - d[a + 3]) > 8) { out[1] = d[b + 1]; out[2] = d[b + 2]; out[3] = d[b + 3]; }
         out[4] = still ? lerpAngle(d[a + 4], d[b + 4], u) : curve(d, a, b, 4, u, gap, true); out[5] = still ? lerp(d[a + 5], d[b + 5], u) : curve(d, a, b, 5, u, gap, false); out[6] = lerpAngle(d[a + 6], d[b + 6], u);
         out[7] = d[(u < 0.5 ? a : b) + 7]; out[8] = lerp(d[a + 8], d[b + 8], u); out[9] = d[a + 9]; out[10] = lerp(d[a + 10], d[b + 10], u); out[11] = d[a + 11];
         out.limb = lerp(E.cum[lo], E.cum[hi], u);
@@ -17183,7 +16504,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return { tod: jump ? A[1] + (t - A[0]) / 50 : lerp(A[1], B[1], u), rain: lerp(A[2] || 0, B[2] || 0, u), thunder: lerp(A[3] || 0, B[3] || 0, u) };
     }
 
-    // chunk state at t
     function decodeCell(c) {
         const out = new Uint16Array(4096), bpe = c.b;
         if (!bpe || !c.d || !c.d.byteLength) return out;
@@ -17204,7 +16524,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return out;
     }
     const cellToProto = c => ({ y: c.y, bitsPerEntry: c.b, bitArray: c.d, palette: c.p || [], blockRefCount: c.r });
-    // which snapshot + how many block events apply to chunk k at time t
     function chunkStateKey(R, k, t) {
         const list = R.chunkSnaps.get(k);
         let si = 0;
@@ -17244,15 +16563,10 @@ input:checked+.bm-tg::before{left:auto;right:3px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // mesher
-    // Our own copies of the game's chunk-mesher worker. Every worker holds every chunk; mesh
-    // jobs go to whichever worker is idle. Messages follow the game's ChunkRenderWorker protocol.
     const MSG = { NEW_CHUNK: 1, GENERATE_GEOMETRY: 2, BLOCK_UPDATE: 3, RESET: 4, ENABLE_FAST_RENDER: 5, SET_LIGHTING_MODE: 6, SET_WASM_MESHER: 7, UNLOAD_CHUNK: 8, SET_QUAD_MERGING: 10 };
     const Mesher = {
         workers: [], idle: [], ready: [], queue: new Map(), gen: 1, onResult: null, url: null, errors: 0, jobs: 0, inflight: new Map(), seq: 0, done: new Map(),
         warmP: null, killT: 0, waitMs: 0, requeued: 0,
-        /** start the workers early and keep them: the game's WebAssembly mesher takes several seconds to load,
-         *  and chunks handed over before it is ready go down a much slower path that stalled big replays */
         warm(idleMs) {
             clearTimeout(this.killT);
             if (idleMs) this.killT = setTimeout(() => this.kill(), idleMs);
@@ -17288,7 +16602,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             this.waitMs = Math.round(now() - st);
             this.onResult = onResult;
         },
-        // forget every chunk but keep the workers (and their loaded mesher) for the next replay
         reset() {
             this.onResult = null; this.queue.clear(); this.done.clear(); this.gen++; this.hold = false;
             this.all({ type: MSG.RESET });
@@ -17307,12 +16620,11 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         request(x, z, prio) { const k = ck(x, z), o = this.queue.get(k); this.queue.set(k, { x, z, prio: Math.max(prio || 0, o ? o.prio || 0 : 0) }); },
         busy() { let n = this.queue.size; for (const l of this.inflight.values()) for (const j of l) if (j.gen === this.gen) n++; return n; },
         isQueued(x, z) { const k = ck(x, z); if (this.queue.has(k)) return true; for (const l of this.inflight.values()) for (const j of l) if (j.k === k && j.gen === this.gen) return true; return false; },
-        hold: false,   // true while chunk data is still being handed to the workers: mesh each chunk once, after its neighbours arrived
+        hold: false,
         pump(focusX, focusZ) {
             this.fx = focusX; this.fz = focusZ;
             if (this.hold) return;
             const tn = now();
-            // a chunk stuck behind a slow job for a long time goes to another worker as well
             for (const l of this.inflight.values()) {
                 const j = l[0];
                 if (j && !j.again && j.gen === this.gen && tn - j.at > 6000) {
@@ -17324,7 +16636,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 if (!this.idle[i] || !this.queue.size) continue;
                 let best = null, bk = null, bd = Infinity;
                 for (const [k, j] of this.queue) {
-                    // nearest first; changes over time first; chunks that were never drawn before ones that were
                     const d = (j.x + 0.5 - focusX) ** 2 + (j.z + 0.5 - focusZ) ** 2 - (j.prio || 0) * 1000 - (this.done.has(k) ? 0 : 1000);
                     if (d < bd) { bd = d; best = j; bk = k; }
                 }
@@ -17341,16 +16652,13 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (d.chunkProcessed || d.modBlocksReady || !('result' in d)) return;
             const l = this.inflight.get(i) || [], job = l.shift();
             this.idle[i] = !l.length;
-            if (this.queue.size && this.fx != null) Promise.resolve().then(() => this.pump(this.fx, this.fz));   // keep workers busy between frames
+            if (this.queue.size && this.fx != null) Promise.resolve().then(() => this.pump(this.fx, this.fz));
             if (d.generation !== this.gen || !d.result || !this.onResult) return;
-            // two workers can mesh the same chunk; never let an older job overwrite a newer one
             if (job) { if ((this.done.get(job.k) || 0) > job.seq) return; this.done.set(job.k, job.seq); }
             try { this.onResult(d.result); } catch (e) { WARN('mesh upload', e); }
         }
     };
 
-    // shaders
-    // Same lighting model as the game's world material: x = sky light, y = block light, z = AO * face shade.
     const GLSL_ANIM = `
 float animationFrame(float t, vec2 anim) {
   float frames = floor(anim.x + 0.5);
@@ -17362,9 +16670,6 @@ float animationFrame(float t, vec2 anim) {
   if (frame < 0.0) frame += frames;
   return frame;
 }`;
-    // Lighting shared by terrain and entities. The game draws terrain with MeshLambertMaterial
-    // (ambient + sun + moon lights, divided by π) and then multiplies by its light-level brightness;
-    // everything stays in linear sRGB with no output conversion, so the viewer does the same.
     const GLSL_LIGHT = `
 uniform float uAmbI, uSunI, uMoonI;
 uniform vec3 uSunDir, uSunCol;
@@ -17490,7 +16795,6 @@ void main() {
     const SKY_VS = `
 varying vec3 vDir;
 void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-    // the game's atmosphere dome, plus its sun and moon and the stars
     const SKY_FS = `
 uniform vec3 horizonColor, zenithColor, sunGlowColor, sunDirection;
 uniform float dayFactor, horizonDip, uFlat, uStars, uSunVis, uMoonVis;
@@ -17519,8 +16823,6 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-    // Day / night the way the game computes it: sun, moon and ambient light strength, light-level
-    // tints, sky dome and fog colors, from the world time, rain, thunder and dimension.
     const srgbLin = x => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
     const hexLin = v => [srgbLin(((v >> 16) & 255) / 255), srgbLin(((v >> 8) & 255) / 255), srgbLin((v & 255) / 255)];
     const SKYC = { sunset: [0xf0, 0x91, 0x5a], day: [0xad, 0xd8, 0xe6], night: [0x15, 0x1b, 0x54] };
@@ -17561,8 +16863,6 @@ void main() {
         };
     }
 
-    // The viewer has its own renderer, so it has to look up what you picked in Miniblox's graphics settings.
-    // Without this every replay looked (and ran) like Ultra.
     const FULL = { eye: 0.7, aa: true, scale: 1, sky: true, stars: true, classic: false, colored: true, dist: 10, minMs: 0 };
     const Gfx = {
         v: FULL, at: -1e9, set: null, slow: null,
@@ -17581,10 +16881,8 @@ void main() {
             return this.v;
         },
         fresh() { this.at = -1e9; return this.read(); },
-        // chunks around the camera: your own choice, or a bit more than what you play with
         chunks() { const g = this.read(); return S.graphics === 'auto' && !S.rdOwn ? clamp(g.dist + 2, 4, 10) : clamp(S.renderDistance | 0, 2, 32); },
         ratio() { return Math.min(2, window.devicePixelRatio || 1) * clamp(+S.previewScale || 1, 0.25, 1) * this.read().scale; },
-        // Miniblox keeps drawing behind the viewer. Four pictures a second are plenty there, its own ticks go on as usual
         rest(on) {
             let s = null; try { s = window.__YETI__.settings(); } catch (e) {}
             if (!s || typeof s.maxFramerateMinFrameMs !== 'function') return;
@@ -17593,9 +16891,6 @@ void main() {
         }
     };
 
-    // eye adaptation
-    // Miniblox runs an auto-exposure pass after the scene (High/Ultra graphics, "Eye Adaptation" slider).
-    // Same maths as the game: log-average luminance -> adapted over time -> exposure = target / adapted.
     const Post = {
         C: null, rt: null, lum: [], adapt: [], ai: 0, reset: true, dt: 1 / 60, quad: null, qs: null, qc: null, m: null, size: null,
         strength() {
@@ -17604,8 +16899,7 @@ void main() {
         init(C) {
             this.dispose();
             this.C = C;
-            if (!C.WebGLRenderTarget) return;   // older engine build: render without the exposure pass
-            // three.js constants (stable across releases): HalfFloatType, RGBAFormat, filters, clamp wrapping
+            if (!C.WebGLRenderTarget) return;
             const HALF = 1016, RGBA = 1023, LINEAR = 1006, NEAREST = 1003, CLAMP = 1001;
             const base = { type: HALF, format: RGBA, depthBuffer: false, stencilBuffer: false, wrapS: CLAMP, wrapT: CLAMP };
             const lin = Object.assign({ minFilter: LINEAR, magFilter: LINEAR }, base);
@@ -17629,18 +16923,17 @@ void main() {
                     '  float target = 0.4 * mix(0.2, 1.0, daylight); float e = clamp(target / a, 0.6, 4.0); e = mix(1.0, e, strength);\n' +
                     '  gl_FragColor = vec4(c.rgb * e, c.a); }')
             };
-            const g = new C.BufferGeometry();   // one triangle that covers the screen
+            const g = new C.BufferGeometry();
             g.setAttribute('position', new C.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
             g.setAttribute('uv', new C.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
             this.quad = new C.Mesh(g, this.m.lum);
             this.quad.frustumCulled = false;
             this.qs = new C.Scene(); this.qs.add(this.quad);
-            this.qc = new C.PerspectiveCamera();   // the pass shaders ignore the camera
-            const tx = new C.Texture(); this.size = new tx.offset.constructor(); tx.dispose();   // a Vector2
+            this.qc = new C.PerspectiveCamera();
+            const tx = new C.Texture(); this.size = new tx.offset.constructor(); tx.dispose();
             this.reset = true;
         },
         pass(r, mat, target) { this.quad.material = mat; r.setRenderTarget(target); r.render(this.qs, this.qc); },
-        // draws scene through the exposure pass; returns false when the pass is off so the caller renders directly
         render(r, scene, camera, daylight) {
             const str = this.strength();
             if (!str || !this.rt) { this.reset = true; return false; }
@@ -17673,28 +16966,24 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // atlas + items
-    // the texture packs saved in Miniblox (built-in, Miniblox's own and the ones on your account)
     const Packs = {
         mgr: null, cached: [],
         async manager() {
             if (this.mgr) return this.mgr;
             const Y = window.__YETI__;
-            try { this.mgr = await Y.part(v => typeof v === 'object' && typeof v.listPacks === 'function'); } catch (e) { /* the game isn't there yet */ }
+            try { this.mgr = await Y.part(v => typeof v === 'object' && typeof v.listPacks === 'function'); } catch (e) {}
             return this.mgr;
         },
         async list() {
             const m = await this.manager(); if (!m) return this.cached;
-            // packs saved on your account load when the game signs you in; ask once if none are listed yet
             if (!this.userAsked && m.userUuid && typeof m.refreshUserPacks === 'function') {
                 this.userAsked = true;
                 let has = false; try { has = m.listPacks().some(p => p.source === 'user'); } catch (e) {}
-                if (!has) { try { await Promise.race([m.refreshUserPacks(m.userUuid), new Promise(r => setTimeout(r, 4000))]); } catch (e) { /* offline */ } }
+                if (!has) { try { await Promise.race([m.refreshUserPacks(m.userUuid), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} }
             }
-            try { this.cached = m.listPacks().map(p => ({ id: p.id, name: p.name || p.id, src: p.source, url: p.source === 'builtin' ? (p.atlasImage || '') : (p.atlasUrl || '') })).filter(p => p.url); } catch (e) { /* keep the old list */ }
+            try { this.cached = m.listPacks().map(p => ({ id: p.id, name: p.name || p.id, src: p.source, url: p.source === 'builtin' ? (p.atlasImage || '') : (p.atlasUrl || '') })).filter(p => p.url); } catch (e) {}
             return this.cached;
         },
-        // a pack's own armor texture for a material ('diamond', 'gold', ...) and layer, or ''
         armorUrl(id, matl, layer) {
             const m = this.mgr; if (!m || !id || !matl) return '';
             try { const p = m.getPack(id), o = p && (p.ytArmor || m.armorOverridesForPack(p)).get(matl); return (o && (layer === 2 ? o.layer2 : o.layer1)) || ''; } catch (e) { return ''; }
@@ -17709,7 +16998,7 @@ void main() {
             this.img = img;
             const t = new C.Texture(img);
             t.magFilter = 1003; t.minFilter = 1003; t.generateMipmaps = false;
-            try {   // copy the sampling setup of the game's own atlas texture when it is available
+            try {
                 const cm = Bridge.game && Bridge.game.chunkRenderManager;
                 if (cm && cm.meshes) for (const v of cm.meshes.values()) {
                     const m = v && v.opaque && v.opaque.material && v.opaque.material.map;
@@ -17720,17 +17009,15 @@ void main() {
             this.flipY = t.flipY;
             this.tex = t; this.ctx = null; this.version++;
             await this.loadFrames();
-            if (!this.baseW) {   // frame coordinates are in the default pack's size; high-res packs are a multiple of it
+            if (!this.baseW) {
                 let mx = 0, my = 0;
                 if (this.frames) for (const k in this.frames) { const f = this.frames[k].frame || this.frames[k]; mx = Math.max(mx, (f.x || 0) + (f.w || 0)); my = Math.max(my, (f.y || 0) + (f.h || 0)); }
                 const pow = v => { let p = 256; while (p < v) p *= 2; return p; };
                 this.baseW = mx ? pow(mx) : 1024; this.baseH = my ? pow(my) : this.baseW;
             }
             Packs.list().catch(() => {});
-            // a slow or missing pack doesn't hold the replay up, it goes on once it's there
             if (S.pack) await Promise.race([this.setPack(S.pack).catch(e => WARN('texture pack', e)), sleep(6000)]);
         },
-        // where each texture sits in the big picture
         async loadFrames() {
             if (this.frames) return;
             try {
@@ -17738,7 +17025,6 @@ void main() {
                 if (u) { const ns = await importModule(new URL(u, location.origin).href); for (const v of Object.values(ns)) if (v && v.frames) { this.frames = v.frames; break; } }
             } catch (e) { WARN('spritesheet frames', e); }
         },
-        // the other way round: [name, x, y] of the texture at this pixel
         nameAt(px, py) {
             if (!this.frames) return null;
             if (!this.cells) {
@@ -17747,7 +17033,6 @@ void main() {
             }
             return this.cells.get((px >> 4) + ',' + (py >> 4)) || null;
         },
-        // swap the replay's block/item texture to one of Miniblox's saved packs ('' = whatever the game uses)
         async setPack(id) {
             if (!this.tex) return false;
             let img = null;
@@ -17760,11 +17045,9 @@ void main() {
             if (!img || !this.tex) return false;
             this.img = img; this.ctx = null; this.version++;
             this.tex.image = img; this.tex.needsUpdate = true;
-            // armor follows the pack as well: rebuild it on the next frame
-            try { for (const m of Actors.armorMats.values()) m.dispose(); Actors.armorMats.clear(); for (const a of Actors.items.values()) a.armorKey = null; Viewer.idle = 0; } catch (e) { /* viewer closed */ }
+            try { for (const m of Actors.armorMats.values()) m.dispose(); Actors.armorMats.clear(); for (const a of Actors.items.values()) a.armorKey = null; Viewer.idle = 0; } catch (e) {}
             return true;
         },
-        // RGBA pixels of one sprite at the pack's own resolution (for 3D held items)
         pixels(name) {
             const r = this.rect(name);
             if (!r || !this.img || !this.img.width) return null;
@@ -17790,7 +17073,6 @@ void main() {
         }
     };
 
-    // geometry
     function makeGeo(C, pos, uv, nrm, idx) {
         const g = new C.BufferGeometry();
         g.setAttribute('position', new C.BufferAttribute(pos instanceof Float32Array ? pos : new Float32Array(pos), 3));
@@ -17799,12 +17081,11 @@ void main() {
         if (idx) g.setIndex(new C.BufferAttribute(idx instanceof Uint32Array || idx instanceof Uint16Array ? idx : new Uint32Array(idx), 1));
         return g;
     }
-    // Minecraft box UV: texture origin (u,v), size w×h×d in texture pixels; texW = 64-scale width; inflate in pixels
     function boxGeo(C, x0, y0, z0, w, h, d, u, v, texW, texH, inflate, mirror) {
         const P = [], U = [], N = [], I = [];
         const i = inflate || 0, X0 = x0 - i, X1 = x0 + w + i, Y0 = y0 - i, Y1 = y0 + h + i, Z0 = z0 - i, Z1 = z0 + d + i;
         const S = 1 / 16;
-        const face = (a, b, c, e, n, uv0, uv1) => {   // quad corners a(top-left) b(top-right) c(bottom-right) e(bottom-left), uv rect in px
+        const face = (a, b, c, e, n, uv0, uv1) => {
             const base = P.length / 3;
             for (const p of [a, b, c, e]) P.push(p[0] * S, p[1] * S, p[2] * S);
             let [ua, va] = uv0, [ub, vb] = uv1;
@@ -17813,30 +17094,27 @@ void main() {
             for (let k = 0; k < 4; k++) N.push(n[0], n[1], n[2]);
             I.push(base, base + 3, base + 1, base + 1, base + 3, base + 2);
         };
-        // model faces -Z; +X is the character's right
-        face([X1, Y1, Z0], [X0, Y1, Z0], [X0, Y0, Z0], [X1, Y0, Z0], [0, 0, -1], [u + d, v + d], [u + d + w, v + d + h]);                 // front
-        face([X0, Y1, Z1], [X1, Y1, Z1], [X1, Y0, Z1], [X0, Y0, Z1], [0, 0, 1], [u + 2 * d + w, v + d], [u + 2 * d + 2 * w, v + d + h]);   // back
-        face([X1, Y1, Z1], [X1, Y1, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [1, 0, 0], [u, v + d], [u + d, v + d + h]);                           // right side
-        face([X0, Y1, Z0], [X0, Y1, Z1], [X0, Y0, Z1], [X0, Y0, Z0], [-1, 0, 0], [u + d + w, v + d], [u + 2 * d + w, v + d + h]);           // left side
-        face([X1, Y1, Z1], [X0, Y1, Z1], [X0, Y1, Z0], [X1, Y1, Z0], [0, 1, 0], [u + d, v], [u + d + w, v + d]);                           // top
-        face([X1, Y0, Z0], [X0, Y0, Z0], [X0, Y0, Z1], [X1, Y0, Z1], [0, -1, 0], [u + d + w, v], [u + d + 2 * w, v + d]);                   // bottom
+        face([X1, Y1, Z0], [X0, Y1, Z0], [X0, Y0, Z0], [X1, Y0, Z0], [0, 0, -1], [u + d, v + d], [u + d + w, v + d + h]);
+        face([X0, Y1, Z1], [X1, Y1, Z1], [X1, Y0, Z1], [X0, Y0, Z1], [0, 0, 1], [u + 2 * d + w, v + d], [u + 2 * d + 2 * w, v + d + h]);
+        face([X1, Y1, Z1], [X1, Y1, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [1, 0, 0], [u, v + d], [u + d, v + d + h]);
+        face([X0, Y1, Z0], [X0, Y1, Z1], [X0, Y0, Z1], [X0, Y0, Z0], [-1, 0, 0], [u + d + w, v + d], [u + 2 * d + w, v + d + h]);
+        face([X1, Y1, Z1], [X0, Y1, Z1], [X0, Y1, Z0], [X1, Y1, Z0], [0, 1, 0], [u + d, v], [u + d + w, v + d]);
+        face([X1, Y0, Z0], [X0, Y0, Z0], [X0, Y0, Z1], [X1, Y0, Z1], [0, -1, 0], [u + d + w, v], [u + d + 2 * w, v + d]);
         return makeGeo(C, P, U, N, I);
     }
-    function quadGeo(C, w, h, r) {     // centred vertical quad facing +Z (both sides drawn by material)
+    function quadGeo(C, w, h, r) {
         const x = w / 2, y = h / 2;
         return makeGeo(C, [-x, -y, 0, x, -y, 0, x, y, 0, -x, y, 0], [r.u0, r.v0, r.u1, r.v0, r.u1, r.v1, r.u0, r.v1], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2, 0, 2, 3]);
     }
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // a 1×1×1 cube with one sprite on every side (blocks in hand / on the ground)
     function cubeGeo(C, r) {
         const g = boxGeo(C, -8, -8, -8, 16, 16, 16, 0, 0, 1, 1, 0), uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i += 4) { uv.setXY(i, r.u0, r.v1); uv.setXY(i + 1, r.u1, r.v1); uv.setXY(i + 2, r.u1, r.v0); uv.setXY(i + 3, r.u0, r.v0); }
         g.userData.shared = true;
         return g;
     }
-    // Minecraft-style item model: the sprite one pixel thick, with an edge face for every outline pixel
     function extrudeGeo(C, r, pix) {
         const P = [], U = [], N = [], I = [];
         const quad = (a, b, c, d, nm, ua, va, ub, vb) => {
@@ -17866,7 +17144,6 @@ void main() {
         g.userData.shared = true;
         return g;
     }
-    // 'diamond_chestplate' -> 'diamond', the name Miniblox's armor textures use
     function armorMaterial(name) {
         const mm = String(name || '').replace(/^.*:/, '').match(/^(leather|chainmail|iron|golden|gold|diamond|netherite|turtle)_/);
         return mm ? (mm[1] === 'golden' ? 'gold' : mm[1]) : '';
@@ -17882,7 +17159,6 @@ void main() {
         return [0.82, 0.82, 0.84];
     }
 
-    // world view
     const WorldView = {
         R: null, C: null, group: null, loaded: new Map(), mats: null, lastT: -1, lastScan: 0, lastCC: '', meshUploads: 0,
         init(R, C, scene) {
@@ -17922,7 +17198,6 @@ void main() {
         markDirty(x, z, prio) { const L = this.loaded.get(ck(x, z)); if (L) Mesher.request(x, z, prio); },
         markAround(x, z, prio) { this.markDirty(x, z, prio); this.markDirty(x + 1, z); this.markDirty(x - 1, z); this.markDirty(x, z + 1); this.markDirty(x, z - 1); },
         sendFull(k, L, st) { Mesher.loadChunk(buildChunkData(this.R, k, st)); L.si = st.si; L.a = st.a; L.b = st.b; L.e = st.e; },
-        // keep chunks around the camera loaded in the mesher at the state of time t
         sync(t, cx, cz, budget) {
             const R = this.R; if (!R) return;
             const rd = Gfx.chunks();
@@ -17943,7 +17218,6 @@ void main() {
                 want.sort((a, b) => a[0] - b[0]);
                 this.pending = want;
             }
-            // load new chunks (nearest first)
             while (this.pending && this.pending.length && work < budget) {
                 const [, k, x, z] = this.pending.shift();
                 if (this.loaded.has(k)) continue;
@@ -17953,13 +17227,12 @@ void main() {
                 this.markAround(x, z, 0);
                 work += 2;
             }
-            // time changed -> bring every loaded chunk to time t
             if (t !== this.lastT) {
                 for (const [k, L] of this.loaded) {
                     if (L.si < 0) continue;
                     const st = chunkStateKey(R, k, t);
                     if (st.si === L.si && st.a === L.a && st.b === L.b && st.e === L.e) continue;
-                    if (work >= budget * 4) { this.lastT = -1; break; }      // finish next frame
+                    if (work >= budget * 4) { this.lastT = -1; break; }
                     if (st.si === L.si && st.a === L.a && st.e === L.e && !st.e && st.b > L.b && st.b - L.b <= 48) {
                         let edge = false;
                         for (let j = L.b; j < st.b; j++) {
@@ -18021,11 +17294,9 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // actors
     const Actors = {
         C: null, R: null, group: null, items: new Map(), skinTex: new Map(), modelCache: new Map(), tmp: new Array(F).fill(0),
         hidden: new Set(), nameScale: 1, itemGeo: new Map(), armorMats: new Map(),
-        // one set of light + fog uniforms shared by every entity material
         U: {
             uAmbI: { value: 2 }, uSunI: { value: 1 }, uMoonI: { value: 0 }, uSunDir: { value: [0, 1, 0] }, uSunCol: { value: [1, 1, 0.456] }, uTint: { value: [1, 1, 1] },
             uFogNear: { value: 100 }, uFogFar: { value: 160 }, uFogColor: { value: [0.7, 0.8, 1] }
@@ -18075,8 +17346,8 @@ void main() {
             if (key === '__default' || !this.R.skins[key]) {
                 const cv = document.createElement('canvas'); cv.width = cv.height = 64;
                 const c = cv.getContext('2d');
-                c.fillStyle = '#6b4a2f'; c.fillRect(0, 0, 64, 16);           // hair/head
-                c.fillStyle = '#c99a75'; c.fillRect(8, 8, 8, 8);             // face
+                c.fillStyle = '#6b4a2f'; c.fillRect(0, 0, 64, 16);
+                c.fillStyle = '#c99a75'; c.fillRect(8, 8, 8, 8);
                 c.fillStyle = '#2b2b2b'; c.fillRect(9, 12, 2, 1); c.fillRect(13, 12, 2, 1);
                 c.fillStyle = '#2f8fb8'; c.fillRect(16, 16, 24, 16); c.fillRect(32, 48, 16, 16); c.fillRect(40, 16, 16, 16);
                 c.fillStyle = '#c99a75'; c.fillRect(44, 20, 4, 12); c.fillRect(36, 52, 4, 12);
@@ -18094,7 +17365,7 @@ void main() {
         },
         nameSprite(text, color) {
             const C = this.C;
-            text = window.__YETI__ ? window.__YETI__.mask(String(text)) : text;   // streamer mode
+            text = window.__YETI__ ? window.__YETI__.mask(String(text)) : text;
             if (!C.Sprite || !C.SpriteMaterial || !C.CanvasTexture) return null;
             const cv = document.createElement('canvas'), c = cv.getContext('2d');
             const fs = 32; c.font = 'bold ' + fs + 'px Minecraft, "Miniblox", monospace';
@@ -18117,7 +17388,7 @@ void main() {
             const pivot = (x, y, z, parent) => { const g = new C.Group(); g.position.set(x / 16, y / 16, z / 16); (parent || upper).add(g); return g; };
             const part = (g, geo, m) => { const mesh = new C.Mesh(geo, m); g.add(mesh); return mesh; };
             const aw = slim ? 3 : 4;
-            const head = pivot(0, 24, 0); head.rotation.order = 'YXZ';   // turn, then look up/down
+            const head = pivot(0, 24, 0); head.rotation.order = 'YXZ';
             part(head, boxGeo(C, -4, 0, -4, 8, 8, 8, 0, 0, 64, 64, 0), base);
             part(head, boxGeo(C, -4, 0, -4, 8, 8, 8, 32, 0, 64, 64, 0.5), over);
             const torso = pivot(0, 24, 0);
@@ -18135,7 +17406,6 @@ void main() {
             const lLeg = pivot(-1.9, 12, 0, root);
             part(lLeg, boxGeo(C, -2, -12, -2, 4, 12, 4, 16, 48, 64, 64, 0), base);
             part(lLeg, boxGeo(C, -2, -12, -2, 4, 12, 4, 0, 48, 64, 64, 0.25), over);
-            // held item: a flat sprite in the right hand
             const hand = new C.Group(); hand.position.set(0.5 / 16, -10 / 16, -1 / 16); rArm.add(hand);
             root.scale.set(sc, sc, sc);
             return { root, upper, head, torso, rArm, lArm, rLeg, lLeg, hand, mats: [base, over], heldName: null, heldMesh: null, armorKey: null, armor: [] };
@@ -18162,7 +17432,6 @@ void main() {
                         g.computeVertexNormals();
                         const m = this.mat(tex, { alphaTest: 0.1, side: p.side || 0, color: p.c });
                         if (p.uvx && tex) {
-                            // bake texture repeat/offset into the uvs (our shader samples raw uv)
                             const uv = g.attributes.uv;
                             if (uv) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * p.uvx[0] + p.uvx[2], uv.getY(i) * p.uvx[1] + p.uvx[3]);
                         }
@@ -18170,7 +17439,7 @@ void main() {
                         const mesh = new C.Mesh(g, m);
                         mesh.matrixAutoUpdate = false; mesh.matrix.fromArray(p.m); mesh.matrixWorldNeedsUpdate = true;
                         root.add(mesh);
-                    } catch (e) { /* skip broken part */ }
+                    } catch (e) {}
                 }
             }
             if (!root.children.length) {
@@ -18192,7 +17461,7 @@ void main() {
             const spin = new C.Group(); root.add(spin);
             if (r) {
                 const fmt2 = !!(this.R.meta && this.R.meta.fmt >= 2);
-                if (fmt2 ? String(info.tex || '')[0] === '#' : r.px <= 16) {   // block -> small cube
+                if (fmt2 ? String(info.tex || '')[0] === '#' : r.px <= 16) {
                     const g = boxGeo(C, -2, 0, -2, 4, 4, 4, 0, 0, 1, 1, 0);
                     const uv = g.attributes.uv;
                     for (let i = 0; i < uv.count; i += 4) {
@@ -18240,7 +17509,7 @@ void main() {
         setHeld(a, name) {
             if (a.heldName === name && a.heldVer === Atlas.version) return;
             a.heldName = name; a.heldVer = Atlas.version;
-            if (a.heldMesh) { a.hand.remove(a.heldMesh); a.heldMesh = null; }   // geometry is cached and shared
+            if (a.heldMesh) { a.hand.remove(a.heldMesh); a.heldMesh = null; }
             name = Icons.resolve(name);
             const r = name && Atlas.rect(name);
             if (!r) return;
@@ -18252,7 +17521,6 @@ void main() {
         },
         armorMat(key, name, slot) {
             const layer = slot === 2 ? 2 : 1;
-            // a pack picked in the editor wins, then what the game drew while recording, then the game's pack
             const picked = S.pack ? Packs.armorUrl(S.pack, armorMaterial(name), layer) : '';
             const id = picked ? 'p:' + picked : key && this.R.skins[key] ? key : 'f:' + name + ':' + layer;
             let m = this.armorMats.get(id);
@@ -18266,8 +17534,6 @@ void main() {
             }
             return m;
         },
-        /** Miniblox's own armor texture for a piece (used when a recording has none): the 64x32 layer drawn
-         *  at the top of a 64x64 canvas, like the game's armor textures; leather gets its default brown */
         armorFile(name, layer, url) {
             const matl = armorMaterial(name);
             if (!matl) return null;
@@ -18279,7 +17545,6 @@ void main() {
             const base = '/textures/models/armor/' + matl + '_layer_' + layer;
             Promise.all([load(url || base + '.png'), matl === 'leather' && !url ? load(base + '_overlay.png') : null]).then(([im, ov]) => {
                 if (!im || !im.width) return;
-                // keep the pack's own resolution (a 32x pack is 128 wide); the texture's UVs don't care about size
                 const W = Math.min(512, Math.max(64, im.width));
                 if (cv.width !== W) { cv.width = cv.height = W; t.dispose(); }
                 const c = cv.getContext('2d'), hh = Math.min(W, W * im.height / im.width);
@@ -18292,7 +17557,7 @@ void main() {
                     if (ov && ov.width) c.drawImage(ov, 0, 0, W, Math.min(W, W * ov.height / ov.width));
                 }
                 t.needsUpdate = true;
-                try { Viewer.idle = 0; } catch (e) { /* not open */ }
+                try { Viewer.idle = 0; } catch (e) {}
             });
             return t;
         },
@@ -18317,7 +17582,6 @@ void main() {
             if (names[2]) { add(2, a.torso, -4, -12, -2, 8, 12, 4, 16, 16, 0.5); add(2, a.rLeg, -2, -12, -2, 4, 12, 4, 0, 16, 0.5); add(2, a.lLeg, -2, -12, -2, 4, 12, 4, 0, 16, 0.5, true); }
             if (names[3]) { add(3, a.rLeg, -2, -12, -2, 4, 12, 4, 0, 16, 1); add(3, a.lLeg, -2, -12, -2, 4, 12, 4, 0, 16, 1, true); }
         },
-        // pose every entity for time t; camEnt = entity id being viewed in first person (hidden)
         update(t, camEnt, camPos) {
             const R = this.R, s = this.tmp, alive = new Set();
             for (const [id, E] of R.ents) {
@@ -18354,7 +17618,6 @@ void main() {
             a.rArm.rotation.set(-sw * 0.9, 0, 0.05); a.lArm.rotation.set(sw * 0.9, 0, -0.05);
             const idle = Math.sin(t / 1000 * 1.3) * 0.04;
             a.rArm.rotation.z += idle; a.lArm.rotation.z -= idle;
-            // punch: 250 ms swings for as long as the punching flag is set. A swing that began always finishes
             if (s[7] & FL.PUNCH && s.hit >= 0) a.hitAt = s.hit;
             const since = a.hitAt === undefined ? 1e9 : t - a.hitAt;
             if (s[7] & FL.PUNCH || (since >= 0 && since < 250)) {
@@ -18365,8 +17628,6 @@ void main() {
             } else a.upper.rotation.y = 0;
             if (s[7] & FL.USING) { a.rArm.rotation.x = Math.max(a.rArm.rotation.x, 0.9); a.rArm.rotation.y = -0.3; }
             a.head.rotation.set(clamp(s[5], -1.5, 1.5), wrapPi(head - body), 0);
-            // sneaking like MC 1.8: torso leans from the neck, everything above the hips drops 3px, legs move back.
-            // It takes a tenth of a second to get there
             const step = Math.abs(t - (a.poseT === undefined ? t - 1000 : a.poseT)) / 100; a.poseT = t;
             const c = a.crouch = clamp((a.crouch || 0) + (sneak ? step : -step), 0, 1);
             a.upper.position.y = -3 / 16 * c; a.head.position.y = (24 - c) / 16; a.torso.rotation.x = -0.5 * c;
@@ -18389,10 +17650,6 @@ void main() {
         return [0.6, 0.6, 0.65];
     }
 
-    // keyframes
-    // cam:   {id, t, x, y, z, yaw, pitch, roll, fov, ease: 'smooth' | 'linear' | 'hold'}
-    // tod:   {id, t, v}  time of day in ticks (may run past 24000 for time-lapses)
-    // speed: {id, t, v}  playback-speed multiplier (slow motion / fast forward)
     const CAM_CH = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'fov'];
     const ANGLE_CH = { yaw: 1, roll: 1 };
     const Tracks = {
@@ -18411,7 +17668,7 @@ void main() {
             o.players = o.players && typeof o.players === 'object' && !Array.isArray(o.players) ? o.players : {};
             return o;
         },
-        seg(list, t) {   // index i with list[i].t <= t < list[i+1].t
+        seg(list, t) {
             let lo = 0, hi = list.length - 1;
             while (hi - lo > 1) { const m = (lo + hi) >> 1; if (list[m].t <= t) lo = m; else hi = m; }
             return lo;
@@ -18430,7 +17687,6 @@ void main() {
                 const ang = ANGLE_CH[ch];
                 const a = A[ch], b = ang ? a + wrapPi(B[ch] - A[ch]) : B[ch];
                 if (A.ease === 'linear') { out[ch] = lerp(a, b, u); continue; }
-                // cubic Hermite, Catmull-Rom tangents over real time; zero tangent at the path ends
                 const p = P ? (ang ? a - wrapPi(A[ch] - P[ch]) : P[ch]) : null;
                 const q = N ? (ang ? b + wrapPi(N[ch] - B[ch]) : N[ch]) : null;
                 const m0 = P && P.ease !== 'hold' ? (b - p) / Math.max(1e-6, B.t - P.t) : 0;
@@ -18457,7 +17713,6 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // sky + path
     function makeSky(C) {
         const s = 50, P = [], I = [];
         for (let i = 0; i < 8; i++) P.push(i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s);
@@ -18517,7 +17772,6 @@ void main() {
         dispose(scene) { if (this.obj) { scene && scene.remove(this.obj); this.obj.geometry.dispose(); this.obj.material.dispose(); this.obj = null; } this.sig = ''; }
     };
 
-    // particles, drawn the way the game does it: flat pictures that face the camera, and small blocks for bits of a block
     const Particles = {
         group: null, flat: null, bits: null, tex: null, rects: new Map(), shapes: new Map(),
         init(R, C, scene) {
@@ -18590,7 +17844,7 @@ void main() {
                 }
                 const q = this.rects.get(d[A + 5]); if (!q || !fl || nf + 4 > fl.max) continue;
                 const P = fl.a.position.array, O = fl.a.aOff.array, UV = fl.a.uv.array, C = fl.a.aCol.array, r = tint(0), g = tint(1), bl = tint(2), al = tint(3), h = size / 2;
-                for (let v = 0; v < 4; v++) {   // top left, top right, bottom left, bottom right
+                for (let v = 0; v < 4; v++) {
                     const n = nf + v, right = v & 1, low = v >> 1;
                     P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z; O[n * 2] = right ? h : -h; O[n * 2 + 1] = low ? -h : h;
                     UV[n * 2] = q[0] + right * q[2]; UV[n * 2 + 1] = q[1] + low * q[2];
@@ -18611,7 +17865,6 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // viewer
     const Viewer = {
         open: false, loading: false, R: null, C: null, renderer: null, scene: null, camera: null, sky: null,
         t: 0, playing: false, rate: 1, mode: 'free', follow: null, third: false,
@@ -18652,7 +17905,7 @@ void main() {
             const cv = UI.viewer.canvas;
             const r = this.renderer = new C.WebGLRenderer({ canvas: cv, antialias: Gfx.fresh().aa, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
             Gfx.rest(true);
-            try { r.outputColorSpace = 'srgb-linear'; } catch (e) { /* older three */ }
+            try { r.outputColorSpace = 'srgb-linear'; } catch (e) {}
             r.setPixelRatio(Gfx.ratio());
             this.scene = new C.Scene();
             this.camera = new C.PerspectiveCamera(70, 1, 0.05, 3000);
@@ -18665,7 +17918,7 @@ void main() {
             this.kf = Tracks.norm(R.meta.kf);
             this.undoStack = []; this.redoStack = []; this.sel = null; this.kfVer++;
             this.t = 0; this.playing = false; this.rate = 1; this.mode = 'free'; this.follow = null; this.third = false;
-            {   // entities appear a tick or two after the recording starts: open on the first frame that has them
+            {
                 let first = Infinity;
                 for (const E of R.ents.values()) if (E.iv && E.iv.length) first = Math.min(first, E.iv[0][0]);
                 if (first > 0 && first < 3000) this.t = first;
@@ -18725,7 +17978,6 @@ void main() {
             this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
         },
 
-        // time
         get end() { return this.R ? this.R.duration : 0; },
         speedAt(t) { return clamp(Tracks.evalScalar(this.kf.speed, t, 1), 0.01, 20); },
         seek(t) { this.t = clamp(t, 0, this.end); },
@@ -18735,7 +17987,6 @@ void main() {
         },
         step(ms) { this.playing = false; this.seek(this.t + ms); },
 
-        // camera
         setMode(mode, follow) {
             if (mode === 'follow') {
                 if (this.mode === 'follow' && this.follow === follow) this.third = !this.third;
@@ -18771,7 +18022,6 @@ void main() {
                 }
                 return;
             }
-            // free fly: W/S along the view, A/D strafe, Space/Shift up/down
             const locked = document.pointerLockElement === UI.viewer.canvas, K = this.keys;
             let mx = 0, my = 0, mz = 0;
             if (locked) {
@@ -18798,7 +18048,7 @@ void main() {
             }
             if (this.mode !== 'free' && this.mode !== 'walk') this.toFree();
             const c = this.cam, cr = Math.cos(c.roll), sr = Math.sin(c.roll);
-            const ax = dx * cr + dy * sr * inv, ay = dy * cr * inv - dx * sr;   // mouse follows a rolled camera
+            const ax = dx * cr + dy * sr * inv, ay = dy * cr * inv - dx * sr;
             c.yaw = wrapPi(c.yaw - ax * k); c.pitch = clamp(c.pitch - ay * k, -1.5707, 1.5707);
         },
         applyCamera(cam) {
@@ -18809,16 +18059,14 @@ void main() {
             k.updateMatrixWorld();
         },
 
-        // environment
         applyEnv(t, budget) {
             const R = this.R, wt = worldTimeAt(R, t);
             const tod = this.kf.tod.length && !this.kf.off.tod ? Tracks.evalScalar(this.kf.tod, t, wt.tod) : wt.tod;
             const p = skyParams(tod, wt.rain, wt.thunder, R.meta.dim, this.cam.y), G = Gfx.read();
             if (!G.colored) { p.skyTint = [1, 1, 1]; p.blockTint = [1, 1, 1, p.blockTint[3]]; }
-            if (G.classic) p.ambient = 1;   // no light levels, everything is as bright as outside
+            if (G.classic) p.ambient = 1;
             if (!G.sky) p.flat = true;
             if (!G.stars) p.stars = 0;
-            // the game's fog: starts two chunks inside the render distance, ends two chunks past it
             const rd = Gfx.chunks(), far = (rd + 2) * 16, near = Math.max(16, (rd - 2) * 16);
             const fog = p.hor;
             this.env = { tod, rain: wt.rain }; this.light = p;
@@ -18843,8 +18091,8 @@ void main() {
         },
         frame(ts) {
             if (!this.open || this.exporting) return;
-            const n = ts || now();   // the browser's own frame time is steadier than the clock
-            if (n - this.last < Gfx.read().minMs - 1) return;   // your FPS cap counts here too
+            const n = ts || now();
+            if (n - this.last < Gfx.read().minMs - 1) return;
             const dt = clamp((n - this.last) / 1000, 0, 0.1);
             this.last = n; Post.dt = dt;
             this.fpsS += dt; this.fpsN = (this.fpsN || 0) + 1;
@@ -18859,7 +18107,6 @@ void main() {
             this.applyCamera();
             this.applyEnv(this.t, this.playing ? 14 : 40);
             Flash.frame();
-            // draw only while something changes (plus a short tail for exposure to settle)
             const c = this.camera, q = c.quaternion, p = c.position;
             const sig = this.t + '|' + p.x + '|' + p.y + '|' + p.z + '|' + q.x + '|' + q.y + '|' + q.z + '|' + q.w + '|' + c.fov + '|' + WorldView.meshUploads + '|' + Atlas.version + '|' + this.keys.size;
             if (sig !== this.lastSig || this.playing) { this.lastSig = sig; this.idle = 0; }
@@ -18867,7 +18114,6 @@ void main() {
             UI.viewer.tick();
         },
 
-        // keyframes
         edit(fn) {
             this.undoStack.push(JSON.stringify(this.kf));
             if (this.undoStack.length > 200) this.undoStack.shift();
@@ -18956,7 +18202,6 @@ void main() {
             this.renderer.domElement.toBlob(b => { if (b) { download(b, fileSafe(this.R.meta.name) + ' ' + fmtTime(this.t).replace(/:/g, '-') + '.png'); UI.toast('Screenshot saved'); } }, 'image/png');
         },
 
-        // input
         onKey(e, down) {
             const code = e.code;
             if (!down) { this.keys.delete(code); return; }
@@ -19015,8 +18260,6 @@ void main() {
         }
     };
 
-    // icons
-    // 11×11 pixel icons, drawn as crisp SVG so they sit next to Miniblox's own pixel art.
     const ICONS = {
         play: ['...........', '...#.......', '...##......', '...###.....', '...####....', '...#####...', '...####....', '...###.....', '...##......', '...#.......', '...........'],
         pause: ['...........', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '...........'],
@@ -19060,7 +18303,6 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // styles, same look as the Yeti menu and Miniblox's settings
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 #mbr-ui,#mbr-viewer{--f:"Miniblox-Regular","Miniblox",ui-monospace,monospace;--ft:"Miniblox","Miniblox-Regular",ui-monospace,monospace;--panel:rgba(15,16,26,.82);--hud:rgba(15,16,26,.72);--line:rgba(255,255,255,.28);--line2:rgba(255,255,255,.14);--teal:#14b8a6;--tealbg:rgba(20,184,166,.32);--yel:#fde047;--green:rgba(39,103,73,.88);--greenh:rgba(50,130,92,.95);--red:rgba(150,32,32,.85);--redh:rgba(185,45,45,.95);--dim:rgba(255,255,255,.62);--blue:#3b5bdb}
@@ -19239,7 +18481,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // ui
     const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     function parseTime(s) {
         s = String(s).trim();
@@ -19272,7 +18513,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         im.src = R.skins[key];
         return '';
     }
-    // small JPEG of a canvas for the library cards; null if the canvas is blank or unreadable
     function thumbOf(src) {
         try {
             const w = src.width, hh = src.height;
@@ -19332,8 +18572,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 el.querySelector('.x').textContent = Recorder.chunks.size + ' chunks, ' + fmtBytes(Recorder.meta ? Recorder.meta.bytes : 0);
             }
         },
-        // "Replays" joins Miniblox's own bottom navigation (Home, Settings, Social ...) in the menu.
-        // If that bar can't be found, a button in the same style sits just above where it would be.
         nav: {
             el: null,
             find() {
@@ -19341,15 +18579,15 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 const byText = t => btns.find(b => b.textContent.trim() === t);
                 const a = byText('Settings'), b = byText('Home') || byText('Planets');
                 if (!a || !b) return null;
-                let wa = a, wb = b;    // each button sits in its own tooltip wrapper
+                let wa = a, wb = b;
                 for (let i = 0; i < 3 && wa.parentElement && wa.parentElement !== wb.parentElement; i++) { wa = wa.parentElement; wb = wb.parentElement; }
                 if (!wa.parentElement || wa.parentElement !== wb.parentElement || wa === wb) return null;
-                let after = byText('Planets');   // sits right after Planets in both the bottom bar and the sidebar
+                let after = byText('Planets');
                 while (after && after.parentElement && after.parentElement !== wa.parentElement) after = after.parentElement;
                 return { box: wa.parentElement, tpl: wa, after: after && after.parentElement === wa.parentElement ? after : null };
             },
             update() {
-                const show = !Viewer.open && !Viewer.loading && !Bridge.inWorld() && !!Bridge.find() && !document.documentElement.classList.contains('ytm');   // YetiClient's own menu has the button already
+                const show = !Viewer.open && !Viewer.loading && !Bridge.inWorld() && !!Bridge.find() && !document.documentElement.classList.contains('ytm');
                 const fb = UI.root && UI.root.querySelector('.mb-navbtn');
                 if (!show) { if (this.el) this.el.style.display = 'none'; if (fb) fb.style.display = 'none'; return; }
                 if (!this.el || !this.el.isConnected) {
@@ -19374,16 +18612,15 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     }
                 }
                 if (this.el) { this.el.style.display = ''; if (fb) fb.style.display = 'none'; }
-                else if (fb) fb.style.display = [...document.querySelectorAll('#react button')].some(b => b.offsetParent && b.textContent.trim() === 'Settings') ? 'flex' : 'none';   // not on loading screens
+                else if (fb) fb.style.display = [...document.querySelectorAll('#react button')].some(b => b.offsetParent && b.textContent.trim() === 'Settings') ? 'flex' : 'none';
             }
         },
 
-        // library
         library: {
             open: false, el: null,
             show() {
                 if (Viewer.open || Viewer.loading || !UI.ensure()) return;
-                Mesher.warm(180000).catch(() => {});   // start loading the mesher now, so opening a replay is quick
+                Mesher.warm(180000).catch(() => {});
                 if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
                 if (!this.el) {
                     this.el = h(`<div class="mb-back"><div class="mb-panel mb-modal">
@@ -19470,7 +18707,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             }
         },
 
-        // settings
         settings: {
             el: null, binding: null,
             show() {
@@ -19531,7 +18767,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 const k = this.binding;
                 if (/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(e.code)) return;
                 this.binding = null;
-                S[k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e); saveSettings();   // Esc takes the key off
+                S[k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e); saveSettings();
                 this.show();
             },
             hide() { if (this.el) { this.el.remove(); this.el = null; } this.binding = null; }
@@ -19539,7 +18775,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
         // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-        // viewer
         viewer: {
             el: null, canvas: null, tlc: null, hidden: false, v0: 0, v1: 1000, drag: null, chatKey: '', lastSlow: 0, players: [], hover: null, tab: 'key', loadStart: 0, thumbAt: 0,
             mount() {
@@ -19683,7 +18918,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 </div></div>`);
             },
 
-            // panels
             refresh() {
                 if (!this.el || !Viewer.R) return;
                 const V = Viewer, R = V.R, q = s => this.el.querySelector(s);
@@ -19854,7 +19088,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 }
             },
 
-            // per frame
             setHint(icon, label, text, keyTxt) {
                 const hn = this.el.querySelector('.mb-hint'), sig = icon + '|' + label + '|' + text + '|' + keyTxt;
                 if (hn.dataset.sig === sig) return;
@@ -19870,7 +19103,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 const V = Viewer, R = V.R;
                 const L = this.loadDone ? null : this.el.querySelector('.mb-load');
                 if (!L) this.loadDone = true;
-                if (L) {   // the loading screen stays up until the terrain around the camera has meshed
+                if (L) {
                     const st = WorldView.stats(), queued = WorldView.pending ? WorldView.pending.length : 0, need = Math.min(st.loaded + queued, 25);
                     this.progress(0.95 + 0.05 * (need ? Math.min(1, st.meshed / need) : 0), 'Building terrain ' + st.meshed + ' / ' + (st.loaded + queued) + ' chunks');
                     if ((need && !queued && st.meshed >= need) || now() - this.loadStart > 10000 || !R.chunkSnaps.size) { L.remove(); this.thumbAt = now() + 900; }
@@ -19914,8 +19147,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 box.innerHTML = chat.slice(start, end).map(c => `<div>${esc(c[1])}</div>`).join('');
             },
 
-            // timeline
-            // Flashback-style: track headers on the left, ruler on top, keyframe lanes, a zoom bar underneath.
             G: 136, RH: 22, ZH: 14,
             TRACKS: [['cam', 'Camera', '#14b8a6'], ['tod', 'Time of day', '#fde047'], ['speed', 'Speed', '#4ade80']],
             tlPos(e) { const r = this.tlc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; },
@@ -19937,8 +19168,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 c.fillStyle = col;
                 ICONS[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + i * s, y + j * s, s, s); });
             },
-            /** the lanes, ruler and keyframes are drawn once into a buffer and only redrawn when they change;
-             *  each frame copies the buffer and adds the playhead (or does nothing while paused) */
             drawTimeline() {
                 const cv = this.tlc, V = Viewer;
                 const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
@@ -19973,7 +19202,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 c.clearRect(0, 0, W, H);
                 const G = this.G, RH = this.RH, ZH = this.ZH, rh = this.rowH(H), X = t => this.tx(t, W), end = V.end, kf = V.kf;
                 c.font = '10.2px "Miniblox-Regular", monospace'; c.textBaseline = 'middle';
-                // lanes and track headers
                 this.TRACKS.forEach(([tr, label, col], i) => {
                     const y = RH + i * rh, off = tr === 'cam' ? V.mode !== 'path' : kf.off[tr];
                     c.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.065)'; c.fillRect(G, y, W - G, rh);
@@ -19983,12 +19211,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     this.pix(c, off ? 'eyeoff' : 'eye', G - 25, Math.round(y + rh / 2 - 8), 1.5, off ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.85)');
                 });
                 c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(G - 2, 0, 2, H - ZH);
-                // ruler
                 const span = this.v1 - this.v0, pxms = (W - G - 10) / Math.max(1, span);
                 const steps = [50, 100, 250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 1200000];
                 const step = steps.find(s => s * pxms >= 80) || steps[steps.length - 1], minor = step / 5;
                 c.save(); c.beginPath(); c.rect(G, 0, W - G, H - ZH); c.clip();
-                // outside the recording
                 c.fillStyle = 'rgba(0,0,0,.42)';
                 if (X(0) > G) c.fillRect(G, RH, X(0) - G, H - RH - ZH);
                 if (X(end) < W) c.fillRect(X(end), RH, W - X(end), H - RH - ZH);
@@ -19999,10 +19225,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 }
                 c.fillStyle = 'rgba(255,255,255,.62)';
                 for (let t = Math.max(0, Math.ceil(this.v0 / step) * step); t <= this.v1; t += step) c.fillText(fmtTime(t, step < 1000), X(t) + 4, 10);
-                // chat ticks on the ruler
                 c.fillStyle = 'rgba(255,255,255,.45)';
                 for (const m of V.R.chat) { if (m[0] < this.v0 || m[0] > this.v1) continue; c.fillRect(Math.round(X(m[0])), RH - 3, 2, 3); }
-                // in / out
                 if (kf.inT != null || kf.outT != null) {
                     c.fillStyle = 'rgba(0,0,0,.38)';
                     if (kf.inT != null) c.fillRect(G, RH, Math.max(0, X(kf.inT) - G), H - RH - ZH);
@@ -20010,7 +19234,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     c.fillStyle = '#14b8a6';
                     for (const [t, d] of [[kf.inT, 1], [kf.outT, -1]]) if (t != null) { const x = Math.round(X(t)); c.fillRect(x - 1, RH, 2, H - RH - ZH); c.fillRect(d > 0 ? x : x - 7, RH, 7, 2); c.fillRect(d > 0 ? x : x - 7, H - ZH - 2, 7, 2); }
                 }
-                // keyframes
                 const sel = V.sel;
                 this.TRACKS.forEach(([tr, , col], i) => {
                     const list = kf[tr], y = Math.round(RH + i * rh + rh / 2), off = tr !== 'cam' && kf.off[tr];
@@ -20031,7 +19254,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     c.globalAlpha = 1;
                 });
                 c.restore();
-                // zoom bar
                 const zy = H - ZH, zw = W - G - 10, total = Math.max(1, end);
                 c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, zy, W, ZH);
                 c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(G, zy + 3, zw, ZH - 6);
@@ -20107,7 +19329,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 this.clampView();
             },
 
-            // export dialog
             openExport() {
                 if (!this.el || Viewer.exporting) return;
                 const old = this.el.querySelector('.mb-dlg.export'); if (old) { old.remove(); return; }
@@ -20147,7 +19368,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // files
     const Library = { refresh() { UI.library.refresh(); } };
     const Files = {
         async exportReplay(id) {
@@ -20182,9 +19402,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
-    // webm
-    // Minimal WebM (Matroska) writer for one video track: EBML header, Segment with SeekHead,
-    // Info, Tracks, one Cluster per keyframe, Cues. Elements are kept as lists of byte arrays.
     const EB = {
         num(v, len) { const b = new Uint8Array(len); for (let i = len - 1; i >= 0; i--) { b[i] = v % 256; v = Math.floor(v / 256); } return b; },
         id(id) { return EB.num(id, id > 0xFFFFFF ? 4 : id > 0xFFFF ? 3 : id > 0xFF ? 2 : 1); },
@@ -20243,7 +19460,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     }
 
-    // exporter
     const VP9 = ['vp09.00.40.08', 'vp09.00.41.08', 'vp09.00.50.08', 'vp09.00.51.08', 'vp09.00.31.08', 'vp09.00.10.08'];
     const Exporter = {
         cancel: false, busy: false,
@@ -20283,7 +19499,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             for (const c of (o.codec === 'vp8' ? ['vp8', ...VP9] : [...VP9, 'vp8'])) {
                 for (const hw of ['prefer-hardware', 'no-preference']) {
                     const test = Object.assign({ codec: c, hardwareAcceleration: hw }, base);
-                    try { const r = await VideoEncoder.isConfigSupported(test); if (r && r.supported) { cfg = test; break; } } catch (e) { /* try next */ }
+                    try { const r = await VideoEncoder.isConfigSupported(test); if (r && r.supported) { cfg = test; break; } } catch (e) {}
                 }
                 if (cfg) break;
             }
@@ -20343,7 +19559,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 V.resize(); V.last = now();
             }
         },
-        // keep syncing until every chunk around the camera is meshed for time t
         async settle(t, timeout) {
             const V = Viewer, st = now();
             for (;;) {
@@ -20357,7 +19572,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // input
     const Input = {
         install() {
             window.addEventListener('keydown', e => this.key(e, true), true);
@@ -20373,7 +19587,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             const ours = !!(tgt && tgt.closest && (tgt.closest('#mbr-viewer') || tgt.closest('#mbr-ui')));
             const field = ours && /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName) && !['checkbox', 'range', 'button'].includes(tgt.type);
             if (Viewer.open || Viewer.loading) {
-                // the replay owns the keyboard: nothing reaches the game underneath
                 e.stopImmediatePropagation();
                 if (field) { if (down && (e.code === 'Escape' || (e.code === 'Enter' && tgt.tagName === 'INPUT'))) tgt.blur(); return; }
                 if (['Tab', 'Space', 'F1', 'F2', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Backspace'].includes(e.code) || ((e.ctrlKey || e.metaKey) && ['KeyZ', 'KeyY', 'KeyE', 'KeyS', 'KeyW'].includes(e.code))) e.preventDefault();
@@ -20391,7 +19604,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
-    // heartbeat
     const Heartbeat = {
         joinWorld: null, joinAt: 0, autoWorld: null, clipWorld: null, clipAt: 0,
         clip() {
@@ -20415,7 +19627,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             if (now() - this.joinAt > 3000) { this.autoWorld = w; Recorder.start(); }
         }
     };
-    // recordings left "recording" by a closed tab keep what was saved; they are marked partial
     async function recover() {
         try {
             let held = new Set();
@@ -20429,12 +19640,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         } catch (e) { WARN('recover', e); }
     }
 
-    // flashback
-    // Walk around inside a replay, build and break blocks, edit players, look through inventories and
-    // film a player's own view with their hand, hotbar and health on screen.
     const nice = s => String(s || '').replace(/^#/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-    // Miniblox's own block list (names, and which blocks you can walk through)
     const Blocks = {
         reg: null, loading: null, solidM: new Map(), nameM: new Map(), texM: new Map(),
         load() {
@@ -20474,7 +19681,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return v;
         },
         idOf(name) { try { const b = this.reg && this.reg[name]; return b && b.defaultState ? b.defaultState.id : null; } catch (e) { return null; } },
-        // atlas sprite for a block: '#name' draws as a cube, a plain name flat (torches, flowers)
         icon(id) {
             if (!id) return null;
             let t = this.texM.get(id);
@@ -20482,7 +19688,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 t = null;
                 const s = this.state(id), b = s && s.block, n = this.name(id);
                 let flat = null;
-                try { if (b && typeof b.getItemTexture === 'function') flat = b.getItemTexture(); } catch (e) { /* needs arguments */ }
+                try { if (b && typeof b.getItemTexture === 'function') flat = b.getItemTexture(); } catch (e) {}
                 if (flat && Atlas.rect(flat)) t = String(flat);
                 else if (n) {
                     const base = n.replace(/_(slab|stairs|wall|fence_gate|fence|pressure_plate|button|carpet)$/, '');
@@ -20496,7 +19702,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         label(id) { return nice(this.name(id)) || ('Block ' + id); }
     };
 
-    // the replay world as blocks at the playhead (recorded chunks, block changes and your edits)
     const Voxels = {
         cache: new Map(),
         chunk(k) {
@@ -20531,7 +19736,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // block edits, saved with the replay's keyframes so undo, redo and saving all work the same way
     const Edits = {
         byChunk: new Map(), ver: 1, sig: '',
         rebuild(force) {
@@ -20544,7 +19748,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             for (const e of list) { const k = ck(e.x >> 4, e.z >> 4); touched.add(k); let a = this.byChunk.get(k); if (!a) this.byChunk.set(k, a = []); a.push(e); }
             for (const a of this.byChunk.values()) a.sort((p, q) => (p.t || 0) - (q.t || 0));
             Voxels.clear();
-            for (const k of touched) { const L = WorldView.loaded.get(k); if (L) L.e = NaN; }   // NaN never matches: rebuilt next frame
+            for (const k of touched) { const L = WorldView.loaded.get(k); if (L) L.e = NaN; }
             WorldView.lastT = -1;
             Viewer.idle = 0;
         },
@@ -20582,7 +19786,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         count() { return ((Viewer.kf && Viewer.kf.edits) || []).length; }
     };
 
-    // first block hit along a ray (fluids are looked through)
     function raycast(ox, oy, oz, dx, dy, dz, maxD) {
         let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
         const sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
@@ -20602,7 +19805,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         return null;
     }
 
-    // walking around inside the replay: gravity, jumping, step-up, sneaking, flying
     const Walk = {
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: false, fly: false, lastSpace: 0,
         enter(V) {
@@ -20638,7 +19840,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 this.vy = Math.max(this.vy - 32 * dt, -78);
                 if (up && this.ground) { this.vy = 8.9; this.ground = false; }
             }
-            // move in small steps so nothing is skipped through at speed
             const dx = this.vx * dt, dy = this.vy * dt, dz = this.vz * dt;
             const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) / 0.2));
             let landed = false;
@@ -20650,11 +19851,9 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     const d = (ax === 'x' ? dx : dz) / n; if (!d) continue;
                     const nx = ax === 'x' ? this.x + d : this.x, nz = ax === 'z' ? this.z + d : this.z;
                     if (!this.hits(nx, this.y, nz, hgt)) {
-                        // sneaking keeps you on the edge of a block, like the game
                         if (sneak && this.ground && !this.hits(nx, this.y - 0.6, nz, 0.5)) { if (ax === 'x') this.vx = 0; else this.vz = 0; continue; }
                         this.x = nx; this.z = nz; continue;
                     }
-                    // step up onto slabs, stairs and single blocks while walking
                     const top = Math.floor(this.y) + 1;
                     if (!this.fly && this.ground && top - this.y <= 0.6 + 1e-6 && !this.hits(nx, top, nz, hgt) && !this.hits(this.x, top, this.z, hgt)) { this.y = top; this.x = nx; this.z = nz; }
                     else if (ax === 'x') this.vx = 0; else this.vz = 0;
@@ -20666,10 +19865,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
-    // item icons drawn from the replay's texture atlas (blocks as small 3D cubes, like the game's inventory)
     const Icons = {
         cache: new Map(), ver: -1, face: null, names: new Map(),
-        // the atlas has no sprite called 'tnt' or 'furnace': use the side texture the game draws instead
         resolve(name) {
             if (!name) return null;
             if (Atlas.rect(name)) return name;
@@ -20706,13 +19903,12 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             if (!s) return false;
             c.save(); c.imageSmoothingEnabled = false;
             if (!block) { c.drawImage(s.im, s.sx, s.sy, s.sw, s.sh, x, y, size, size); c.restore(); return true; }
-            // three shaded faces of a cube
             const f = this.face || (this.face = document.createElement('canvas'));
             const q = size / 4, hs = size / 2, cx = x + hs;
             const faces = [
-                [0, [hs / s.sw, q / s.sw, -hs / s.sh, q / s.sh, cx, y + size * 0.02]],                // top
-                [0.28, [hs / s.sw, q / s.sw, 0, hs / s.sh, x + size * 0.0, y + q + size * 0.02]],      // left
-                [0.45, [hs / s.sw, -q / s.sw, 0, hs / s.sh, cx, y + 2 * q + size * 0.02]]              // right
+                [0, [hs / s.sw, q / s.sw, -hs / s.sh, q / s.sh, cx, y + size * 0.02]],
+                [0.28, [hs / s.sw, q / s.sw, 0, hs / s.sh, x + size * 0.0, y + q + size * 0.02]],
+                [0.45, [hs / s.sw, -q / s.sw, 0, hs / s.sh, cx, y + 2 * q + size * 0.02]]
             ];
             for (const [shade, m] of faces) {
                 f.width = s.sw; f.height = s.sh;
@@ -20729,7 +19925,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // inventory record at time t ({ s: selected slot, slots: [[slot, texture, count, damage, maxDamage, name, enchanted]], h, f, l, x })
     function invAt(E, t) {
         const L = E && E.inv; if (!L || !L.length) return null;
         let lo = 0, hi = L.length - 1;
@@ -20739,7 +19934,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
     }
     const durColor = f => 'hsl(' + Math.round(120 * f) + ',100%,45%)';
 
-    // 9x9 pixel icons for the first-person health and food bars
     const HUD_PIX = {
         heart: ['.kk...kk.', 'krrkkrrrk', 'krwrrrrrk', 'krrrrrrrk', '.krrrrrk.', '..krrrk..', '...krk...', '....k....', '.........'],
         food: ['.....kkk.', '....kbbbk', '...kbbwbk', '..kbbbbbk', '.kbbbbbk.', 'kwkkbbk..', 'kwk.kk...', '.k.......', '.........']
@@ -20750,7 +19944,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         build: false, slot: 0, invId: null, invKey: '', target: null, box: null, fp: null, hud: null, exportHud: null,
         sm: { yaw: 0, pitch: 0, t: -1e9 }, tmp: new Array(F).fill(0), cssOn: false, palette: null,
 
-        // lifecycle
         init() {
             this.build = false; this.invId = null; this.invKey = ''; this.target = null; this.box = null; this.fp = null; this.hud = null;
             this.sm.t = -1e9; this.palette = null; this.defBar = null; this.exportHud = null; this.invEl = null; this.barEl = null; this.invRef = undefined; this.barKey = '';
@@ -20800,7 +19993,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             document.head.appendChild(st);
         },
 
-        // names and player edits
         pe(id) { const p = Viewer.kf && Viewer.kf.players; return (p && p[id]) || null; },
         nameOf(id, fallback) { const p = this.pe(id); return p && p.name ? p.name : fallback; },
         tagOn(id) { const p = this.pe(id); return !(p && p.tag === false); },
@@ -20825,7 +20017,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         },
         toggleHide(id) { const p = this.pe(id); this.setPlayer(id, 'hide', !(p && p.hide)); },
 
-        // camera
         povLook(c, yaw, pitch, dt, t) {
             const k = clamp(+S.fbSmooth || 0, 0, 0.95), sm = this.sm;
             if (!k || Math.abs(t - sm.t) > 400 || !dt) { sm.yaw = yaw; sm.pitch = pitch; }
@@ -20863,11 +20054,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return cams ? 'path' : 'current';
         },
 
-        // input
         hotbar() {
             const hb = Array.isArray(S.fbHotbar) && S.fbHotbar.length === 9 ? S.fbHotbar : null;
             if (hb) return hb;
-            if (!this.defBar && Blocks.reg && Viewer.R) {   // until you pick your own: the blocks this world is mostly made of
+            if (!this.defBar && Blocks.reg && Viewer.R) {
                 const pal = this.paletteIds(), want = ['stone', 'grass_block', 'dirt', 'oak_planks', 'cobblestone', 'glass', 'oak_log', 'sand', 'glowstone'].map(n => Blocks.idOf(n)).filter(Boolean);
                 const out = pal.filter(id => Blocks.isSolid(id)).slice(0, 5);
                 for (const id of want) if (out.length < 9 && !out.includes(id)) out.push(id);
@@ -20902,7 +20092,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 else if (e.button === 2) {
                     const id = this.hotbar()[this.slot];
                     if (!id) { UI.viewer.flash('Empty slot, middle click a block to pick it'); return; }
-                    if (Viewer.mode === 'walk') {   // never place a block inside yourself
+                    if (Viewer.mode === 'walk') {
                         const w = 0.3, W = Walk;
                         if (T.px + 1 > W.x - w && T.px < W.x + w && T.pz + 1 > W.z - w && T.pz < W.z + w && T.py + 1 > W.y && T.py < W.y + 1.8) return;
                     }
@@ -20915,7 +20105,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return raycast(c.x, c.y, c.z, -Math.sin(c.yaw) * cp, Math.sin(c.pitch), -Math.cos(c.yaw) * cp, Viewer.mode === 'walk' ? 5 : 48);
         },
 
-        // per frame
         frame() {
             const V = Viewer, C = V.C;
             const T = this.build && document.pointerLockElement === UI.viewer.canvas ? this.pickTarget() : null;
@@ -21022,7 +20211,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             const u = Math.max(1, Math.floor(Math.min(w / 320, h / 240)));
             const bw = 182 * u, bx = Math.round((w - bw) / 2), by = h - 22 * u - 2 * u;
             const slots = new Map(inv.slots.map(sl => [sl[0], sl]));
-            // hotbar
             for (let i = 0; i < 9; i++) {
                 const x = bx + i * 20 * u + u, y = by + u;
                 c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, y, 20 * u, 20 * u);
@@ -21035,7 +20223,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 c.fillStyle = '#ffffff';
                 c.fillRect(sx, by, 22 * u, u); c.fillRect(sx, by + 21 * u, 22 * u, u); c.fillRect(sx, by, u, 22 * u); c.fillRect(sx + 21 * u, by, u, 22 * u);
             }
-            // experience
             if (inv.l != null) {
                 const xy = by - 6 * u;
                 c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(bx, xy, bw, 5 * u);
@@ -21047,7 +20234,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     c.fillStyle = '#80ff20'; c.fillText(String(inv.l), tx, ty);
                 }
             }
-            // health (left) and food (right), 10 icons each
             const iy = by - 6 * u - 10 * u;
             if (inv.h != null) {
                 const hp = clamp(num(inv.h, 20), 0, 40), mh = clamp(num(inv.mh, 20), 2, 40);
@@ -21064,7 +20250,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 }
             }
         },
-        pix(c, name, x, y, u, fill) {   // fill: 0 empty, 1 half, 2 full
+        pix(c, name, x, y, u, fill) {
             const P = HUD_PIX[name];
             for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) {
                 const ch = P[j][i]; if (ch === '.') continue;
@@ -21089,11 +20275,9 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             }
         },
 
-        // panels
         tick() {
             const V = Viewer, el = UI.viewer.el;
             if (!el || !V.R) return;
-            // inventory / player panel follows the playhead (records are shared objects, so a reference check is enough)
             if (this.invId != null) {
                 const E = V.R.ents.get(this.invId), inv = invAt(E, V.t);
                 if (!this.invEl || !this.invEl.isConnected || inv !== this.invRef || this.invShown !== this.invId || this.invKv !== V.kfVer || this.invAv !== Atlas.version) {
@@ -21101,7 +20285,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     this.renderInv(E, inv);
                 }
             } else if (this.invEl) { this.invEl.remove(); this.invEl = null; this.invShown = null; }
-            // build hotbar
             if (this.build) {
                 const hb = this.hotbar(), key = hb.join(',') + '|' + this.slot + '|' + Atlas.version;
                 if (!this.barEl || !this.barEl.isConnected || this.barKey !== key) {
@@ -21155,7 +20338,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 <div class="mb-btns"><button class="mb-btn" data-act="fb-follow" data-id="${id}">${ico('user', 'm')}Spectate</button><button class="mb-btn" data-act="fb-pov" data-id="${id}">${ico('film', 'm')}Film their view</button></div>`;
             const html = `<div class="mb-dhead mb-h">${ico('bag')}<span>${esc(name)}</span><span class="mb-sp"></span><button class="mb-btn sq" data-act="fb-inv-close" title="Close">${ico('close')}</button></div><div class="fb-body mb-scroll">${body}</div>`;
             const active = document.activeElement;
-            if (panel && active && panel.contains(active) && active.tagName === 'INPUT' && active.type !== 'checkbox') { this.invRef = undefined; return; }   // don't rebuild under the cursor
+            if (panel && active && panel.contains(active) && active.tagName === 'INPUT' && active.type !== 'checkbox') { this.invRef = undefined; return; }
             if (!panel) { panel = this.invEl = document.createElement('div'); panel.className = 'mb-panel fb-inv'; el.appendChild(panel); }
             const sc = panel.querySelector('.fb-body'), top = sc ? sc.scrollTop : 0;
             panel.innerHTML = html;
@@ -21220,7 +20403,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // init
     window.__MBREPLAY__ = {
         version: VERSION,
         status() {
@@ -21241,7 +20423,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         open: id => Viewer.openReplay(id),
         _: { Recorder, ClipRec, Packs, Viewer, WorldView, Actors, Mesher, Tracks, Atlas, DB, Bridge, Three, UI, Exporter, Post, loadReplay, Flash, Walk, Edits, Voxels, Blocks, Icons, FxRec, Particles }
     };
-    // false while YetiClient has Replay switched off
     function enabled() { const Y = window.__YETI__; return !Y || !Y.mods.get('replay') || Y.mods.isOn('replay'); }
     (function registerWithYeti() {
         const Y = window.__YETI__;
@@ -21317,27 +20498,23 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Snow in the world and on the menus, icicles, and the ice / Christmas colors for the Yeti menu
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__snow) return;
     Y.__snow = true;
 
-    // pixel art
     const svgUrl = (w, hh, rects) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" shape-rendering="crispEdges">${rects}</svg>`) + '")';
-    // a lumpy drift of snow, 32 px wide, tiled along the top of a button or window
     const CAP = (() => {
         const hts = [3, 4, 4, 5, 5, 4, 3, 3, 4, 5, 6, 6, 5, 4, 3, 3, 3, 4, 4, 5, 4, 4, 3, 3, 4, 5, 5, 6, 5, 4, 4, 3];
         let r = '';
         hts.forEach((v, x) => {
             r += `<rect x="${x}" y="${7 - v}" width="1" height="${v}" fill="#f4f8ff"/>`;
-            r += `<rect x="${x}" y="6" width="1" height="1" fill="#c9dcf2"/>`;   // shade on the underside
+            r += `<rect x="${x}" y="6" width="1" height="1" fill="#c9dcf2"/>`;
             if (v >= 5 && x % 3 === 0) r += `<rect x="${x}" y="${7 - v}" width="1" height="1" fill="#ffffff"/>`;
         });
         return svgUrl(32, 7, r);
     })();
-    // icicles of different lengths, hanging from an edge; 40 px wide, 12 tall
     const ICE = (() => {
         let r = '<rect x="0" y="0" width="40" height="1" fill="#eaf4ff"/>';
         for (const [x, w, len] of [[1, 3, 8], [6, 2, 4], [10, 3, 11], [15, 2, 5], [19, 3, 7], [24, 2, 3], [28, 3, 10], [33, 2, 6], [37, 2, 4]]) {
@@ -21349,7 +20526,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
         return svgUrl(40, 12, r);
     })();
-    // a string of lights: wire plus bulbs in two sets that blink in turn
     const wire = c => svgUrl(48, 8, `<rect x="0" y="2" width="48" height="1" fill="${c}"/><rect x="11" y="1" width="2" height="1" fill="${c}"/><rect x="35" y="3" width="2" height="1" fill="${c}"/>`);
     const bulb = (x, c, hi) => `<rect x="${x}" y="3" width="2" height="1" fill="#2a2a2a"/><rect x="${x}" y="4" width="2" height="3" fill="${c}"/><rect x="${x}" y="4" width="1" height="1" fill="${hi}"/>`;
     const lights2 = (a, b) => svgUrl(48, 8, bulb(5, a[0], a[1]) + bulb(29, b[0], b[1]));
@@ -21391,7 +20567,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (st.textContent !== CSS) st.textContent = CSS;
     }
 
-    // snowfall on the menus
     let cv = null, ctx = null, flakes = [], raf = 0, lastT = 0, W = 0, H = 0, dpr = 1, pile = [], pileTo = [];
     const COL = 6, PILE_MAX = 15;
     function canvas() {
@@ -21410,12 +20585,11 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
         const n = Math.ceil(W / COL) + 1;
         pile = new Array(n).fill(0);
-        // the shape the drift grows towards: two slow waves plus a little noise
         pileTo = Array.from({ length: n }, (_, i) => PILE_MAX * (0.45 + 0.3 * Math.sin(i * 0.05) + 0.2 * Math.sin(i * 0.13 + 2) + Math.random() * 0.12));
     }
     window.addEventListener('resize', size);
     function spawn(f, top) {
-        const z = Math.random();   // 0 far ... 1 near
+        const z = Math.random();
         f.x = Math.random() * (W + 40) - 20;
         f.y = top ? -8 - Math.random() * 30 : Math.random() * H;
         f.s = z > 0.85 ? 5 : z > 0.5 ? 4 : z > 0.2 ? 3 : 2;
@@ -21460,7 +20634,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     function start() { if (raf || !canvas()) return; cv.style.display = ''; lastT = 0; raf = requestAnimationFrame(draw); }
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) { if (ctx) ctx.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; } pile.fill(0); }
 
-    // it snows over the menus: the main menu, the Game Menu and the Yeti menu
     const onMenu = () => !Y.inWorld() || (Y.pause && Y.pause.isOpen());
     function menuSnow() {
         if (!mod._on || document.hidden || !mod.o.menus) return false;
@@ -21469,9 +20642,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // snow in the world
-    // Miniblox already draws falling snow in cold biomes when it rains, stopping at roofs. This makes every column
-    // near you a snowy one, using that same effect, so it falls outside and not through your ceiling.
     let weatherOf = null;
     const worldSnow = () => !!(mod && mod._on && mod.o.world);
     function topOf(chunk, x, z, pos) {
@@ -21482,21 +20652,18 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
         return 0;
     }
-    // Better flakes. They sit on the same sheets Miniblox draws its snow on, so it's still one draw call. To keep it
-    // cheap the drifting is worked out per corner, and a pixel only looks at the picture once ("Detailed") or twice.
     const FLAKES = [
         [1, ['#']], [1, ['##', '##']],
         [2, ['.#.', '###', '.#.']], [2, ['#.#', '.#.', '#.#']], [2, ['.##.', '####', '####', '.##.']],
         [3, ['..#..', '#.#.#', '.###.', '#.#.#', '..#..']], [3, ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#']], [3, ['...#...', '.#.#.#.', '..###..', '###.###', '..###..', '.#.#.#.', '...#...']]
     ];
-    const SHEET_W = 64, SHEET_H = 256;   // one block wide, four blocks tall
+    const SHEET_W = 64, SHEET_H = 256;
     function flakeSheet() {
         let seed = 7;
         const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
         const cv = document.createElement('canvas'); cv.width = SHEET_W; cv.height = SHEET_H;
         const c = cv.getContext('2d'), img = c.createImageData(SHEET_W, SHEET_H), d = img.data;
         for (let i = 3; i < d.length; i += 4) d[i] = 255;
-        // red: all sizes together. green: small ones. blue: big ones, they get their own speed with "Very detailed"
         for (const [ch, sizes] of [[0, [[3, 4], [2, 14], [1, 34]]], [1, [[2, 16], [1, 40]]], [2, [[3, 7]]]]) {
             const taken = [];
             for (const [size, n] of sizes) {
@@ -21514,7 +20681,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         c.putImageData(img, 0, 0);
         return cv;
     }
-    // the time only goes in through fract() of things that are the same for a whole sheet, so nothing jumps inside one
     const FLAKE_VS = `
   attribute float phase;
   uniform float uTime;
@@ -21545,7 +20711,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     gl_FragColor = vec4(uTint, min(1.0, s * uOpacity * 1.3));
   }
 `;
-    let better = null;   // { layer, plain, more, most }
+    let better = null;
     function swapFlakes(w) {
         const l = w.snow, kind = worldSnow() && mod.o.detail !== 'normal' ? mod.o.detail : 'plain';
         if (better && better.layer !== l) better = null;
@@ -21553,7 +20719,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             if (kind === 'plain') return;
             const plain = l.mesh.material, map = plain.uniforms.map.value;
             const tex = new map.constructor(flakeSheet());
-            tex.wrapS = tex.wrapT = 1000; tex.magFilter = 1003; tex.minFilter = 1004;   // repeat, and always one look at one pixel
+            tex.wrapS = tex.wrapT = 1000; tex.magFilter = 1003; tex.minFilter = 1004;
             tex.needsUpdate = true;
             const make = defines => new plain.constructor({ defines, uniforms: Object.assign({}, plain.uniforms, { map: { value: tex } }),
                 vertexShader: FLAKE_VS, fragmentShader: FLAKE_FS, transparent: true, depthWrite: false, side: plain.side });
@@ -21573,7 +20739,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         w.computeColumn = function (world, x, z, y, tick, key) {
             const d = comp.apply(this, arguments);
             if (d && worldSnow() && d.kind !== 2) {
-                try { this.scratch.setInt(x, y, z); d.surface = topOf(world.getChunk(this.scratch), x, z, this.scratch); d.kind = 2; } catch (e) { /* leave it dry */ }
+                try { this.scratch.setInt(x, y, z); d.surface = topOf(world.getChunk(this.scratch), x, z, this.scratch); d.kind = 2; } catch (e) {}
             }
             return d;
         };
@@ -21593,7 +20759,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                     this.rain.mesh.visible = false;
                     this.snow.mesh.visible = this.snow.vertCount > 0;
                     this.snow.uniforms.uTime.value = now / 1000;
-                    // darker at night, like Miniblox does it when it really snows
                     const sun = this.gameScene.sun && this.gameScene.sun.sunIntensity, day = sun ? 0.18 + 0.82 * Math.max(0, Math.min(1, sun.value)) : 1;
                     this.snow.uniforms.uTint.value.setScalar(0.55 + 0.45 * day);
                 }
@@ -21603,17 +20768,15 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         w.__ytSnow = true;
     }
 
-    // snow and ice on things
-    const marks = new Map();   // element -> {cls: [...]}
+    const marks = new Map();
     function setMark(el, cls) {
         const want = cls.filter(Boolean), had = marks.get(el);
-        if (had && had.join() === want.join() && el.classList.contains(want[0])) return;   // React drops our classes when it restyles a button
+        if (had && had.join() === want.join() && el.classList.contains(want[0])) return;
         if (had) el.classList.remove(...had);
         el.classList.add(...want);
         marks.set(el, want);
     }
     function clearMark(el) { const c = marks.get(el); if (c) { el.classList.remove(...c); el.style.removeProperty('--yt-cb'); if (el.dataset.ytPos) { el.style.position = ''; delete el.dataset.ytPos; } } marks.delete(el); }
-    // adds the drift, unless the element already uses ::before; makes room for it to sit on the top edge
     function cap(el, size) {
         if (!marks.has(el)) {
             const cs = getComputedStyle(el);
@@ -21621,13 +20784,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             if (cs.position === 'static') { el.style.position = 'relative'; el.dataset.ytPos = '1'; }
             el.style.setProperty('--yt-cb', cs.borderTopWidth || '0px');
             el.__ytClip = cs.overflow !== 'visible' || cs.clipPath !== 'none';
-            el.__ytIce = !el.__ytClip && getComputedStyle(el, '::after').content === 'none';   // asked once, before ours is there
+            el.__ytIce = !el.__ytClip && getComputedStyle(el, '::after').content === 'none';
         }
         setMark(el, ['yt-cap', el.__ytClip ? 'yt-cap-in' : '', size === 's' ? 'yt-cap-s' : size === 'l' ? 'yt-cap-l' : '', size === 'l' && el.__ytIce ? 'yt-icy' : '']);
         return true;
     }
     const big = (b, w, hh) => { const r = b.getBoundingClientRect(); return r.width >= w && r.height >= hh && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
-    // Miniblox's cards and panels on the main menu: boxes with a border. Checked once per element, since the page is big.
     const boxy = new WeakMap();
     function isPanel(e) {
         let v = boxy.get(e);
@@ -21644,20 +20806,17 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (!mod._on || !mod.o.caps) return out;
         for (const b of document.querySelectorAll('[data-yeti-nav],[data-yeti-esc]')) out.set(b, '');
         const inYeti = e => e.closest('#yeti-root,#yeti-hud,.ytm-root');
-        // Miniblox windows get a deep drift and icicles; the small buttons inside them stay clean
         const windows = [...document.querySelectorAll('.chakra-modal__content,.chakra-dialog__content')].filter(e => big(e, 200, 100) && !inYeti(e));
         for (const w of windows) out.set(w, 'l');
         const inWindow = e => windows.some(w => w.contains(e));
         let dead = false; try { dead = Y.inWorld() && !!Y.game().info.showDeathScreen; } catch (e) {}
         if (onMenu() || dead) {
-            // main menu, Game Menu and the death screen: every proper button
             for (const b of document.querySelectorAll('button,a.chakra-button')) if (big(b, 80, 26) && b.textContent.trim() && !inWindow(b) && !inYeti(b)) out.set(b, '');
-            for (const e of document.querySelectorAll('.ytm-tile .im')) if (big(e, 100, 50)) out.set(e, '');   // our own main menu: the pictures
+            for (const e of document.querySelectorAll('.ytm-tile .im')) if (big(e, 100, 50)) out.set(e, '');
             if (!Y.inWorld()) for (const e of menuPanels()) if (!inWindow(e) && !inYeti(e)) out.set(e, '');
         } else if (Y.inWorld()) {
             const bar = document.querySelector('[data-bottom-hud] .hotbar') || document.querySelector('[data-hotbar]') || hotbar();
             if (bar) out.set(bar, 's');
-            // an open inventory or chest
             let open = false; try { open = Y.game().info.menus.isOpen('inventory'); } catch (e) {}
             if (open) { const w = [...document.querySelectorAll('div')].find(e => e.offsetWidth >= 300 && e.offsetWidth < innerWidth * 0.9 && e.offsetHeight >= 200 && isPanel(e) && !inYeti(e) && !e.closest('.yt-cpanel') && big(e, 300, 200) && getComputedStyle(e).visibility === 'visible'); if (w) out.set(w, 'l'); }
         }
@@ -21665,7 +20824,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         return out;
     }
     let bar = null;
-    // Miniblox's hotbar: the row of 9 equal slots along the bottom of the screen
     function hotbar() {
         if (bar && bar.isConnected && bar.offsetWidth) return bar;
         bar = null;
@@ -21721,7 +20879,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             { id: 'lights', label: 'Fairy lights on the Yeti menu', type: 'bool', def: true },
             { id: 'hat', label: 'Santa hat on the Yeti', type: 'bool', def: true }
         ],
-        enable() { addCss(); queueMicrotask(apply); },   // Y.define calls this before `mod` is assigned
+        enable() { addCss(); queueMicrotask(apply); },
         disable() { apply(); },
         onOption() { apply(); }
     });
@@ -21740,7 +20898,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Custom time: the sky shows the time you pick. The world keeps its own time, only the drawing gets another one.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -21748,7 +20905,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     Y.__sky = true;
     const DAY = 24000;
 
-    // Miniblox starts its day at sunrise: 0 is 6 AM, 6000 is noon
     const ticksOf = hour => ((hour - 6) * 1000 + DAY) % DAY;
     const NAMES = { 0: 'midnight', 6: 'sunrise', 12: 'noon', 18: 'sunset', 24: 'midnight' };
     function clock(v) {
@@ -21756,7 +20912,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}${NAMES[v] ? ', ' + NAMES[v] : ''}`;
     }
 
-    let since = 0;   // the world's age when the clock started, for "Time keeps going"
+    let since = 0;
     const age = () => { const g = Y.game(); return (g && g.world && g.world.totalTime) || 0; };
     const mod = Y.define({
         id: 'customtime', name: 'Custom Time', item: 'clock', cat: 'visual', defaultOn: false,
@@ -21773,10 +20929,8 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     function shown(w) {
         let t = ticksOf(mod.o.hour);
         if (mod.o.moving) t += w.totalTime - since;
-        // keep the day it is, the moon goes by that
         return Math.floor(w.worldTime / DAY) * DAY + ((t % DAY) + DAY) % DAY;
     }
-    // runs fn while the world says it's our time, then puts the real one back
     function withTime(w, fn, self, args) {
         if (!mod || !mod._on || !w || typeof w.worldTime !== 'number') return fn.apply(self, args);
         const real = w.worldTime;
@@ -21789,12 +20943,10 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         Object.defineProperty(o, '__ytTime', { value: true });
     }
 
-    // the sun, moon, stars, sky and light
     function hookScene() {
         const g = Y.game(), s = g && g.gameScene;
         if (s && !s.__ytTime && typeof s.update === 'function') hook(s, 'update');
     }
-    // the fog looks at the time by itself while the picture is drawn
     let looked = false;
     async function hookFog() {
         if (looked) return;
@@ -21822,9 +20974,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Yeti badges. Blue for the founder, red for beta testers, white in the tab list for everyone else on YetiClient.
-// The server can also hand out a color, for example for being at an event.
-// Who is on YetiClient comes from online.js.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -21833,7 +20982,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const { strip } = Y;
     const G = () => Y.game();
 
-    const OWNERS = new Set(['shinyyeti', 'shinyyetiv2']), TESTERS = new Set(['violation']);   // lower case
+    const OWNERS = new Set(['shinyyeti', 'shinyyetiv2']), TESTERS = new Set(['violation']);
     const COLOR = { owner: '#4aa8ff', tester: '#f0453f', user: '#ffffff' };
     const TITLE = { owner: 'Founder of YetiClient', tester: 'YetiClient beta tester', user: 'Uses YetiClient' };
     const special = kind => !!kind && kind !== 'user';
@@ -21844,7 +20993,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const lastWord = raw => { const w = plain(raw).split(' '); return w[w.length - 1] || ''; };
     const myName = () => Y.online.myName();
 
-    // who is who
     function kindOf(name) {
         const n = low(name); if (!n) return null;
         if (OWNERS.has(n)) return 'owner';
@@ -21854,10 +21002,9 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (mod.o.users && (Y.online.has(n) || n === low(myName()))) return 'user';
         return null;
     }
-    // entity id -> username, from the game's player list
     function players() {
         const out = new Map();
-        try { const m = G().playerList.playerDataMap; if (m) for (const [id, d] of m) { const n = d && (d.name || d.username); if (n) out.set(+id, plain(n)); } } catch (e) { /* not in a world */ }
+        try { const m = G().playerList.playerDataMap; const w = G().world; if (m) for (const [id, d] of m) { const n = d && Y.online.nameOf(d, w.entities.get(+id)); if (n) out.set(+id, n); } } catch (e) {}
         return out;
     }
     function badge(kind, cls) {
@@ -21877,9 +21024,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 `;
     function addCss() { if (document.getElementById('yt-badge-css')) return; const st = document.createElement('style'); st.id = 'yt-badge-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); }
 
-    // tab list
-    // Each row's name is a little stack of spans that all carry the raw name text in a `data` attribute. A row is
-    // told apart from chat and the scoreboard by its ping ("102ms") a few levels up.
     const rowOk = new WeakMap();
     function isTabRow(grp) {
         if (rowOk.has(grp)) return rowOk.get(grp);
@@ -21889,8 +21033,8 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         return ok;
     }
     function tabList() {
-        const want = new Map();   // name group -> kind
-        let open = false; try { open = !!G().info.displayPlayerTab; } catch (e) { /* menu */ }
+        const want = new Map();
+        let open = false; try { open = !!G().info.displayPlayerTab; } catch (e) {}
         if (open && mod._on) {
             const kinds = new Map();
             for (const n of players().values()) { const k = kindOf(n); if (k) kinds.set(low(n), k); }
@@ -21905,15 +21049,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         for (const [grp, k] of want) if (!grp.querySelector(':scope > .yt-badge.tab')) grp.insertBefore(badge(k, 'tab'), grp.firstChild);
     }
 
-    // name tags
-    // Miniblox draws name tags as page elements in one fixed layer, one div per entity. The game's tag buffer
-    // (entity id -> shown text) says whose tag each one is, even for players with a nickname.
     let layerEl = null, tagBuf = null;
     (async () => {
         try {
             const ns = await Y.importModule(await Y.indexReady());
             for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') { tagBuf = v; break; }
-        } catch (e) { /* falls back to reading the name off the tag */ }
+        } catch (e) {}
     })();
     function layer() {
         if (layerEl && layerEl.isConnected) return layerEl;
@@ -21952,7 +21093,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         disable() { tabList(); nameTags(); },
         onOption() { tabList(); nameTags(); }
     });
-    // light work: a few element checks four times a second, only while there is something to badge
     setInterval(() => { try { tabList(); nameTags(); } catch (e) {} }, 250);
     Y.badges = { owners: OWNERS, kindOf, colorOf, refresh: () => { tabList(); nameTags(); } };
 })();
@@ -21967,8 +21107,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Yeti News, events and server ratings. All of it goes over the Yeti server (online.js), so nothing is
-// loaded or sent before somebody agreed to the terms.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -21979,8 +21117,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const H = { news: [], events: [], off: [], why: '', at: 0, stars: {}, starsAt: 0, starsState: '', state: '' };
     const onPage = id => { try { return Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === id; } catch (e) { return false; } };
     const repaint = id => { if (onPage(id)) { Y.menu._keepScroll = true; Y.menu.refresh(); } };
-    // The server falls asleep when nobody plays, and starting it again takes a minute. Without a limit a request to a
-    // server that never wakes up would wait forever
     const WAIT = 90000, noAnswer = e => e && e.name === 'TimeoutError' ? 'The Yeti server doesn\'t answer. Try again in a few minutes' : 'Could not reach the Yeti server';
     async function get(path) {
         const r = await fetch(Y.online.address() + path, { credentials: 'omit', signal: AbortSignal.timeout(WAIT) });
@@ -22009,10 +21145,9 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         H.starsAt = Date.now(); H.starsState = 'loading';
         const show = () => { repaint('ratings'); if (Y.mainMenu) Y.mainMenu.sync(); };
         const slow = setTimeout(() => { H.starsState = 'slow'; show(); }, 4000);
-        try { H.stars = await get('/ratings'); H.starsState = 'ok'; await findPages().catch(() => {}); } catch (e) { H.starsState = 'error'; H.starsAt = Date.now() - 540000; }   // again in a minute
+        try { H.stars = await get('/ratings'); H.starsState = 'ok'; await findPages().catch(() => {}); } catch (e) { H.starsState = 'error'; H.starsAt = Date.now() - 540000; }
         clearTimeout(slow); show();
     }
-    // the server sleeps when nobody plays, so the first try can take a minute
     let first = false;
     setInterval(() => {
         if (document.hidden || !allowed()) return;
@@ -22020,10 +21155,9 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         const old = Date.now() - H.at; if (old > 900000 || H.state === 'error' && old > 90000) { H.at = Date.now(); load(); }
         if (!Y.inWorld()) loadStars();
     }, 3000);
-    Y.on('hub-changed', () => setTimeout(load, 200 + Math.random() * 4000));   // not everybody at once
+    Y.on('hub-changed', () => setTimeout(load, 200 + Math.random() * 4000));
     Y.on('say', t => Y.toast('Yeti News: ' + t, 9000));
 
-    // a mod that a Miniblox update broke can be turned off for everybody until there's a fix. It comes back by itself
     function applyOff() {
         const mine = (Y.data('offByServer') || []).slice();
         for (const id of H.off) {
@@ -22036,17 +21170,14 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     }
     Y.on('mod', (m, on) => { if (on && allowed() && H.off.includes(m.id)) setTimeout(applyOff, 0); });
 
-    // what you got from events
     const OWNER = new Set(['shinyyeti', 'shinyyetiv2']);
     const gifts = () => [...(Y.cosmetics ? Y.cosmetics.event : []), ...(Y.emotes ? Y.emotes.list.filter(e => e.group === 'event').map(e => ({ id: e.id, name: e.name, kind: 'emote' })) : [])];
-    // the owner has everything. There's no name in the main menu, so remember who it was last
     const isOwner = () => { const n = Y.online.myName().toLowerCase(); if (n && !!Y.data('isOwner') !== OWNER.has(n)) Y.data('isOwner', OWNER.has(n)); return n ? OWNER.has(n) : !!Y.data('isOwner'); };
     const has = id => (Y.data('earned') || []).includes(id) || isOwner();
-    // with Yeti Online on this happens by itself
     const claimRow = ui => Y.mods.isOn('online') && Y.online.shows('share') ? null : ui.buttonsRow('Did you win something?', 'With Yeti Online off, your client doesn\'t hear about it. This asks the Yeti server once, with your player name. Only you will see what you wear.', [{ label: 'Look', kind: 'go', onClick: Y.online.mine }]);
     const nameOf = id => { const e = gifts().find(x => x.id === id); return e ? 'the ' + e.name.replace(/^The /, '') + ' ' + e.kind : 'something new'; };
     Y.on('me', j => {
-        if (!('items' in j)) return;   // a server from before events, or one that just woke up
+        if (!('items' in j)) return;
         const had = Y.data('earned'), now = j.items || [], won = j.won || [];
         Y.data('myBadge', j.b || ''); Y.data('earned', now);
         for (const w of won) Y.toast(`${w.title}: you got ${[w.item && nameOf(w.item), w.b && 'a new badge color'].filter(Boolean).join(' and ')}`, 9000);
@@ -22101,7 +21232,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         el.appendChild(s);
     }
 
-    // news
     const unseen = () => { const seen = Y.data('newsSeen') || 0; return H.news.filter(n => n.at > seen).length; };
     Y.menu.addPage({
         id: 'news', get label() { const n = unseen(); return n ? `Yeti News (${n})` : 'Yeti News'; }, title: 'Yeti News', icon: 'news', color: '#ffb454', order: 47,
@@ -22129,7 +21259,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // ratings
     const TAGS = [['fun', 'Really fun'], ['friendly', 'Nice people'], ['pretty', 'Looks great'], ['smooth', 'Runs smoothly'], ['fair', 'Fair'], ['beginner', 'Good for beginners'], ['laggy', 'Laggy'], ['empty', 'Too empty'], ['unfair', 'Unfair'], ['rude', 'Rude people'], ['confusing', 'Confusing'], ['boring', 'Gets boring']];
     const tagName = id => (TAGS.find(t => t[0] === id) || [0, ''])[1];
     const star = (on, size) => Y.icon('star', on ? '#ffd24a' : '#ffffff', size || 17);
@@ -22140,7 +21269,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         const keys = Object.keys(all); if (keys.length > 400) delete all[keys.find(k => !H.stars[k]) || keys[0]];
         all[place] = name; Y.data('placeNames', all);
     }
-    // Miniblox's names in the address of a game and inside of it aren't always the same
     const SLUG = { 'murder-mystery': 'murder', 'one-in-the-quiver': 'oitq', 'bridge-duels': 'duelsbridge' };
     function placeOf(tile) {
         const href = /\/game\/([a-z0-9-]+)/.exec(tile.getAttribute('href') || ''); if (href) return 'game:' + (SLUG[href[1]] || href[1].replace(/[^a-z0-9]/g, ''));
@@ -22153,7 +21281,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         return '';
     }
     const rated = () => Y.data('rated') || {};
-    // the planets that are running right now, from the list Miniblox loads for its menu
     function running() {
         const el = document.querySelector('.titleDash'), out = new Map(); let f = el && el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))];
         for (let i = 0; f && i < 120; i++, f = f.return) {
@@ -22163,7 +21290,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
         return out;
     }
-    // Miniblox doesn't list all of its games every day, but each one still has a page and a picture
     const pages = {}; let gotPages = false;
     async function findPages() {
         if (gotPages || !Object.keys(H.stars).some(k => k.startsWith('game:'))) return;
@@ -22173,16 +21299,13 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             pages[place] = { slug, pic: pic ? pic[1] : '' };
         }
     }
-    // everything with a rating, best first
     function best() {
         const live = running(); for (const [k, s] of live) if (H.stars[k]) learn(k, s.worldName);
         const all = names();
-        // a planet that isn't running and that you never saw only has its number
         const nameFor = p => { const [kind, id] = p.split(':'); return all[p] || (kind === 'planet' ? 'Planet ' + id : id.charAt(0).toUpperCase() + id.slice(1)); };
         return Object.entries(H.stars).map(([place, s]) => ({ place, name: nameFor(place), stars: s[0], votes: s[1], tags: s[2], live: live.get(place), pic: live.has(place) ? live.get(place).splashArtUrl || '' : (pages[place] || {}).pic || '', can: place.startsWith('planet:') || !!pages[place] }))
             .sort((a, b) => b.stars - a.stars || b.votes - a.votes || a.name.localeCompare(b.name));
     }
-    // the same things Miniblox does for a link to a game or a planet
     function join(place) {
         if (pages[place]) {
             const slug = pages[place].slug, lang = (/^\/[a-z]{2}(?=\/|$)/.exec(location.pathname) || [''])[0], state = { modeDetail: slug };
@@ -22190,7 +21313,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
         const id = +place.split(':')[1], g = G(); if (g && typeof g.joinPlanet === 'function') g.joinPlanet(id); else location.href = '/?planet=' + id;
     }
-    // what to say while there's nothing to show: [text, button, what the button does]
     function starsNote() {
         if (!Y.mods.isOn('online')) return ['Ratings need the Yeti Online mod.', 'Turn it on', () => { Y.mods.setOn(Y.mods.get('online'), true); if (Y.mainMenu) Y.mainMenu.sync(); }];
         if (!allowed()) return ['Ratings come from the Yeti server, so you have to agree to the terms first.', 'Read and agree', () => Y.menu.open('legal')];
@@ -22224,7 +21346,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     function here() {
         if (!Y.inWorld()) return null;
         const place = Y.online.place(); if (!place) return null;
-        let name = ''; try { const i = G().serverInfo; name = place.startsWith('planet:') ? i.serverName : (names()[place] || i.serverCategory); } catch (e) { /* loading */ }
+        let name = ''; try { const i = G().serverInfo; name = place.startsWith('planet:') ? i.serverName : (names()[place] || i.serverCategory); } catch (e) {}
         if (place.startsWith('planet:')) learn(place, name);
         name = Y.strip(name).trim(); return { place, name: name ? name[0].toUpperCase() + name.slice(1) : 'This server' };
     }
@@ -22243,7 +21365,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             const o = ui.section(''); ui.optionRows(mod, o.rows); el.appendChild(o);
         }
     });
-    // after a while somewhere, ask once
     let stay = null, card = null;
     Y.on('tick', () => {
         if (!Y.inWorld()) return;
@@ -22267,7 +21388,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
         card.querySelector('.yt-ob').prepend(st);
     }, 1500));
-    // stars on the games and planets of Miniblox's own menu, the new menu draws its own
     setInterval(() => {
         if (document.hidden || Y.inWorld()) return;
         const on = mod._on && mod.o.tiles && allowed();
@@ -22281,7 +21401,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
         try { oldMenu(on && !document.documentElement.classList.contains('ytm')); } catch (e) { Y.WARN('rated servers', e); }
     }, 2500);
-    // the rated servers under everything else in Miniblox's own menu
     let low = null, lowSig = '', lowAll = false;
     function oldMenu(on) {
         const tiles = on ? [...document.querySelectorAll('.titleDash>:nth-child(2) .titleTile')] : [], last = tiles[tiles.length - 1];
@@ -22324,8 +21443,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Reports and suggestions. They go to the Yeti server and only Venin reads them, in the Control Panel.
-// After sending one there is a short break before the next, the server keeps to that as well.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -22333,11 +21450,9 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const { esc, h } = Y, { post, allowed, locked, repaint, noAnswer, here } = Y.hub;
     const G = () => Y.game();
 
-    // when the next one can go out: { idea: time, report: time }
     const left = kind => Math.max(0, ((Y.data('cool') || {})[kind] || 0) - Date.now());
     const hold = (kind, ms) => Y.data('cool', Object.assign({}, Y.data('cool'), { [kind]: Date.now() + Math.min(86400000, Math.max(0, +ms || 0)) }));
     const time = ms => { const s = Math.ceil(ms / 1000), hr = Math.floor(s / 3600); return hr ? `${hr} h ${Math.ceil(s % 3600 / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-    // a send button that counts down while there's a break
     function sender(ui, label, kind, onClick) {
         const row = ui.buttonsRow('', '', [{ label, kind: 'go', onClick: async () => {
             if (left(kind) || row.busy) return;
@@ -22348,7 +21463,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         const t = setInterval(() => { if (b.isConnected) show(); else clearInterval(t); }, 1000);
         return row;
     }
-    // the same answers for all three
     async function send(path, body, kind, thanks) {
         const n = Y.online.name(); if (!/^[A-Za-z0-9_.]{1,32}$/.test(n)) { Y.toast('Join a world first, so it knows your name'); return null; }
         try {
@@ -22364,11 +21478,10 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const box = (F, id, max, rows, place) => { const t = h(`<textarea class="yt-in" maxlength="${max}" placeholder="${esc(place || '')}" style="width:360px;height:${rows * 20 + 16}px;padding:7px 9px;white-space:pre-wrap;resize:vertical"></textarea>`); t.value = F[id]; t.oninput = () => { F[id] = t.value; }; return t; };
     const tall = r => { r.style.cssText = 'align-items:flex-start;padding-top:8px;padding-bottom:8px'; return r; };
 
-    // reports
     const WHY = [['voice', 'Rude or hateful in voice chat'], ['fake', 'Pretends to be somebody else'], ['name', 'Offensive name'], ['spam', 'Spams emotes or kits'], ['cheat', 'Cheats with YetiClient'], ['other', 'Something else']];
     const P = { who: '', why: 'voice', note: '' }, B = { mod: '', text: '', info: true };
     let tab = 'player';
-    const around = () => { const out = []; try { const me = G().player.id; for (const [id, d] of G().playerList.playerDataMap) { const n = +id !== me && d && Y.strip(d.name || d.username).replace(/\s+/g, ' ').trim(); if (n && /^[A-Za-z0-9_.]{1,32}$/.test(n)) out.push(n); } } catch (e) { /* menu */ } return [...new Set(out)].sort((a, b) => a.localeCompare(b)); };
+    const around = () => { const out = []; try { const me = G().player.id; for (const [id, d] of G().playerList.playerDataMap) { const n = +id !== me && d && Y.online.nameOf(d, G().world.entities.get(+id)); if (n && /^[A-Za-z0-9_.]{1,32}$/.test(n)) out.push(n); } } catch (e) {} return [...new Set(out)].sort((a, b) => a.localeCompare(b)); };
     function player(el, ui) {
         const s = ui.section('', 'For trouble in the online parts of YetiClient, like voice chat. Cheating or bad chat messages go to Miniblox: press Esc in a world, then Report Player.');
         const list = around();
@@ -22419,7 +21532,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     Y.cmd.add('report', a => { P.who = a[0] || ''; tab = 'player'; Y.menu.open('report'); }, 'report <name> - report a player to Venin');
     Y.cmd.add('bug', () => { tab = 'bug'; Y.menu.open('report'); }, 'bug - report something that is broken');
 
-    // suggestions
     const I = { title: '', text: '' }, STATE = { read: ['Venin read it', '#c4ccd6'], planned: ['Planned', '#ffd24a'], done: ['It\'s in YetiClient', '#6fd08a'], no: ['Not planned', '#ff9b8a'] };
     let mine = null, asked = 0, state = '';
     async function load() {
@@ -22466,8 +21578,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Sending kits to other YetiClient players. The Yeti server keeps a kit for two weeks, until the other one looks at it
-// or throws it away. They're for creative mode, like all kits.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -22479,7 +21589,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const me = () => ({ n: Y.online.myName(), s: Y.online.state.sid, k: Y.online.myKey() });
     const ready = () => allowed() && Y.online.state.said;
 
-    // Two kits can come in at the same moment, or you press Delete while it's still asking. Then it asks once more
     let again = false; const gone = [];
     async function load(del) {
         if (del) gone.push(...del);
@@ -22490,7 +21599,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         try {
             let r = await post('/kits', Object.assign(me(), out.length ? { del: out } : {}), true);
             done = r.ok;
-            // kits from players you don't want any from are thrown away right here
             const no = r.ok ? (r.kits || []).filter(k => !mod.o.get || blocked().includes(low(k.by))).map(k => k.id) : [];
             if (no.length) r = await post('/kits', Object.assign(me(), { del: no }), true);
             if (r.ok) {
@@ -22525,7 +21633,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                 : r.status === 429 ? 'You sent a lot of kits. Wait a bit' : r.status === 404 ? 'The Yeti server can\'t do this yet, try again tomorrow' : r.status === 400 || r.status === 413 ? 'This kit can\'t be sent' : 'That didn\'t work, try again in a minute', 4500);
         } catch (e) { Y.toast(noAnswer(e)); }
     }
-    // opens under a kit when you press Share
     function form(name, kit, ui) {
         if (!allowed()) { const d = document.createElement('div'); locked(d, ui, 'Sending kits to other players'); return d; }
         if (!Y.inWorld()) return h('<div class="yt-row"><div class="yt-l"><b>Send it to a player</b><small>Join a world first.</small></div></div>');
@@ -22539,7 +21646,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         show(); const t = setInterval(() => { if (b.isConnected) show(); else clearInterval(t); }, 500);
         return r;
     }
-    // a small picture of the first items
     function items(kit) {
         const box = h('<div style="display:flex;flex-wrap:wrap;gap:3px;padding:0 12px 9px"></div>'), all = [...kit.main, ...kit.armor, ...kit.off].filter(Boolean);
         for (const s of all.slice(0, 18)) { const e = h(`<span title="${esc(s.n.replace(/_/g, ' '))}" style="display:flex;width:26px;height:26px;align-items:center;justify-content:center;background:rgba(255,255,255,.08)">${Y.items.named(s.n, 20)}</span>`); box.append(e); }
@@ -22576,20 +21682,17 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The owner's page. It only shows up for ShinyYeti, and it can't do anything without the owner key: the Yeti server
-// checks that key every time, so copying this file or the name gets nobody anywhere.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__owner || !Y.hub) return;
     Y.__owner = true;
     const { esc, h } = Y;
-    const SAVED = 'yeti.owner', KEY = { v: (() => { try { return localStorage.getItem(SAVED) || ''; } catch (e) { return ''; } })() };   // not in Y.data, so it never ends up in copied settings
+    const SAVED = 'yeti.owner', KEY = { v: (() => { try { return localStorage.getItem(SAVED) || ''; } catch (e) { return ''; } })() };
     const mine = () => !!KEY.v || Y.badges && Y.badges.owners.has(Y.online.myName().toLowerCase());
     let D = null, busy = false, slow = false, err = '', tab = 'reports';
     const paint = () => { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'owner') { Y.menu._keepScroll = true; Y.menu.refresh(); } };
     async function run(what, body, said) {
-        // before the panel is open the page itself says that it's waiting
         const door = !D; busy = true; slow = false; if (door) paint();
         const late = door ? setTimeout(() => { slow = true; paint(); }, 4000) : 0;
         try {
@@ -22601,12 +21704,11 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     }
     const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const field = (label, desc, html) => { const r = h(`<div class="yt-row"><div class="yt-l"><b>${esc(label)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div>${html}</div>`); return r; };
-    const F = {};   // what is typed in, so a repaint doesn't lose it
+    const F = {};
     const input = (id, label, desc, more) => { const r = field(label, desc, `<input class="yt-in" type="text" style="width:300px" ${more || ''}>`), i = r.querySelector('input'); i.value = F[id] || ''; i.oninput = () => { F[id] = i.value; }; return r; };
     const area = (id, label, desc) => { const r = field(label, desc, '<textarea class="yt-in" style="width:360px;height:110px;padding:7px 9px;white-space:pre-wrap;resize:vertical"></textarea>'), i = r.querySelector('textarea'); r.style.cssText = 'align-items:flex-start;padding-top:8px;padding-bottom:8px'; i.value = F[id] || ''; i.oninput = () => { F[id] = i.value; }; return r; };
     const select = (id, label, desc, list) => { if (!list.some(([v]) => String(v) === String(F[id]))) F[id] = list[0][0]; const r = field(label, desc, `<select class="yt-in" style="width:220px">${list.map(([v, l]) => `<option value="${esc(v)}"${String(F[id]) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`), i = r.querySelector('select'); i.onchange = () => { F[id] = i.value; paint(); }; return r; };
     const LONG = [[1, '1 day'], [3, '3 days'], [7, '1 week'], [30, '30 days'], [365, '1 year'], [0, 'For good']];
-    // everything an event can give away, sorted by kind, with a picture of the one you picked
     const KINDS = [['cape', 'Capes'], ['hat', 'Hats'], ['name style', 'Name styles'], ['emote', 'Emotes']];
     const gift = (id, label, desc) => {
         const all = Y.hub.gifts(); if (F[id] === undefined || F[id] && !all.some(g => g.id === F[id])) F[id] = '';
@@ -22625,7 +21727,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const colorOf = id => F[id + 'On'] ? F[id] || '#8fd8ff' : '';
     const none = (s, t) => s.rows.appendChild(h(`<div class="yt-empty">${esc(t)}</div>`));
 
-    // who won an event: pick from the players who were there, or type somebody in
     function winners(el, ui, e) {
         const s = ui.section('Winners of ' + e.title), picked = new Set(F.winNames || []), all = e.who || [];
         const list = h('<div class="yt-picks" style="max-height:220px;overflow:auto"></div>');
@@ -22697,7 +21798,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             for (const b of D.bans) l.rows.appendChild(ui.buttonsRow(b.n, `${b.why ? b.why + '. ' : ''}${!b.on ? 'Over since ' + when(b.until) : b.until ? 'Until ' + when(b.until) : 'For good'}${b.net ? ', with their connection' : ''}`, [{ label: b.on ? 'Unban' : 'Delete', onClick: () => run('unban', { id: b.id }, b.on ? b.n + ' can come back' : '') }]));
             if (!D.bans.length) none(l, 'Nobody is banned');
             el.appendChild(l);
-            // the servers from before 1.16 don't send this
             if (!Array.isArray(D.voice)) return;
             const a = ui.section('Voice chat auto mod', 'Hears slurs on the speaker\'s own computer. Three warnings with a 5 minute mute, then a week without voice chat. You only see that it happened, not what was said.'), now = Date.now();
             a.rows.appendChild(ui.toggleRow({ label: 'Give warnings', get: () => !D.cfg.off.includes('automod'), set: v => run('cfg', { off: v ? D.cfg.off.filter(x => x !== 'automod') : [...D.cfg.off, 'automod'], why: D.cfg.why }, v ? 'The auto mod is on' : 'The auto mod is off') }));
@@ -22823,9 +21923,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Texture names. Miniblox looks a pack's pictures up under its own names, and it renamed a few hundred of them
-// (quartz is marble there). Packs for Minecraft 1.8 to 1.12 use the names from before 1.13 on top of that.
-// "name in the pack>name in Miniblox", * is each of the colors or woods.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -22906,10 +22003,8 @@ dye_powder_lime>lime_dye dye_powder_cyan>cyan_dye dye_powder_magenta>magenta_dye
 record_11>music_disc_11 record_13>music_disc_13 record_blocks>music_disc_blocks record_cat>music_disc_cat record_chirp>music_disc_chirp record_far>music_disc_far
 record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_disc_stal record_strad>music_disc_strad record_wait>music_disc_wait record_ward>music_disc_ward`;
 
-    // crops counted with one more underscore
     const STAGES = { wheat: 8, carrots: 4, potatoes: 4, beetroots: 4, cocoa: 3 };
 
-    // Miniblox name -> where it may sit in a pack, best guess first
     const from = new Map();
     const add = (folder, a, b) => { if (!from.has(b)) from.set(b, []); from.get(b).push(folder + a); };
     const read = (text, folder) => {
@@ -22924,12 +22019,10 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     Y.packNames = {
         from,
-        // mobs and boats that moved
         entity: {
             'entity/snowman': 'entity/snow_golem', 'entity/boat/boat_oak': 'entity/boat/oak', 'entity/boat/boat_spruce': 'entity/boat/spruce', 'entity/boat/boat_birch': 'entity/boat/birch',
             'entity/boat/boat_jungle': 'entity/boat/jungle', 'entity/boat/boat_acacia': 'entity/boat/acacia', 'entity/boat/boat_darkoak': 'entity/boat/dark_oak', 'entity/bed/silver': 'entity/bed/light_gray'
         },
-        // Gray in every pack, the game colors them in. Miniblox drew its own nearly white, so other packs come out dark.
         tinted: new Set([...'grass_block_top grass_block_side_overlay grass fern tall_grass_top tall_grass_bottom large_fern_top large_fern_bottom vine lily_pad'.split(' '), ...WOODS.map(w => w + '_leaves')])
     };
 })();
@@ -22944,9 +22037,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Resource packs: search Modrinth, look at the pictures, use them or save the .zip.
-// With Miniblox's Eternus rank "Use" hands the pack to the game's own import, the same as picking the file in its settings,
-// and Miniblox keeps it for you. For everybody else the pack stays on this PC (packown.js).
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -22960,13 +22050,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     const PAGE = 20;
     const V = { tab: 'find', q: '', kind: 'blocks', sort: 'downloads', size: '', style: '', open: null, hits: [], total: 0, busy: false, error: '', scroll: 0 };
 
-    // the game's own side
     const M = { mgr: null, may: null };
     (async () => {
         await Y.settingsReady();
         const ns = await Y.importModule(await Y.indexReady());
         for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && typeof v.importResourcePack === 'function' && v.packs instanceof Map) { M.mgr = v; break; }
-        // the check its settings screen makes before it shows the upload button
         M.may = await Y.part(v => typeof v === 'function' && /^function [\w$]+\(\w\)\{return [\w$]+\(\w\)>=[\w$]+\([`"']eternus[`"']\)\}$/.test(String(v)));
     })().catch(e => Y.WARN('packs', e));
     const profile = () => { const g = Y.game(); return g && g.player && g.player.profile; };
@@ -22986,7 +22074,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const my = ++turn;
         V.busy = true; V.error = ''; if (!more) { V.hits = []; V.total = 0; } list();
         const f = [['project_type:resourcepack'], V.kind ? ['categories:' + V.kind] : KINDS.filter(k => k[0]).map(k => 'categories:' + k[0])];
-        // models, mod textures and shaders do nothing in Miniblox, so they only come up when you search for them
         if (!V.q.trim()) for (const c of ['models', 'modded', 'core-shaders', 'fonts', 'locale']) f.push(['categories!=' + c]);
         if (V.size) f.push(['categories:' + V.size]); if (V.style) f.push(['categories:' + V.style]);
         try {
@@ -23001,7 +22088,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     const size = b => b > 1048576 ? (b / 1048576).toFixed(b > 1e7 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
     const pic = u => /^https:\/\/cdn\.modrinth\.com\//.test(u || '') ? esc(u) : '';
     const zip = v => { const f = (v.files || []).find(f => f.primary) || (v.files || [])[0]; return f && /\.zip$/i.test(f.filename) && /^https:\/\/cdn\.modrinth\.com\//.test(f.url) ? f : null; };
-    // Miniblox looks for the texture names Minecraft used around 1.20 and 1.21
     const best = list => list.find(v => v.version_type === 'release' && v.game_versions.some(g => /^1\.2[01](\.|$)/.test(g))) || list.find(v => v.version_type === 'release') || list[0];
 
     async function fetchZip(f, tell) {
@@ -23069,7 +22155,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 .yt-pkpics img{height:56px;width:98px;object-fit:cover;flex:none;cursor:pointer;opacity:.6;border:2px solid transparent}
 .yt-pkpics img:hover,.yt-pkpics img.on{opacity:1}.yt-pkpics img.on{border-color:#fff}
 `;
-    let box = null, out = null;   // the page body and the list inside it
+    let box = null, out = null;
     const button = (label, icon, kind) => h(`<button type="button" class="yt-btn ${kind || ''}">${Y.icon(icon, '#fff', 13)}<span>${esc(label)}</span></button>`);
     const choose = (list, cur, go) => { const s = h('<select class="yt-in"></select>'); for (const [v, l] of list) { const o = document.createElement('option'); o.value = v; o.textContent = l; o.selected = v === cur; s.appendChild(o); } s.onchange = () => go(s.value); return s; };
 
@@ -23135,9 +22221,8 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         } catch (e) { if (go.isConnected) go.innerHTML = `<span class="yt-dim">${esc(e.message === 'Failed to fetch' ? 'Could not reach Modrinth' : e.message)}</span>`; }
     }
 
-    // The packs that are in the game: the ones that are on to the right, the top one counts first.
     let places = null;
-    function face(el, p) {   // a grass block out of the pack's own picture
+    function face(el, p) {
         const url = p.source === 'builtin' ? p.atlasImage : p.atlasUrl, f = places && places.find(f => f.n === 'grass_block_side'), s = 34 / 16;
         if (url && f) el.style.cssText = `background-image:url("${encodeURI(url)}");background-size:${1024 * s}px;background-position:${-f.x * s}px ${-f.y * s}px`;
     }
@@ -23202,27 +22287,22 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Several resource packs at once, and the 32x Texture Pack Fixer.
-// The game draws every block and item from one big picture. With more than one pack on, that picture gets put together
-// here, texture by texture: the highest pack in the list that has one wins, and Miniblox's own fill the rest.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || !Y.packs || Y.packs.stack) return;
     const M = Y.packs.game, N = Y.packNames, BASE = 1024;
-    const GRASS = [120, 172, 48];   // the green the game puts on grass
-    const FRAMES = { watch_atlas: 'clock_', compass_atlas: 'compass_' };   // one long picture here, a file per frame in packs
+    const GRASS = [120, 172, 48];
+    const FRAMES = { watch_atlas: 'clock_', compass_atlas: 'compass_' };
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const setting = () => (Y.settings() || {}).texturePack;
 
-    // the packs that are on, top one first
     let on = Y.data('packs');
     const fresh = !Array.isArray(on);
     if (fresh) on = [];
     const save = () => Y.data('packs', on.slice());
     const known = () => on.map(id => M.mgr.packs.get(id)).filter(p => p && p.id !== 'default');
 
-    // where each texture sits in the big picture
     let framesP = null, sheet = null;
     const frames = () => framesP || (framesP = (async () => {
         const ns = await Y.importModule(await Y.chunkUrl('spritesheet'));
@@ -23230,9 +22310,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         throw new Error('no texture list');
     })().catch(e => { framesP = null; throw e; }));
 
-    // Some pictures of yours need a place of their own: the mace, and items that look different because of their name. They get one of
-    // the 900 or so empty squares, starting at the end because the game puts the items of mods into the first ones. Our squares go
-    // into its two lists as well, or it would take them.
     const rooms = new Map();
     function room(n) {
         if (rooms.has(n)) return rooms.get(n);
@@ -23248,10 +22325,8 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     const picture = url => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('could not load the pack')); i.src = url; });
     function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; return x; }
-    // one pixel out of each of the 1024 x 1024 squares, whatever size the pack is
     function small(img) { const x = canvas(BASE, BASE); x.drawImage(img, 0, 0, BASE, BASE); return x.getImageData(0, 0, BASE, BASE).data; }
 
-    // how much of square a differs from square b, 0 to 1
     function differs(p, a, q, b, w, h) {
         let n = 0;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -23262,7 +22337,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     }
     function blank(p, f) { for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (p[((f.y + y) * BASE + f.x + x) * 4 + 3] > 20) return false; return true; }
 
-    // The textures a pack really has. The rest of its picture is empty or a copy of Miniblox's.
     const has = new Map();
     function own(pack, img, list, base) {
         const key = pack.id + ':' + (pack.version || ''); if (has.has(key)) return has.get(key);
@@ -23271,7 +22345,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         has.set(key, s); return s;
     }
 
-    // Textures the game keeps twice under two names, like the front of a dispenser. Packs only fill one of them.
     let twinP = null;
     function twins(list, base) {
         if (twinP) return twinP;
@@ -23279,7 +22352,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const key = (f, dy) => {
             let s = '', colors = new Set();
             for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = ((f.y + dy + y) * BASE + f.x + x) * 4, c = base[i + 3] < 20 ? 0 : (base[i] << 16 | base[i + 1] << 8 | base[i + 2]) + 1; s += c + ','; colors.add(c); }
-            return colors.size > 3 ? s : null;   // one flat color says nothing
+            return colors.size > 3 ? s : null;
         };
         for (const f of list) if (f.w === 16 && f.h === 16) { const k = key(f, 0); if (k) { if (!seen.has(k)) seen.set(k, []); seen.get(k).push(f); } }
         for (const f of list) {
@@ -23303,7 +22376,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     function bigger(base32, f, k) {
         let w = Math.min(f.w, f.h) === 16 ? 16 : f.w, n = f.h / w; if (n % 1) { w = f.w; n = 1; }
         const h = n > 1 ? w : f.h, all = new Uint32Array(f.w * k * f.h * k);
-        for (let i = 0; i < n; i++) {   // frame by frame, so they don't run into each other
+        for (let i = 0; i < n; i++) {
             let a = new Uint32Array(w * h), aw = w, ah = h;
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = base32[(f.y + i * h + y) * BASE + f.x + x];
             for (let s = 1; s < k; s *= 2) { a = twice(a, aw, ah); aw *= 2; ah *= 2; }
@@ -23312,7 +22385,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return new ImageData(new Uint8ClampedArray(all.buffer), f.w * k, f.h * k);
     }
 
-    // mean brightness of what you can see of a texture, and the level only its brightest pixels reach
     function light(d) {
         const hist = new Uint32Array(256); let n = 0, sum = 0, gray = 0;
         for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 40) continue; const v = Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]); hist[v]++; n++; sum += v; if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 24) gray++; }
@@ -23320,7 +22392,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return { mean: n ? sum / n : 0, top, gray: n ? gray / n : 0 };
     }
 
-    // `art` is what you painted in the editor: { key, pics: texture name -> picture, names }. It goes over everything else
     async function build(list, fix, art) {
         const all = await frames(), def = await M.mgr.getDefaultImage(), base = small(def), base32 = new Uint32Array(base.buffer);
         const packs = [];
@@ -23332,7 +22403,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const at = new Map(all.map(f => [f.n, f])), mine = art ? [...art.pics].map(([n, p]) => [at.get(n) || room(n), p]).filter(x => x[0]) : [];
         const k = Math.max(1, ...packs.map(x => Math.round(x.k)), ...mine.map(([f, p]) => p.width / f.w)), out = canvas(BASE * k, BASE * k), copy = fix.names ? twins(all, base) : new Map(), pow = (k & (k - 1)) === 0;
         out.drawImage(def, 0, 0, BASE * k, BASE * k);
-        const find = n => fix.names && n === 'tipped_arrow' ? null : packs.find(x => x.own.has(n));   // packs have the flying arrow under that name, not the item
+        const find = n => fix.names && n === 'tipped_arrow' ? null : packs.find(x => x.own.has(n));
         const draw = (x, f, sy, sh, t, dy) => { out.clearRect(t.x * k, (t.y + dy) * k, f.w * k, sh * k); out.drawImage(x.img, f.x * x.k, (f.y + sy) * x.k, f.w * x.k, sh * x.k, t.x * k, (t.y + dy) * k, f.w * k, sh * k); };
         for (const f of all) {
             const x = find(f.n);
@@ -23347,7 +22418,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             if (other && other.every(Boolean)) other.forEach(([y, o], i) => draw(y, o, 0, 16, f, i * 16));
             else if (fix.smooth && packs.length && k > 1 && pow) out.putImageData(bigger(base32, f, k), f.x * k, f.y * k);
         }
-        // The green edge of a grass block. Miniblox doesn't color that in like the top, so it gets done here.
         const side = find('grass_block_side'), edge = at.get('grass_block_side_overlay'), to = at.get('grass_block_side');
         if (fix.grass && side && edge && side.own.has(edge.n)) {
             const w = 16 * k, a = out.getImageData(edge.x * k, edge.y * k, w, w).data, im = out.getImageData(to.x * k, to.y * k, w, w), d = im.data;
@@ -23357,13 +22427,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         for (const [f, p] of mine) { out.clearRect(f.x * k, f.y * k, f.w * k, f.h * k); out.drawImage(p, f.x * k, f.y * k, f.w * k, f.h * k); }
         return out;
     }
-    // toBlob waits until the browser has nothing else to do, which took 2 to 7 seconds with a game running. This is done right away.
     function png(out) {
         const s = atob(out.canvas.toDataURL('image/png').split(',')[1] || ''), b = new Uint8Array(s.length); if (!s) throw new Error('could not save the picture');
         for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
         return new Blob([b], { type: 'image/png' });
     }
-    // one texture the way it looks without your drawing on it
     async function plain(name) {
         const out = await build(known(), fixes()), f = (await frames()).find(x => x.n === name), k = out.canvas.width / BASE, n = Math.min(64, f.w * k), c = canvas(n, n);
         c.drawImage(out.canvas, f.x * k, f.y * k, f.w * k, f.h * k, 0, 0, n, n);
@@ -23372,7 +22440,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     function brighten(out, f, k, base) {
         const im = out.getImageData(f.x * k, f.y * k, f.w * k, f.h * k), d = im.data, now = light(d), own = canvas(f.w, f.h).createImageData(f.w, f.h);
         for (let y = 0; y < f.h; y++) own.data.set(base.subarray(((f.y + y) * BASE + f.x) * 4, ((f.y + y) * BASE + f.x + f.w) * 4), y * f.w * 4);
-        if (now.gray < 0.8 || !now.mean) return;   // the pack colored it in itself
+        if (now.gray < 0.8 || !now.mean) return;
         const m = Math.min(light(own.data).mean / now.mean, 255 / Math.max(1, now.top));
         if (m < 1.05) return;
         for (let i = 0; i < d.length; i += 4) { d[i] *= m; d[i + 1] *= m; d[i + 2] *= m; }
@@ -23381,7 +22449,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Armor and mobs are single files, so there the higher pack's file wins.
     async function stacked(list, fix) {
         const m = M.mgr, armor = new Map(), mobs = new Map();
         const art = painted(), blob = png(await build(list, fix, art));
@@ -23393,12 +22460,10 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         await m.applyLocalBlob(list[0] || m.packs.get('default'), blob, { armor, entities: mobs });
     }
 
-    // Miniblox keeps the models of the items in your hand, on the ground and in item frames when the big picture changes, and you
-    // would see the old ones until you switch to another item and back. So they get made again here.
-    let hand = null;   // your own hand is in a little scene of its own
+    let hand = null;
     async function findHand() {
         if (hand) return;
-        for (const v of Y.exportsOf(await Y.importModule(await Y.indexReady()))) { const c = v && typeof v === 'object' && v.camera; hand = c && c.children && c.children.find(x => typeof x.invalidateHeldItem === 'function') || null; if (hand) return; }
+        for (const v of Y.exportsOf(await Y.importModule(await Y.indexReady()))) { const c = v && typeof v === 'object' && v.camera; if (c && c.isCamera) c.traverse(x => { if (typeof x.invalidateHeldItem === 'function') hand = x; }); if (hand) return; }
     }
     async function remake() {
         const g = Y.game(); if (!g || !g.world || !Y.inWorld()) return;
@@ -23415,7 +22480,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         await findHand(); if (hand) { hand.invalidateHeldItem(); hand.offHandCurrentItem = null; }
     }
 
-    // putting it on
     const fixes = () => fixer._on ? fixer.o : {};
     const painted = () => Y.itemArt ? Y.itemArt.now() : null;
     const wants = list => !!painted() || list.length > 1 || list.some(p => p.ytMobs) || (list.length === 1 && !!(fixes().names || fixes().grass || fixes().smooth));
@@ -23443,7 +22507,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     function hook() {
         const m = M.mgr, load = m.loadAndSwap;
         m.loadAndSwap = async function (pack) {
-            // picked in Miniblox's own settings instead of here
             if (!busy && !inside && (on[0] || 'default') !== pack.id) { on = pack.id === 'default' ? [] : [pack.id]; save(); }
             const list = known(); inside++;
             try {
@@ -23466,13 +22529,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         done = m.activeId === 'default' && !known().length ? '' : null;
         setInterval(look, 3021); look();
     }
-    // While it loads, Miniblox doesn't know the packs on this PC yet and goes back to its own one. That wasn't you, so yours comes back
     let tries = 3;
     function dropped(now) {
         if (now !== 'default' || !tries || !Y.packs.own || !Y.packs.own.has(on[0])) return false;
         tries--; M.mgr.setOption(on[0]); done = null; return true;
     }
-    // packs of your own come in later than the rest, and the game's import switches without asking
     function look() {
         if (busy || inside || M.mgr.applying) return;
         const v = setting().value;
@@ -23496,7 +22557,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         await Y.settingsReady();
         for (let i = 0; i < 600 && !M.mgr; i++) await sleep(200);
         if (!M.mgr || !setting()) return;
-        if (Y.packs.own) await Y.packs.own.load();   // the ones from this PC have to be there first
+        if (Y.packs.own) await Y.packs.own.load();
         M.ready = true; hook();
     })().catch(e => Y.WARN('packs', e));
 
@@ -23513,14 +22574,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Gets a pack's .zip ready for Miniblox's import: textures under the names it looks for, and animations cut to the
-// number of frames it plays. Files it doesn't use stay out, one odd file in there makes the whole import fail.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || !Y.packs || Y.packs.fixZip) return;
     const TEX = 'assets/minecraft/textures/', N = Y.packNames;
-    // mobs, armor and so on that Miniblox reads
     const KEEP = /^(?:entity\/(?:equipment\/.+|(?:iron_golem|snow_golem|minecart)$|(?:pig|cow|chicken|sheep|spider|zombie|skeleton|creeper|slime|snowman|ghost|wolf|horse|armorstand|cat|villager|iron_golem|bed|boat|chest)\/.+)|models\/armor\/.+)/;
 
     function read(buf) {
@@ -23555,7 +22613,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         if (!f.size) { const p = f.png = await unpack(f), v = new DataView(p.buffer, p.byteOffset, p.byteLength); f.size = p.length > 24 && v.getUint32(0) === 0x89504e47 ? [v.getUint32(16), v.getUint32(20)] : [0, 0]; }
         return f.size;
     }
-    // n pictures below each other; pick(i) says which file and which of its frames goes in place i
     async function strip(n, pick) {
         const first = pick(0)[0], [w] = await dims(first), cv = document.createElement('canvas'), open = new Map(); cv.width = w; cv.height = w * n;
         const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
@@ -23565,11 +22622,10 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             const im = open.get(f); c.drawImage(im, 0, k * im.width, im.width, im.width, 0, i * w, w, w);
         }
         for (const im of open.values()) im.close();
-        const data = Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]), ch => ch.charCodeAt(0));   // toBlob waits for a quiet moment every time
-        return { method: 0, crc: 0, full: data.length, data };   // Miniblox doesn't look at the checksum
+        const data = Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]), ch => ch.charCodeAt(0));
+        return { method: 0, crc: 0, full: data.length, data };
     }
 
-    // which file in the pack belongs to each of the game's textures
     function match(files, tiles) {
         const by = new Map(), short = new Map(), out = new Map();
         for (const f of files) {
@@ -23581,8 +22637,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         }
         for (const t of tiles) {
             const same = t === 'brick' && by.has('item/brick') ? { f: by.get('item/brick') } : short.get(t), other = (N.from.get(t) || []).filter(p => by.has(p));
-            // In 1.8 blocks/brick is the whole block. It also has the block as repeater_off and the item as repeater,
-            // the block is the one that's wanted then
             const block = same && same.dir === 'item' && other.find(p => p.startsWith('block/'));
             const f = block ? by.get(block) : same ? same.f : other.length ? by.get(other[0]) : t.includes('/') ? by.get('entity/' + t) : null;
             if (f) out.set(t, f);
@@ -23590,11 +22644,10 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return { out, by };
     }
 
-    // the files Miniblox has a use for, under its names
     async function sorted(file) {
         const files = read(await file.arrayBuffer()), tiles = await Y.packs.stack.frames();
         const { out, by } = match(files, tiles.map(t => t.n)), made = [], pad = i => String(i).padStart(2, '0');
-        for (const [one, all] of [['clock', 'watch_atlas'], ['compass', 'compass_atlas']]) {   // one long picture in old packs, one file per frame in new ones
+        for (const [one, all] of [['clock', 'watch_atlas'], ['compass', 'compass_atlas']]) {
             const t = tiles.find(x => x.n === all), n = t ? t.h / t.w : 0, long = by.get('item/' + one);
             if (long) { const [w, h] = await dims(long), have = Math.floor(h / w) || 1; if (have > 1) { out.set(all, long); for (let i = 0; i < n; i++) if (!out.has(one + '_' + pad(i))) out.set(one + '_' + pad(i), { ...await strip(1, () => [long, Math.floor(i * have / n)]) }); } }
             else if (n && Array.from({ length: n }, (_, i) => out.get(one + '_' + pad(i))).every(Boolean)) out.set(all, await strip(n, i => [out.get(one + '_' + pad(i)), 0]));
@@ -23603,9 +22656,8 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             const f0 = out.get(t.n); let f = f0; if (!f) return;
             try {
                 const [w, h] = await dims(f), want = t.h / t.w, have = h / w; if (!w) return;
-                // Miniblox stretches a picture to fit. That is only right when it has as many frames as the game.
                 if (want % 1 === 0 && have % 1 === 0 && want !== have) f = await strip(want, i => [f0, want % have === 0 ? i % have : Math.floor(i * have / want)]);
-            } catch (e) { return; }   // broken picture, the pack does without it
+            } catch (e) { return; }
             made.push({ method: f.method, crc: f.crc, full: f.full, data: f.data, name: TEX + 'block/' + t.n + '.png' });
         }));
         for (const [rel, f] of by) { const to = N.entity[rel] || rel; if (KEEP.test(to) && (to === rel || !by.has(to))) made.push({ ...f, name: TEX + to + '.png' }); }
@@ -23616,7 +22668,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         for (const n of ['pack.mcmeta', 'pack.png']) { const f = files.find(x => x.name === n) || files.find(x => x.name.endsWith('/' + n)); if (f) made.push({ ...f, name: n }); }
         return new File(write(made), file.name, { type: 'application/zip' });
     }
-    // the same, unpacked: 'block/stone' -> its .png
     async function sortZip(file) { const { made } = await sorted(file); return new Map(await Promise.all(made.map(async f => [f.name.slice(TEX.length, -4), await unpack(f)]))); }
     Object.assign(Y.packs, { fixZip, sortZip, matchZip: match });
 })();
@@ -23631,16 +22682,13 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Your own resource packs without Miniblox's upload. That one needs its Eternus rank, because it stores the pack on Miniblox's
-// server. This reads the .zip here, keeps it in the browser and hands it to packstack.js. Nobody else gets to see it.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || !Y.packs || !Y.packs.sortZip || Y.packs.own) return;
     const M = Y.packs.game, BASE = 1024;
-    const live = new Map();   // id -> what's saved for it
+    const live = new Map();
 
-    // the browser's own database, one entry per pack
     let dbP = null;
     const db = () => dbP || (dbP = new Promise((res, rej) => {
         const r = indexedDB.open('yeti-packs', 1);
@@ -23649,21 +22697,18 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     }).catch(e => { dbP = null; throw e; }));
     const ask = async (mode, f) => { const s = (await db()).transaction('packs', mode).objectStore('packs'); return new Promise((res, rej) => { const r = f(s); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); s.transaction.onabort = () => rej(s.transaction.error); }); };
 
-    // where the textures are in the game's big picture changes with some updates, then a saved one doesn't fit anymore
     const layout = tiles => { let a = tiles.length; for (const t of tiles) for (const c of t.n + t.x + ',' + t.y) a = Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0; return a.toString(36); };
     const bitmap = data => createImageBitmap(new Blob([data], { type: 'image/png' }));
     const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; };
     function bytes(c) { const s = atob(c.toDataURL('image/png').split(',')[1] || ''), b = new Uint8Array(s.length); if (!s) throw new Error('This pack is too big for your PC, try a smaller size'); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
 
-    // One picture with all of the pack's textures, on top of Miniblox's.
     async function sheet(files, tiles) {
         const got = [];
         for (let i = 0; i < tiles.length; i += 80) await Promise.all(tiles.slice(i, i + 80).map(async t => {
             const d = files.get('block/' + t.n); if (!d) return;
-            try { got.push([t, await bitmap(d)]); } catch (e) { /* broken picture, Miniblox's stays */ }
+            try { got.push([t, await bitmap(d)]); } catch (e) {}
         }));
         if (!got.length) return { k: 1, n: 0, data: null };
-        // packs mix sizes, so it's as big as the biggest quarter of them. Miniblox doesn't go over 64x either
         const sizes = got.map(([t, b]) => b.width / t.w).sort((a, b) => b - a), want = sizes[sizes.length >> 2];
         const gl = document.createElement('canvas').getContext('webgl'), most = Math.min(4, (gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 4096) / BASE); if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
         let k = 1; while (k < want && k < most) k *= 2;
@@ -23675,26 +22720,22 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return { k, n: got.length, data: bytes(out.canvas) };
     }
 
-    // Minecraft has two pictures for a double chest, one per half, and Miniblox has one. A box in there is unfolded like this:
-    // top and bottom next to each other, below that the four sides. The two halves touch where each of them has a side nobody sees.
-    const CHEST = [[0, 5, 14, 15], [19, 10, 14, 15], [0, 4, 1, 1]];   // lid, bottom, lock: where it starts, height, depth, width of a half
+    const CHEST = [[0, 5, 14, 15], [19, 10, 14, 15], [0, 4, 1, 1]];
     async function chest(left, right) {
         const [l, r] = await Promise.all([bitmap(left), bitmap(right)]), k = Math.max(1, Math.round(l.width / 64)), c = paper(128 * k, 64 * k);
         const put = (im, sx, sy, w, h, x, y) => c.drawImage(im, sx * im.width / 64, sy * im.height / 64, w * im.width / 64, h * im.height / 64, x * k, y * k, w * k, h * k);
         for (const [v, H, D, W] of CHEST) {
             const row = (im, from, to, y, h) => put(im, from, y, W, h, to, y);
-            for (const [from, to] of [[D, D], [D + W, D + 2 * W]]) { row(r, from, to, v, D); row(l, from, to + W, v, D); }   // both flat sides
-            row(r, D, D, v + D, H); row(l, D, D + W, v + D, H);                                       // one long side
-            row(l, 2 * D + W, 2 * D + 2 * W, v + D, H); row(r, 2 * D + W, 2 * D + 3 * W, v + D, H);   // the other one, the halves swap there
-            put(r, 0, v + D, D, H, 0, v + D); put(l, D + W, v + D, D, H, D + 2 * W, v + D);           // the ends
+            for (const [from, to] of [[D, D], [D + W, D + 2 * W]]) { row(r, from, to, v, D); row(l, from, to + W, v, D); }
+            row(r, D, D, v + D, H); row(l, D, D + W, v + D, H);
+            row(l, 2 * D + W, 2 * D + 2 * W, v + D, H); row(r, 2 * D + W, 2 * D + 3 * W, v + D, H);
+            put(r, 0, v + D, D, H, 0, v + D); put(l, D + W, v + D, D, H, D + 2 * W, v + D);
         }
         l.close(); r.close(); return bytes(c.canvas);
     }
-    // Villagers come in layers since 1.14: the body, clothes, and something for the job
     const JOBS = { farmer: ['farmer'], librarian: ['librarian', 'cartographer'], priest: ['cleric'], smith: ['armorer', 'weaponsmith', 'toolsmith'], butcher: ['butcher', 'leatherworker'] };
     async function layers(list) { const all = await Promise.all(list.map(bitmap)), n = Math.max(...all.map(b => b.width)), c = paper(n, n); for (const b of all) { c.drawImage(b, 0, 0, n, n); b.close(); } return bytes(c.canvas); }
 
-    // armor and mobs are files of their own in the game
     async function singles(files) {
         const armor = {}, mobs = {}, sk = Y.skins(), one = n => files.get(n);
         for (const m of Object.keys((sk && sk.armor) || {})) for (const [i, dir] of [[1, 'humanoid'], [2, 'humanoid_leggings']]) {
@@ -23711,7 +22752,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return { armor, mobs };
     }
 
-    const urls = new Map();   // pack id -> links to its pictures
+    const urls = new Map();
     function link(id, data) { const u = URL.createObjectURL(new Blob([data], { type: 'image/png' })); if (!urls.has(id)) urls.set(id, []); urls.get(id).push(u); return u; }
     function show(p) {
         const armor = new Map(), mobs = new Map();
@@ -23728,7 +22769,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         if (!n && !Object.keys(armor).length && !Object.keys(mobs).length) throw new Error('Nothing in this pack fits Miniblox');
         const keep = {}; for (const [name, d] of files) if (name.startsWith('block/')) keep[name] = d;
         const name = Y.strip(file.name.replace(/\.zip$/i, '')).slice(0, 40).trim() || 'Resource pack';
-        for (const p of [...live.values()]) if (p.name === name) await remove(p.id, true);   // the same pack again, like a new version
+        for (const p of [...live.values()]) if (p.name === name) await remove(p.id, true);
         const p = { id: 'yeti-' + Date.now().toString(36), name, at: Date.now(), k, layout: layout(tiles), sheet: data, armor, mobs, files: keep };
         show(p);
         let saved = true;
@@ -23741,7 +22782,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         if (!quiet || Y.packs.stack.on.includes(id)) { Y.packs.stack.set(Y.packs.stack.on.filter(x => x !== id)); await Y.packs.stack.settled(); }
         await ask('readwrite', s => s.delete(id)); drop(id);
     }
-    // before the game's packs get put together for the first time
     async function load() {
         let list = []; try { list = await ask('readonly', s => s.getAll()); } catch (e) { Y.WARN('your packs', e); }
         if (!list.length) return;
@@ -23764,8 +22804,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The skin and item editor. Whatever you paint is only on your own screen: skins go on your own player, items into the
-// picture the game draws everything from (packstack.js puts them in on top of the resource packs).
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -23790,7 +22828,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (name.replace(/[^\w -]/g, '').trim() || 'picture') + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4); }, 'image/png');
     }
 
-    // what you draw with
     const PEN = { tool: 'pen', size: 1, color: '#3f8fd6', mirror: true };
     const TOOLS = [['pen', 'Draw'], ['erase', 'Erase'], ['fill', 'Fill'], ['drop', 'Pick a color (or right click)'], ['sun', 'Lighter'], ['moon', 'Darker']];
     const COLORS = ['#ffffff', '#c9ced6', '#8b919c', '#4e535e', '#24262c', '#0c0d10', '#f3c9a5', '#d79a6c', '#a5683f', '#6b3f24', '#3d2314', '#f7e08a', '#f2b91f', '#e8762b', '#d43a34', '#8c1d24', '#f08bb4', '#a653c9', '#5c2f91', '#2b3f9e', '#3f8fd6', '#6fd3e3', '#2f9e8a', '#4caf3f', '#256b2c'];
@@ -23798,14 +22835,12 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     const toRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
     const toHex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
 
-    // A board is one picture you can paint on. Skins give it areas, so a brush or a fill doesn't run over the edge
-    // of a side, and a twin for every pixel, which is what mirroring uses.
     function board(o) {
         const all = canvas(o.n), b = { n: o.n, img: all.createImageData(o.n, o.n), all, undo: [], redo: [], el: null, over: null };
         const area = o.area || (() => 0), at = (x, y) => (y * b.n + x) * 4;
         let last = null, before = null, touched = null;
         const inside = (x, y) => x >= 0 && y >= 0 && x < b.n && y < b.n && area(x, y) >= 0, solid = p => !!(o.solid && o.solid(p[0], p[1]));
-        let under = false;   // is this stroke on the skin itself
+        let under = false;
         function put(x, y) {
             const i = at(x, y), d = b.img.data;
             if (PEN.tool === 'erase') { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; return; }
@@ -23848,10 +22883,8 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             steps(); o.changed();
         };
         b.back = (from, to) => { const d = b[from].pop(); if (!d) return; b[to].push(b.img.data.slice()); b.img.data.set(d); b.draw(); steps(); o.changed(); };
-        // a whole new picture, as one step you can undo
         b.set = (src, keep) => { if (keep) b.undo.push(b.img.data.slice()); else { b.undo = []; b.redo = []; } all.clearRect(0, 0, b.n, b.n); all.drawImage(src, 0, 0, b.n, b.n); b.img = all.getImageData(0, 0, b.n, b.n); b.draw(); steps(); };
 
-        // the flat view
         b.flat = (w, hh) => {
             const c = canvas(1), cv = c.canvas; b.el = cv; b.room = [w, hh]; b.c = c;
             cv.className = 'yt-board';
@@ -23894,8 +22927,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return b;
     }
 
-    // the tools and colors above and below a board
-    let now = null, barEl = null, colEl = null, stepEl = null;   // the open board and its buttons
+    let now = null, barEl = null, colEl = null, stepEl = null;
     const small = (icon, tip, on, go) => { const b = h(`<button type="button" class="yt-btn sm${on ? ' go' : ''}" title="${tip}">${Y.icon(icon, '#fff', 14)}</button>`); b.onclick = go; return b; };
     function steps() { if (stepEl && now) { stepEl[0].disabled = !now.undo.length; stepEl[1].disabled = !now.redo.length; } }
     function bar() {
@@ -23926,8 +22958,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // skins
-    // where every part sits in a skin: [name, x, y, width, height, depth, x and y of its outer layer, the part on the other side]
     const PARTS = { head: ['Head', 0, 0, 8, 8, 8, 32, 0, 'head'], body: ['Body', 16, 16, 8, 12, 4, 16, 32, 'body'], armR: ['Right arm', 40, 16, 4, 12, 4, 40, 32, 'armL'], armL: ['Left arm', 32, 48, 4, 12, 4, 48, 48, 'armR'], legR: ['Right leg', 0, 16, 4, 12, 4, 0, 32, 'legL'], legL: ['Left leg', 16, 48, 4, 12, 4, 0, 48, 'legR'] };
     const SIDES = ['front', 'back', 'left', 'right', 'top', 'bottom'], ids = Object.keys(PARTS);
     const width = (p, slim) => slim && p.startsWith('arm') ? 3 : PARTS[p][3];
@@ -23940,12 +22970,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             for (let b = 0; b < hh; b++) for (let a = 0; a < w; a++) { const k = (y + b) * 64 + x + a; areas[k] = i * 12 + outer * 6 + j; twins[k] = (other[1] + b) * 64 + other[0] + w - 1 - a; }
         }); });
     }
-    const S = read('yeti.skins', { on: '', open: '', list: [] });   // list: { id, name, slim, png }
+    const S = read('yeti.skins', { on: '', open: '', list: [] });
     const saveSkins = () => write('yeti.skins', S);
     const V = { tab: 'skin', part: 'head', outer: 0, hide: false, q: '', item: '' };
     let cur = null, sk = null, later = 0;
     const isSlim = c => [[50, 16, 2, 4], [54, 20, 2, 12], [42, 48, 2, 4], [46, 52, 2, 12]].every(r => { const d = c.getImageData(...r).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; });
-    // arms are 3 or 4 pixels wide, so going from one to the other leaves out a column or doubles one
     function changeArms(src, slim) {
         const out = canvas(64); out.drawImage(src, 0, 0);
         for (const p of ['armR', 'armL']) for (const o of [0, 1]) { const q = PARTS[p]; out.clearRect(q[o ? 6 : 1], q[o ? 7 : 2], 16, 16); for (const s of SIDES) { const a = side(p, o, s, !slim), b = side(p, o, s, slim); out.drawImage(src, a[0], a[1], Math.min(a[2], b[2]), a[3], b[0], b[1], Math.min(a[2], b[2]), b[3]); if (b[2] > a[2]) out.drawImage(src, a[0] + a[2] - 1, a[1], 1, a[3], b[0] + a[2], b[1], 1, b[3]); } }
@@ -23955,7 +22984,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         n: 64, area: (x, y) => areas[y * 64 + x], solid: (x, y) => areas[y * 64 + x] % 12 < 6,
         twin: (x, y) => { const t = twins[y * 64 + x]; return t < 0 ? null : [t % 64, Math.floor(t / 64)]; },
         view: () => { const q = PARTS[V.part]; return [q[V.outer ? 6 : 1], q[V.outer ? 7 : 2], 2 * (width(V.part, cur && cur.slim) + q[5]), q[4] + q[5]]; },
-        below: () => V.outer ? [PARTS[V.part][1], PARTS[V.part][2]] : null,   // the skin shows through where the outer layer is empty
+        below: () => V.outer ? [PARTS[V.part][1], PARTS[V.part][2]] : null,
         names(c, k) {
             const q = PARTS[V.part], w = width(V.part, cur && cur.slim), d = q[5];
             c.font = `${Math.max(9, Math.min(13, k * 0.8))}px 'Miniblox-Regular',sans-serif`; c.fillStyle = '#c4cad6'; c.textBaseline = 'middle';
@@ -23983,7 +23012,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const c = canvas(64); c.drawImage(F.square(im), 0, 0, 64, 64);
         await addSkin(c.canvas, 'My skin', !!s.skinny);
     }
-    // somebody in a red shirt and gray trousers, to have something to paint over
     function blank() {
         const c = canvas(64), paint = (x, y, w, hh, col) => { const [r, g, b] = toRgb(col); for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const n = (Math.random() - 0.5) * 12; c.fillStyle = `rgb(${r + n},${g + n},${b + n})`; c.fillRect(x + i, y + j, 1, 1); } };
         for (const p of ids) for (const s of SIDES) { const r = side(p, 0, s, false); paint(...r, p.startsWith('leg') ? '#46505f' : p === 'head' ? '#d9a37c' : '#b8493f'); if (p.startsWith('arm') && s !== 'top') { if (s === 'bottom') paint(...r, '#d9a37c'); else paint(r[0], r[1] + 5, r[2], r[3] - 5, '#d9a37c'); } if (p.startsWith('leg') && s !== 'top') { if (s === 'bottom') paint(...r, '#3a3d47'); else paint(r[0], r[1] + 10, r[2], 2, '#3a3d47'); } if (p === 'head') { if (s === 'top') paint(...r, '#a8703a'); else if (s === 'back') paint(r[0], r[1], 8, 6, '#a8703a'); else if (s !== 'bottom') paint(r[0], r[1], 8, 2, '#a8703a'); } }
@@ -23997,8 +23025,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         await addSkin(c.canvas, name || 'Skin', isSlim(c));
     });
 
-    // wearing it, skins.js puts it on your player
-    let worn = null, count = 0;   // the texture that is in the game now
+    let worn = null, count = 0;
     async function putOn() {
         const my = ++count, d = mod._on ? S.list.find(x => x.id === S.on) : null;
         if (!d) { worn = null; Y.skin.paint(null); return; }
@@ -24010,23 +23037,19 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         if (!m.skins[id]) return;
         m.skins[id].skinny = !!d.slim;
         const old = worn; worn = { id }; Y.skin.paint({ cv: c.canvas, slim: d.slim, id });
-        if (old) setTimeout(() => { try { m.invalidateSkin(old.id); } catch (e) { /* gone already */ } }, 2000);
+        if (old) setTimeout(() => { try { m.invalidateSkin(old.id); } catch (e) {} }, 2000);
     }
     Y.on('tick', () => { if (!worn && mod._on && S.on && Y.skins() && !putOn.tried) { putOn.tried = true; putOn(); } });
-    // you have one skin on at a time, this one or one from the Cosmetics page
     const wearIt = id => { S.on = id; saveSkins(); if (id && (Y.data('equip') || {}).skin) Y.cosmetics.wearSkin(''); };
     Y.on('equip', k => { if (k === 'skin' && S.on && (Y.data('equip') || {}).skin) { wearIt(''); putOn(); } });
 
-    // items
-    // pics: texture name -> png, for every item with that texture. named: { tex, items, name, png }, only for the ones called that
     const I = read('yeti.items', { pics: {}, named: [] }), MOST = 60;
-    // Names get compared by what you can read. \bold\red\ and \bold\\red\ are the same to people, so `also` is the second way to read one
     const tidy = s => s.replace(/\\/g, '').replace(/\s+/g, ' ').trim(), plain = name => tidy(Y.strip(name)).toLowerCase();
-    const also = name => tidy(Y.allStyles(String(name).replace(/§./g, '')) || '').toLowerCase(), same = (a, b) => plain(a) === plain(b);
+    const also = name => tidy(Y.bareText(name)).toLowerCase(), same = (a, b) => plain(a) === plain(b) || also(a) === also(b);
     let art = null, artKey = 0;
     const flipped = im => { const c = canvas(im.width, im.height); c.translate(im.width, 0); c.scale(-1, 1); c.drawImage(im, 0, 0); return c.canvas; };
     async function loadArt() {
-        const my = ++artKey, pics = new Map(), names = new Map();   // names: item -> name -> texture
+        const my = ++artKey, pics = new Map(), names = new Map();
         const add = async (n, url) => { try { pics.set(n, await picture(url)); return true; } catch (e) { return false; } };
         if (mod._on) {
             for (const [n, url] of Object.entries(I.pics)) await add(n, url);
@@ -24044,21 +23067,17 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     }
     async function itemsReady() { for (let i = 0; i < 60 && Y.items.state !== 'ready'; i++) { Y.items.load(); await new Promise(r => setTimeout(r, 500)); } }
 
-    // The mace and the spears aren't in the big picture, the game has a list with a file for each of them. A picture of yours can only
-    // get into the big one, so while there is one the mace is taken off that list. The list itself can't be reached from outside, but
-    // asking the game about an item nobody has ends up at Object.prototype, and there `this` is the list.
     let files = null, usual = {};
     function alone() {
         if (!files && Y.items.state === 'ready') {
             let list = null;
             Object.defineProperty(Object.prototype, 'yeti?', { configurable: true, get() { list = this; } });
-            try { Y.items.describe({ item: { name: 'yeti?' } }); } catch (e) { /* it isn't a real item */ } finally { delete Object.prototype['yeti?']; }
+            try { Y.items.describe({ item: { name: 'yeti?' } }); } catch (e) {} finally { delete Object.prototype['yeti?']; }
             files = list && Object.values(list).every(f => f && typeof f.icon === 'string') ? list : {}; usual = { ...files };
         }
-        return Object.keys(usual).filter(n => !usual[n].inHand);   // spears have a second picture for your hand
+        return Object.keys(usual).filter(n => !usual[n].inHand);
     }
 
-    // An item asks for its texture by its own name. The ones in `names` look at the name somebody gave them first.
     const asking = new Set(); let bows = null;
     const textureOf = (by, st) => { const n = st && st.data && st.data.display && st.data.display.Name; return n && (by.get(plain(n)) || by.get(also(n))) || ''; };
     function useArt(a) {
@@ -24070,13 +23089,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const get = n => Y.items.registry.getItemByName(n);
         for (const [n, by] of a.names) {
             const x = get(n); if (!x) continue;
-            const layers = x.getRenderLayers, tex = x.getTextureName, hand = n === 'fishing_rod' ? '_hand' : '';   // you hold it the other way round
+            const layers = x.getRenderLayers, tex = x.getTextureName, hand = n === 'fishing_rod' ? '_hand' : '';
             x.getRenderLayers = function (st) { const t = textureOf(by, st); return t ? [st.data.color ? { texture: t + hand, tint: 0xffffff } : { texture: t + hand }] : layers.apply(this, arguments); };
             x.getTextureName = function (st) { return textureOf(by, st) || tex.apply(this, arguments); };
             asking.add(x);
         }
-        // Bows and cast fishing rods in a hand don't ask, their textures are written down in one place for all of them. The game copies
-        // the stack right before it looks there, so that is when it gets changed for this one.
         const bow = get('bow'), rod = get('fishing_rod'), B = bow && bow.constructor.BOW_TEXTURES, R = rod && rod.constructor, P = Y.items.ItemStack.prototype;
         if (!Array.isArray(B) || !(a.names.has('bow') || a.names.has('fishing_rod'))) return;
         const was = B.slice(), cast = R.CAST_TEXTURE, clone = P.clone, set = (t, c) => { was.forEach((v, i) => { B[i] = t || v; }); R.CAST_TEXTURE = c || cast; };
@@ -24090,8 +23107,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Every item that is a flat picture. One made of several, like a potion, can't have its texture changed without changing others
-    // too, so it can only look different by name (`only`).
     let list = null;
     async function items() {
         if (list) return list;
@@ -24109,12 +23124,11 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
                 if (out.has(tex)) { out.get(tex).items.push(name); continue; }
                 const first = [/sword|^mace/, /bow$|trident|shield/, /axe|shovel|hoe|rod|shears|flint/, /helmet|chestplate|leggings|boots|elytra/].findIndex(r => r.test(name));
                 out.set(tex, { name, tex, only, items: [name], at: first >= 0 ? first : /spawn_egg/.test(name) ? 10 : x.block ? 9 : 5, label: Y.strip(String((st.getDisplayName && st.getDisplayName()) || name.replace(/_/g, ' '))) });
-            } catch (e) { /* not one you can hold */ }
+            } catch (e) {}
         }
         return (list = [...out.values()].sort((a, b) => a.at - b.at));
     }
-    // the open one is an entry of that list and a name, or '' for all of them
-    let it = null, itBoards = {}, itOpen = null, dirty = null;   // dirty: the item with a drawing that isn't in the game yet
+    let it = null, itBoards = {}, itOpen = null, dirty = null;
     const keyOf = (x, as) => x.tex + '|' + plain(as || ''), called = x => I.named.filter(d => d.tex === x.tex);
     const saved = x => x.as ? (called(x).find(d => same(d.name, x.as)) || {}).png : I.pics[x.tex];
     async function normal(x) {
@@ -24146,12 +23160,10 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         if (url && !mod._on) Y.mods.setOn(mod, true);
         await loadArt(); return true;
     }
-    // a drawing goes into the game when you press the button, and also when you go somewhere else without pressing it
     async function useDrawing() { const x = dirty; if (x && it && await keepItem(it.all.canvas.toDataURL(), x)) Y.toast((x.as ? `${x.label} "${tidy(Y.strip(x.as))}"` : x.label) + ' is changed in the game now'); }
     Y.on('menu', open => { if (!open) useDrawing(); });
     Y.on('tick', () => { if (dirty && !(box && box.isConnected && V.tab === 'item')) useDrawing(); });
 
-    // the page
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-ed{display:flex;gap:12px;align-items:flex-start}
@@ -24203,8 +23215,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const pick = h('<div class="yt-edrow" style="justify-content:space-between"></div>'), flat = h('<div class="yt-edbox"></div>');
         pick.append(tabs(ids.map(p => [p, PARTS[p][0]]), () => V.part, k => { V.part = k; b.draw(); }), tabs([[0, 'Skin'], [1, 'Outer layer']], () => V.outer, k => { V.outer = k; b.draw(); hide.style.display = k ? 'none' : ''; }));
         flat.appendChild(b.flat(440, 300)); l.append(barEl, flat, colEl);
-        // The player on the right can be painted too, and there you paint what you see: hair or a jacket if it has some at that
-        // spot, or else the skin. Take the outer layer off to get to what is below it.
         const spot = (x, y) => {
             const o = V.hide && !V.outer ? null : F.hit(st.cv, b.all.canvas, x, y, 1);
             return V.outer || o && b.color(o[0], o[1]) ? o : F.hit(st.cv, b.all.canvas, x, y, 0);
@@ -24242,7 +23252,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     }
 
     const short = n => { const s = tidy(Y.strip(n)); return s.length > 22 ? s.slice(0, 20) + '...' : s; };
-    // the name of the item in your hand, if somebody gave it one
     function heldName(x) {
         try { const st = G().player.inventory.getCurrentItem(); return st && x.items.includes(st.item.name) && st.hasDisplayName() ? tidy(Y.strip(st.getDisplayName())).slice(0, 60) : ''; } catch (e) { return ''; }
     }
@@ -24298,7 +23307,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         const n = Object.keys(I.pics).length + I.named.length;
         if (n) { const a = h('<div class="yt-edrow" style="margin-top:8px"></div>'); let sure = false; const b = button(`Put all ${n} back to normal`, async () => { if (!sure) { sure = true; b.querySelector('span').textContent = 'Really? Your drawings get deleted'; return; } I.pics = {}; I.named = []; dirty = null; write('yeti.items', I); await loadArt(); if (itOpen) await openItem(itOpen, ''); redraw(); }, 'bad'); a.appendChild(b); box.appendChild(a); }
     }
-    // any picture, put in the middle of a square the game can use
     function fit(im) {
         const w = im.naturalWidth, hh = im.naturalHeight, m = Math.max(w, hh), n = m <= 16 ? 16 : m <= 32 ? 32 : 64, k = Math.min(1, n / m), c = canvas(n);
         c.imageSmoothingEnabled = m > 64; c.imageSmoothingQuality = 'high'; c.drawImage(im, Math.round((n - w * k) / 2), Math.round((n - hh * k) / 2), Math.round(w * k), Math.round(hh * k));
@@ -24339,8 +23347,6 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Streamer mode. Miniblox has one on F9 that hides name tags and pop-ups, this one lets you pick what to hide.
-// Nothing is changed for anyone else and nothing is sent anywhere: names are swapped right before they are drawn.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -24353,7 +23359,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     const quote = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const NOTE = 'hidden';
-    var ready = false;   // it can be switched on while this file is still loading
+    var ready = false;
     const S = Y.define({
         id: 'streamer', name: 'Streamer Mode', icon: 'cam', cat: 'utility', page: 'streamer', defaultOn: false,
         desc: 'Hides names, servers, codes and friends while you record or stream.',
@@ -24402,11 +23408,9 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 `;
     (document.head || document.documentElement).appendChild(css);
 
-    // who is who
-    // name (lowercase) -> {name, kind}. A friend who is also in your game counts as a friend.
     const RANK = { other: 0, friend: 1, me: 2 };
     const known = new Map(), codes = new Set(), places = new Set();
-    const picked = () => Y.data('streamNames') || {};   // names you typed yourself: real (lowercase) -> fake
+    const picked = () => Y.data('streamNames') || {};
     let dirty = true;
     function learn(name, kind) {
         name = clean(name);
@@ -24425,19 +23429,18 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         const g = G(); if (!g) return;
         const p = g.player, pr = p && p.profile;
         if (p) { learn(p.name, 'me'); if (pr) { learn(pr.username, 'me'); learn(pr.prevUsername, 'me'); if (pr.email) codes.has(pr.email) || (codes.add(pr.email), dirty = true); if (pr.uuid) addCode(pr.uuid); } }
-        try { for (const d of g.playerList.playerDataMap.values()) learn(d && (d.name || d.username)); } catch (e) { /* not in a game */ }
-        try { for (const e of g.world.players.values()) if (e !== p) learn((e.profile && e.profile.username) || e.name); } catch (e) { /* not in a game */ }
+        try { for (const d of g.playerList.playerDataMap.values()) learn(d && (d.name || d.username)); } catch (e) {}
+        try { for (const e of g.world.players.values()) if (e !== p) learn((e.profile && e.profile.username) || e.name); } catch (e) {}
         const pt = g.party;
         if (pt) {
-            for (const list of [pt.members, pt.inviteMembers]) try { for (const m of list || []) learn(m && (m.username || m.name), 'friend'); } catch (e) { /* no party */ }
+            for (const list of [pt.members, pt.inviteMembers]) try { for (const m of list || []) learn(m && (m.username || m.name), 'friend'); } catch (e) {}
             for (const one of [pt.friendRequest, pt.gameInvite, pt.pendingInvite]) if (one) walk(one, 'friend', 0);
             addCode(pt.code); addCode(pt.inviteCode);
         }
-        try { for (const c of g.whispers.conversations.values()) learn(c && (c.username || c.name), 'friend'); } catch (e) { /* none yet */ }
+        try { for (const c of g.whispers.conversations.values()) learn(c && (c.username || c.name), 'friend'); } catch (e) {}
         const si = g.serverInfo;
         if (si && Y.inWorld()) { addPlace(si.serverName); addCode(si.inviteCode); }
     }
-    // friends only exist in what the server answers, so the names are read from those answers
     function walk(v, kind, deep) {
         if (!v || typeof v !== 'object' || deep > 5) return;
         if (Array.isArray(v)) { for (let i = 0; i < v.length && i < 500; i++) walk(v[i], kind, deep + 1); return; }
@@ -24456,7 +23459,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         };
     })().catch(e => Y.WARN('streamer names', e));
 
-    // made up names
     const A = 'Sunny Rusty Quiet Lucky Fuzzy Icy Sleepy Speedy Dusty Mossy Salty Cosmic Tiny Turbo Minty Foggy Sneaky Golden Hidden Wavy Crispy Stormy Pixel Neon'.split(' ');
     const B = 'Otter Panda Falcon Turnip Badger Pickle Comet Waffle Beetle Llama Raven Cactus Goblin Noodle Walrus Pebble Lynx Muffin Yak Gecko Acorn Squid Moth Biscuit'.split(' ');
     const given = new Map();
@@ -24479,7 +23481,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         return S.o.others === 'num' ? 'Player ' + g.n : g.fake;
     }
 
-    // finding them in text
     let RE = null; const swap = new Map(), cache = new Map();
     function build() {
         dirty = false; swap.clear(); cache.clear();
@@ -24487,12 +23488,10 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (S.o.server) for (const v of places) if (!swap.has(low(v))) swap.set(low(v), { to: String(S.o.serverName || 'Planet'), name: v, kind: 'place' });
         if (S.o.code) for (const v of codes) swap.set(low(v), { to: '******', name: v, kind: 'code' });
         const all = [...swap.values()].map(v => v.name).sort((a, b) => b.length - a.length).map(quote);
-        // color codes like \green\ are skipped so a player called Green doesn't break them
         RE = all.length ? new RegExp('(\\\\[a-z_]+\\\\|\\\\#[0-9a-f]{3,8}\\\\)|(?<![A-Za-z0-9_])(' + all.join('|') + ')(?![A-Za-z0-9_])', 'gi') : null;
     }
     const LINK = /(?:https?:\/\/|www\.|discord\.gg\/)[^\s\\]+/gi, MAIL = /[\w.+-]+@[\w-]+\.[a-z]{2,}/gi, IP = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?![\d.])/g;
     const JOIN = /(\/join\/)[A-Za-z0-9]+(?:\?ref=[\w-]+)?/gi, XYZ = /-?\d+(?:\.\d+)?(\s*\/\s*)-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?/g;
-    // text the game made (names, chat) is swapped freely. In buttons and labels a player called "Play" shouldn't rename Play.
     const sure = (v, hit, whole) => v.kind === 'code' || (hit === v.name && (whole || v.kind !== 'other' || /[^a-z]/.test(v.name) || v.name.length > 6));
     function hits(s, game) {
         const out = []; if (!RE) return out;
@@ -24515,22 +23514,19 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (!s || s.length < 3) return s;
         return patterns(cut(s, hits(s, game)), game);
     }
-    // for names that end up on a canvas (world map, replays, the scoreboard)
     Y.mask = s => { if (!on() || typeof s !== 'string') return s; if (dirty) build(); return maskText(s, true); };
     Y.learnName = (n, kind) => { learn(n, kind); };
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // the page's own text
-    const was = new WeakMap();   // text node -> what it said and what we wrote
+    const was = new WeakMap();
     const SKIP = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
     const said = n => { const w = was.get(n), v = n.nodeValue; return w && w.now === v ? w.real : v; };
     function write(n, real, now) {
         if (now === real) { was.delete(n); if (n.nodeValue !== real) n.nodeValue = real; return; }
         was.set(n, { real, now }); if (n.nodeValue !== now) n.nodeValue = now;
     }
-    // a head next to a name gives the player away too. Its picture usually loads a moment after the text.
-    const named = new WeakSet();   // lines with a swapped name in them
+    const named = new WeakSet();
     function head(im) {
         if (im.tagName !== 'IMG' || !/^blob:/.test(im.src) || im.closest('#yeti-root')) return;
         for (let el = im.parentElement, i = 0; el && i < 5; i++, el = el.parentElement) {
@@ -24538,7 +23534,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         }
     }
     const heads = el => { if (S.o.skins && el.nodeType === 1) { if (el.tagName === 'IMG') head(el); else el.querySelectorAll('img[src^="blob:"]').forEach(head); } };
-    function run(box) {   // one line of game text. A name can be split over several colored pieces, so they are read as one
+    function run(box) {
         const nodes = [];
         for (const c of box.children) if (c.tagName === 'SPAN' && c.hasAttribute('data')) for (const t of c.childNodes) if (t.nodeType === 3) nodes.push(t);
         const real = nodes.map(said), all = real.join('');
@@ -24574,13 +23570,12 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         done.clear();
         for (const m of list) { if (m.type === 'characterData') sweep(m.target); else if (m.type === 'childList') for (const n of m.addedNodes) sweep(n); }
         if (S.o.skins) for (const m of list) { if (m.type === 'attributes') { m.target.classList.remove('yt-sm-head'); head(m.target); } else for (const n of m.addedNodes) heads(n); }
-        done.clear(); eyes.takeRecords();   // those were ours
+        done.clear(); eyes.takeRecords();
     });
     function sweepAll() { if (!document.body) return; if (dirty) build(); done.clear(); sweep(document.body); done.clear(); heads(document.body); inputs(); eyes.takeRecords(); }
     let queued = false;
     const soon = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; if (on()) sweepAll(); }, 0); };
 
-    // boxes you can type or copy from
     const holders = new WeakMap();
     function inputs() {
         for (const i of document.querySelectorAll('input,textarea')) {
@@ -24594,7 +23589,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         }
     }
 
-    // the address bar has the join code in it
     let realUrl = null;
     const isJoin = u => { try { return /^\/join\//.test(new URL(u, location.origin).pathname); } catch (e) { return false; } };
     for (const k of ['pushState', 'replaceState']) {
@@ -24610,12 +23604,11 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         else if (realUrl && location.pathname === '/' && Y.inWorld()) { const u = realUrl; realUrl = null; history.replaceState(history.state, '', u); }
     }
 
-    // name tags
     let tags = null;
     async function hookTags() {
         if (tags) return;
         const ns = await Y.importModule(await Y.indexReady());
-        for (const v of Y.exportsOf(ns)) { try { if (v && typeof v === 'object' && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') { tags = v; break; } } catch (e) { /* not this one */ } }
+        for (const v of Y.exportsOf(ns)) { try { if (v && typeof v === 'object' && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') { tags = v; break; } } catch (e) {} }
         if (!tags) return;
         const orig = tags.submit;
         tags.submit = function (id, d) {
@@ -24629,8 +23622,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     }
     Y.on('settings', () => { hookTags().catch(e => Y.WARN('streamer tags', e)); });
 
-    // skins
-    const swapped = new Map();   // material -> the skin it had
+    const swapped = new Map();
     function skins() {
         const g = G(); if (!g || !g.world || !g.world.players) return;
         const want = on() && S.o.skins;
@@ -24651,13 +23643,10 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         for (const m of swapped.keys()) if (!live.has(m)) swapped.delete(m);
     }
 
-    // chat, whispers and desktop notifications
-    // Somebody who left is not in the player list any more, but their name is still in the chat
     const FRONT = '^(?:\\[[^\\]]*\\] ?|\\(\\d+\\) ?)*([A-Za-z0-9_.]{3,24})';
     const SAID = new RegExp(FRONT + ' ?[:>»]');
     const DID = new RegExp(FRONT + ' (?:(?:has )?(?:joined|left)|was|died|fell|burned|drowned|tried|went|walked|hit|blew|suffocated|starved|froze)\\b');
     const NOT_NAMES = /^(?:server|party|whisper|from|you|your|planet|map|team|game|round|match|the|this|that|there|everyone|nobody|someone|red|blue|green|yellow|aqua|pink|gray|white|black|orange|purple)$/i;
-    // "Map: Castle" looks just like somebody talking, but only real players come with a sender
     function heard(c) { const m = (c.from ? SAID : DID).exec(Y.fmt(c.text, true).trim()); if (m && !NOT_NAMES.test(m[1])) learn(m[1], 'other'); }
     const PRIVATE = /^(?:\\[^\\]+\\)*(?:Whisper|Party) ?>/i;
     function hookChat() {
@@ -24665,7 +23654,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         const c = g.chat;
         if (c && !c.__ytStream && typeof c.addChat === 'function') {
             const orig = c.addChat; Object.defineProperty(c, '__ytStream', { value: true });
-            try { for (const m of c.log || []) if (m && typeof m.text === 'string') heard(m); } catch (e) { /* nothing said yet */ }
+            try { for (const m of c.log || []) if (m && typeof m.text === 'string') heard(m); } catch (e) {}
             c.addChat = function (m) { try { if (m && typeof m.text === 'string') heard(m); } catch (e) {} if (on() && S.o.dms && m && typeof m.text === 'string' && PRIVATE.test(m.text)) return; return orig.apply(this, arguments); };
         }
         const w = g.whispers;
@@ -24673,7 +23662,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
             const orig = w.showAlert; Object.defineProperty(w, '__ytStream', { value: true });
             w.showAlert = function () { if (on() && S.o.dms) return; return orig.apply(this, arguments); };
         }
-        // Miniblox has a setting for this one. What you had it on is kept, also over a reload.
         const s = Y.settings(), hc = s && s.hideChat, kept = Y.data('chatWas');
         if (!hc) return;
         if (on() && S.o.chat) { if (kept == null) Y.data('chatWas', !!hc.value); if (!hc.value) hc.value = true; }
@@ -24683,7 +23671,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // the Social window has the friends list, messages and requests in it
     const MAIL_TITLE = /^(Messages|Mensajes|Mensagens|Nachrichten|Messaggi|Berichten|Wiadomości|Сообщения|Mesajlar|Pesan|Tin nhắn|メッセージ|메시지|消息|訊息)/;
     function social() {
         if (!on() || !(S.o.friends || S.o.dms)) return;
@@ -24694,7 +23681,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
             let hit = false;
             if (S.o.friends) for (let q = f, i = 0; q && i < 60 && !hit; q = q.return, i++) {
                 const v = q.memoizedProps && q.memoizedProps.value; if (!v || typeof v !== 'object') continue;
-                if ('outlet' in v) break;   // from here on it is the whole page
+                if ('outlet' in v) break;
                 hit = 'inboundRequests' in v && 'friends' in v;
             }
             if (hit || dms) {
@@ -24724,7 +23711,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     }
     Y.on('tick', () => { hookChat(); if (!on()) return; look(); social(); if (dirty) sweepAll(); else inputs(); address(); skins(); });
 
-    // settings page
     let show = false;
     function people(into, ui, el) {
         look();
@@ -24767,6 +23753,38 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 
 ;
 
+// src/mods/offline.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.mods.get('offline')) return;
+
+    function again() {
+        const g = Y.game(), p = g && g.party;
+        if (p && p.connected && !p.inParty && typeof p.recycleConnection === 'function') p.recycleConnection();
+    }
+    const mod = Y.define({
+        id: 'offline', name: 'Appear Offline', item: 'ender_eye', cat: 'utility', defaultOn: false,
+        desc: 'Asks Miniblox not to tell your friends when you come online. People on the same planet still see you.',
+        enable() { again(); }, disable() { again(); }
+    });
+
+    const send = WebSocket.prototype.send;
+    WebSocket.prototype.send = function (data) {
+        if (typeof data === 'string' && mod._on && data.startsWith('40{')) data = data.replace('"hidePresence":false', '"hidePresence":true');
+        return send.call(this, data);
+    };
+})();
+
+;
+
 // src/mods/update.js
 /*
  * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
@@ -24775,8 +23793,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Looks for new versions on GitHub. Chrome only updates extensions from its own store, so for everybody else
-// the client can do it: with your OK it writes the new files into its own folder and reloads itself.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -24784,9 +23800,8 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     const REPO = 'Veninyt/YetiClient', HOUR = 3600000;
     const OWNER = 'https://github.com/Veninyt', PAGE = 'https://github.com/' + REPO;
     const CLIENT = Y.bundles.has('client');
-    // Safari and Firefox run it as a userscript, and the app for those does the updates
     const SCRIPT = document.documentElement.dataset.yetiFrom === 'script', FILE = `https://raw.githubusercontent.com/${REPO}/main/YetiClient.user.js`;
-    const U = { state: '', at: 0, busy: false, note: '' };   // state: '' | 'checking' | 'ok' | 'none' (nothing published yet) | 'error'
+    const U = { state: '', at: 0, busy: false, note: '' };
 
     const parts = v => String(v).split('.').map(n => +n || 0);
     function newer(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; }
@@ -24809,7 +23824,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         paint();
     }
 
-    // the folder YetiClient is in, remembered by the browser
     function db(mode, f) {
         return new Promise((res, rej) => {
             const r = indexedDB.open('yeti-update', 1);
@@ -24847,10 +23861,8 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
             if (hex(await crypto.subtle.digest('SHA-256', data)) !== sum) throw new Error(p + ' arrived broken');
             out.push([p, data]);
         }
-        // the manifest goes last, so a half finished update still has the old version number
         return out.sort((a, b) => (a[0] === 'manifest.json') - (b[0] === 'manifest.json'));
     }
-    // quiet: only if the browser already lets us, without any window popping up
     async function install(quiet, dir) {
         const l = latest(); if (!l || U.busy || (!can() && !dir)) return false;
         U.busy = true; U.note = '';
@@ -24903,7 +23915,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (!tried && mod.o.auto && can()) { tried = true; install(true).then(done => { if (!done) tell(l); }); return; }
         if (!tried) { tried = true; tell(l); }
     });
-    // a card on the main menu, once a day for every version
     let due = null;
     function tell(l) { const key = l.v + ' ' + new Date().toDateString(); if (Y.data('told') !== key) due = [l, key]; }
     Y.on('tick', () => {
@@ -24925,7 +23936,6 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The Discord, GitHub and Credits pages
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -24984,4 +23994,4 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 
 ;
 
-// End of YetiClient 1.18.1. Copyright (c) 2026 Venin. All rights reserved.
+// End of YetiClient 1.19.0. Copyright (c) 2026 Venin. All rights reserved.

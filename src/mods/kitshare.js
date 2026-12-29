@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Sending kits to other YetiClient players. The Yeti server keeps a kit for two weeks, until the other one looks at it
-// or throws it away. They're for creative mode, like all kits.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -18,7 +16,6 @@
     const me = () => ({ n: Y.online.myName(), s: Y.online.state.sid, k: Y.online.myKey() });
     const ready = () => allowed() && Y.online.state.said;
 
-    // Two kits can come in at the same moment, or you press Delete while it's still asking. Then it asks once more
     let again = false; const gone = [];
     async function load(del) {
         if (del) gone.push(...del);
@@ -29,7 +26,6 @@
         try {
             let r = await post('/kits', Object.assign(me(), out.length ? { del: out } : {}), true);
             done = r.ok;
-            // kits from players you don't want any from are thrown away right here
             const no = r.ok ? (r.kits || []).filter(k => !mod.o.get || blocked().includes(low(k.by))).map(k => k.id) : [];
             if (no.length) r = await post('/kits', Object.assign(me(), { del: no }), true);
             if (r.ok) {
@@ -64,7 +60,6 @@
                 : r.status === 429 ? 'You sent a lot of kits. Wait a bit' : r.status === 404 ? 'The Yeti server can\'t do this yet, try again tomorrow' : r.status === 400 || r.status === 413 ? 'This kit can\'t be sent' : 'That didn\'t work, try again in a minute', 4500);
         } catch (e) { Y.toast(noAnswer(e)); }
     }
-    // opens under a kit when you press Share
     function form(name, kit, ui) {
         if (!allowed()) { const d = document.createElement('div'); locked(d, ui, 'Sending kits to other players'); return d; }
         if (!Y.inWorld()) return h('<div class="yt-row"><div class="yt-l"><b>Send it to a player</b><small>Join a world first.</small></div></div>');
@@ -78,7 +73,6 @@
         show(); const t = setInterval(() => { if (b.isConnected) show(); else clearInterval(t); }, 500);
         return r;
     }
-    // a small picture of the first items
     function items(kit) {
         const box = h('<div style="display:flex;flex-wrap:wrap;gap:3px;padding:0 12px 9px"></div>'), all = [...kit.main, ...kit.armor, ...kit.off].filter(Boolean);
         for (const s of all.slice(0, 18)) { const e = h(`<span title="${esc(s.n.replace(/_/g, ' '))}" style="display:flex;width:26px;height:26px;align-items:center;justify-content:center;background:rgba(255,255,255,.08)">${Y.items.named(s.n, 20)}</span>`); box.append(e); }

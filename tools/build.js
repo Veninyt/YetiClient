@@ -5,17 +5,12 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// node tools/build.js
-// Puts the client and the single-mod extensions in dist/, and the client as a userscript for Safari and Firefox.
-// All it does is put the files from src behind each other. Nothing gets shortened or scrambled.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src'), DIST = path.join(ROOT, 'dist');
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const OWNER = 'Copyright (c) 2026 Venin. All rights reserved.', HOME = 'https://github.com/Veninyt/YetiClient';
 
-// icons
-// the same pixel art the menu uses, read straight out of core.js
 const core = read('core.js');
 const VERSION = core.match(/const VERSION = '([^']+)'/)[1];
 const ART = (() => {
@@ -46,7 +41,6 @@ function png(w, h, rgba) {
     return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('tEXt', Buffer.from('Copyright\0' + OWNER, 'latin1')), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-// a Miniblox-style tile: dark glass, light 3px-ish frame, the pixel glyph in the middle
 function icon(size, art, color) {
     const buf = Buffer.alloc(size * size * 4);
     const put = (x, y, [r, g, b], a) => {
@@ -76,13 +70,12 @@ function icon(size, art, color) {
     return png(size, size, buf);
 }
 
-// bundles
 const MATCHES = ['https://miniblox.io/*', 'https://*.miniblox.io/*'];
 const BUILDS = [
     { dir: 'YetiClient', id: 'client', name: 'YetiClient', art: 'yeti', color: '#e8f6ff',
         ext: true,
         desc: 'A Miniblox client with replays, voice chat, a world map, HUD mods, cosmetics, emotes and more FPS.',
-        mods: ['perf.js', 'perf-world.js', 'perf-lag.js', 'sync.js', 'ping.js', 'fire.js', 'data/effects.js', 'data/effect-art.js', 'screen.js', 'combat.js', 'mainmenu.js', 'figure.js', 'rarity.js', 'data/skins.js', 'skins.js', 'data/capes.js', 'data/hats.js', 'data/event-capes.js', 'online.js', 'names.js', 'cosmetics.js', 'namecolors.js', 'data/emotes.js', 'emotes.js', 'extras.js', 'accounts.js', 'chatlog.js', 'gamemode.js', 'music.js', 'music-online.js', 'lyrics.js', 'lyrics-world.js', 'voice.js', 'automod.js', 'stats.js', 'worldmap.js', 'perf-chunks.js', 'shulker.js', 'replay.js', 'snow.js', 'sky.js', 'badges.js', 'community.js', 'feedback.js', 'kitshare.js', 'owner.js', 'data/packnames.js', 'packs.js', 'packstack.js', 'packzip.js', 'packown.js', 'editor.js', 'streamer.js'] },
+        mods: ['perf.js', 'perf-world.js', 'perf-lag.js', 'sync.js', 'ping.js', 'fire.js', 'data/effects.js', 'data/effect-art.js', 'screen.js', 'combat.js', 'mainmenu.js', 'figure.js', 'rarity.js', 'data/skins.js', 'skins.js', 'data/capes.js', 'data/hats.js', 'data/event-capes.js', 'online.js', 'names.js', 'cosmetics.js', 'namecolors.js', 'data/emotes.js', 'emotes.js', 'extras.js', 'accounts.js', 'chatlog.js', 'gamemode.js', 'music.js', 'music-online.js', 'lyrics.js', 'lyrics-world.js', 'voice.js', 'automod.js', 'stats.js', 'worldmap.js', 'perf-chunks.js', 'shulker.js', 'replay.js', 'snow.js', 'sky.js', 'badges.js', 'community.js', 'feedback.js', 'kitshare.js', 'owner.js', 'data/packnames.js', 'packs.js', 'packstack.js', 'packzip.js', 'packown.js', 'editor.js', 'streamer.js', 'offline.js'] },
     { dir: 'Yeti-Replay', id: 'replay', name: 'Yeti Replay', art: 'film', color: '#ff7a7a',
         desc: 'Record your Miniblox games and turn them into videos.', mods: ['replay.js'] },
     { dir: 'Yeti-WorldMap', id: 'worldmap', name: 'Yeti World Map', art: 'map', color: '#7fd8d0',
@@ -99,16 +92,12 @@ const BUILDS = [
         desc: 'More FPS in Miniblox.', mods: ['perf.js', 'perf-world.js', 'perf-lag.js'] }
 ];
 
-// the terms and so on, for the pages in the menu
 const TEXTS = {};
 for (const f of ['TERMS', 'PRIVACY', 'COPYRIGHT', 'CREDITS']) TEXTS[f] = read('legal/' + f + '.txt').replace(/\r/g, '').trim() + '\n';
-// what the auto mod in voice chat downloads from GitHub: name, size and checksum. tools/make-auto-mod.js makes these files
 const EAR = Object.fromEntries(Object.entries({ listen: 'listen.mjs', ort: 'ort.wasm.min.mjs', glue: 'ort-wasm-simd-threaded.mjs', wasm: 'ort-wasm-simd-threaded.wasm.gz', encoder: 'encoder.onnx.gz', decoder: 'decoder.onnx.gz', words: 'words.txt' })
     .map(([k, f]) => { const b = fs.readFileSync(path.join(ROOT, 'auto-mod', f)); return [k, [f, b.length, crypto.createHash('sha256').update(b).digest('hex')]]; }));
-// every extension has these, in front of its own mods and behind them
 const FIRST = ['legal.js'], LAST = ['update.js', 'about.js'];
 
-// on top of every finished file
 const NOTICE = b => `/*!
  * ${b.name} ${VERSION}
  * ${OWNER}
@@ -126,7 +115,6 @@ const NOTICE = b => `/*!
  * Some art, animations and programs belong to other people and have their own licences, see CREDITS.txt.
  * Do you want to use something? Ask on the Discord: https://discord.gg/WgjUGPK3Gj
  */`;
-// a new file without a notice doesn't get in by accident
 const own = f => { const s = read(f); if (!/Copyright \(c\) 2026 Venin|belongs to the people named here/.test(s.slice(0, 400))) throw new Error('There is no copyright notice on top of ' + f); return s; };
 function bundle(b) {
     const parts = [
@@ -175,7 +163,6 @@ Not made by, approved by or connected to Miniblox Inc.
 
 // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-// Safari and Firefox don't keep an extension from a folder. A userscript stays, and its app also updates it
 const RAW = 'https://raw.githubusercontent.com/Veninyt/YetiClient/main/';
 const scriptHead = b => `// ==UserScript==
 // @name         ${b.name}
@@ -218,7 +205,7 @@ function build(b) {
     fs.writeFileSync(path.join(out, 'yeti.js'), code);
     if (b.id === 'client') {
         fs.writeFileSync(path.join(DIST, 'YetiClient.user.js'), userscript(b, code));
-        fs.writeFileSync(path.join(DIST, 'YetiClient.meta.js'), scriptHead(b));   // only the head, to look for a new version without loading all of it
+        fs.writeFileSync(path.join(DIST, 'YetiClient.meta.js'), scriptHead(b));
     }
     for (const s of [16, 32, 48, 128]) fs.writeFileSync(path.join(out, 'icons', `icon${s}.png`), icon(s, b.art, b.color));
     const manifest = {
@@ -226,7 +213,7 @@ function build(b) {
         icons: { 16: 'icons/icon16.png', 32: 'icons/icon32.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },
         content_scripts: [{ matches: MATCHES, js: ['yeti.js'], run_at: 'document_start', world: 'MAIN', all_frames: false }]
     };
-    if (b.ext) {   // for the updater and the account switcher
+    if (b.ext) {
         manifest.permissions = ['cookies', 'storage'];
         manifest.host_permissions = ['https://miniblox.io/*'];
         manifest.background = { service_worker: 'worker.js' };
@@ -238,7 +225,7 @@ function build(b) {
     fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(out, 'LICENSE.txt'));
     for (const f in TEXTS) fs.writeFileSync(path.join(out, f + '.txt'), TEXTS[f]);
     if (b.mods.includes('data/effects.js')) icons(path.join(out, 'licences'));
-    if (b.ext) {   // what the updater downloads
+    if (b.ext) {
         const files = {};
         const walk = d => { for (const e of fs.readdirSync(path.join(out, d), { withFileTypes: true })) { const p = d + e.name; if (e.isDirectory()) walk(p + '/'); else files[p] = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, p))).digest('hex'); } };
         walk('');

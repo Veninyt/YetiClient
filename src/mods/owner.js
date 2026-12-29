@@ -5,20 +5,17 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The owner's page. It only shows up for ShinyYeti, and it can't do anything without the owner key: the Yeti server
-// checks that key every time, so copying this file or the name gets nobody anywhere.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__owner || !Y.hub) return;
     Y.__owner = true;
     const { esc, h } = Y;
-    const SAVED = 'yeti.owner', KEY = { v: (() => { try { return localStorage.getItem(SAVED) || ''; } catch (e) { return ''; } })() };   // not in Y.data, so it never ends up in copied settings
+    const SAVED = 'yeti.owner', KEY = { v: (() => { try { return localStorage.getItem(SAVED) || ''; } catch (e) { return ''; } })() };
     const mine = () => !!KEY.v || Y.badges && Y.badges.owners.has(Y.online.myName().toLowerCase());
     let D = null, busy = false, slow = false, err = '', tab = 'reports';
     const paint = () => { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'owner') { Y.menu._keepScroll = true; Y.menu.refresh(); } };
     async function run(what, body, said) {
-        // before the panel is open the page itself says that it's waiting
         const door = !D; busy = true; slow = false; if (door) paint();
         const late = door ? setTimeout(() => { slow = true; paint(); }, 4000) : 0;
         try {
@@ -30,12 +27,11 @@
     }
     const when = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const field = (label, desc, html) => { const r = h(`<div class="yt-row"><div class="yt-l"><b>${esc(label)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div>${html}</div>`); return r; };
-    const F = {};   // what is typed in, so a repaint doesn't lose it
+    const F = {};
     const input = (id, label, desc, more) => { const r = field(label, desc, `<input class="yt-in" type="text" style="width:300px" ${more || ''}>`), i = r.querySelector('input'); i.value = F[id] || ''; i.oninput = () => { F[id] = i.value; }; return r; };
     const area = (id, label, desc) => { const r = field(label, desc, '<textarea class="yt-in" style="width:360px;height:110px;padding:7px 9px;white-space:pre-wrap;resize:vertical"></textarea>'), i = r.querySelector('textarea'); r.style.cssText = 'align-items:flex-start;padding-top:8px;padding-bottom:8px'; i.value = F[id] || ''; i.oninput = () => { F[id] = i.value; }; return r; };
     const select = (id, label, desc, list) => { if (!list.some(([v]) => String(v) === String(F[id]))) F[id] = list[0][0]; const r = field(label, desc, `<select class="yt-in" style="width:220px">${list.map(([v, l]) => `<option value="${esc(v)}"${String(F[id]) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`), i = r.querySelector('select'); i.onchange = () => { F[id] = i.value; paint(); }; return r; };
     const LONG = [[1, '1 day'], [3, '3 days'], [7, '1 week'], [30, '30 days'], [365, '1 year'], [0, 'For good']];
-    // everything an event can give away, sorted by kind, with a picture of the one you picked
     const KINDS = [['cape', 'Capes'], ['hat', 'Hats'], ['name style', 'Name styles'], ['emote', 'Emotes']];
     const gift = (id, label, desc) => {
         const all = Y.hub.gifts(); if (F[id] === undefined || F[id] && !all.some(g => g.id === F[id])) F[id] = '';
@@ -54,7 +50,6 @@
     const colorOf = id => F[id + 'On'] ? F[id] || '#8fd8ff' : '';
     const none = (s, t) => s.rows.appendChild(h(`<div class="yt-empty">${esc(t)}</div>`));
 
-    // who won an event: pick from the players who were there, or type somebody in
     function winners(el, ui, e) {
         const s = ui.section('Winners of ' + e.title), picked = new Set(F.winNames || []), all = e.who || [];
         const list = h('<div class="yt-picks" style="max-height:220px;overflow:auto"></div>');
@@ -126,7 +121,6 @@
             for (const b of D.bans) l.rows.appendChild(ui.buttonsRow(b.n, `${b.why ? b.why + '. ' : ''}${!b.on ? 'Over since ' + when(b.until) : b.until ? 'Until ' + when(b.until) : 'For good'}${b.net ? ', with their connection' : ''}`, [{ label: b.on ? 'Unban' : 'Delete', onClick: () => run('unban', { id: b.id }, b.on ? b.n + ' can come back' : '') }]));
             if (!D.bans.length) none(l, 'Nobody is banned');
             el.appendChild(l);
-            // the servers from before 1.16 don't send this
             if (!Array.isArray(D.voice)) return;
             const a = ui.section('Voice chat auto mod', 'Hears slurs on the speaker\'s own computer. Three warnings with a 5 minute mute, then a week without voice chat. You only see that it happened, not what was said.'), now = Date.now();
             a.rows.appendChild(ui.toggleRow({ label: 'Give warnings', get: () => !D.cfg.off.includes('automod'), set: v => run('cfg', { off: v ? D.cfg.off.filter(x => x !== 'automod') : [...D.cfg.off, 'automod'], why: D.cfg.why }, v ? 'The auto mod is on' : 'The auto mod is off') }));

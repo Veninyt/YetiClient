@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Skins, capes, hats, name styles and menu backgrounds. online.js shows them to other YetiClient players.
-// Most capes are free art from the internet, see tools/make-capes.py.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -18,27 +16,21 @@
 
     const equip = () => Object.assign({ skin: '', cape: '', hat: '', nameFx: '', bg: '' }, Y.data('equip'));
     function setEquip(k, v) { const e = equip(); e[k] = v; Y.data('equip', e); Y.emit('equip', k); }
-    // things that start with ev- come from events (community.js knows what you got, and the server checks it)
     const isEvent = id => String(id || '').startsWith('ev-'), owned = id => !isEvent(id) || !!(Y.hub && Y.hub.has(id));
     const worn = k => { const id = equip()[k]; return owned(id) ? id : ''; };
     const NOT_YOURS = 'You get this one from an event, see Yeti News';
-    // these used to be for everybody and are prizes now. About one in seven of everything is
     const these = s => new Set(s.split(' ')), PRE = { cape: 'ev-c-', hat: 'ev-h-', nameFx: 'ev-n-' };
     const MOVED = {
         cape: these('crown trophy trident andromeda2 royal kiss scream wanderer unicorn zodiac saintgeorge lilies parliament tightrope koheiji carp peacock summit moonbridge underwater samurai ' +
             'mystic cliffs horsehead antarctic flower saturn snakeshead silkpanel purplenebula city spartan hourglass spellbook sparkles knight flame potion rook lattice greek ember night'),
         hat: these('crown icecrown halo unicorn samurai astronaut xmastree wizard'), nameFx: these('gold rainbow')
     };
-    const taken = [];   // what you had on that you need to win now
+    const taken = [];
     for (const k in MOVED) { const id = equip()[k]; if (MOVED[k].has(id)) { setEquip(k, PRE[k] + id); taken.push(k); } }
 
-    // pixel art helpers
     function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     const mix = (a, b, t) => { const p = x => [parseInt(x.slice(1, 3), 16), parseInt(x.slice(3, 5), 16), parseInt(x.slice(5, 7), 16)]; const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 
-    // capes
-    // Each design paints the 10×16 outside of the cape; the lining, edges and top are filled in from its colors.
-    // The texture uses the usual cape layout (outside at 1,1; lining at 12,1; sides at 0 and 11; top and bottom on row 0).
     const OWN = [
         { id: 'frost', name: 'Frost', base: '#9fd3f5', dark: '#4f87b8', paint(p) {
             for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) p(x, y, y < 2 ? '#c4e6fb' : '#9fd3f5');
@@ -107,7 +99,7 @@
             cv.width = 64 * k; cv.height = 32 * k;
             const box = (a, b, w, hh, col) => { x.fillStyle = col; x.fillRect(a * k, b * k, w * k, hh * k); };
             box(0, 0, 23, 17, c.base);
-            box(12, 1, 10, 16, mix(c.dark, c.base, 0.35)); box(13, 1, 8, 15, c.dark);   // lining with a lighter rim
+            box(12, 1, 10, 16, mix(c.dark, c.base, 0.35)); box(13, 1, 8, 15, c.dark);
             art(box);
             c._ok = true; for (const f of c._wait.splice(0)) f();
         };
@@ -119,7 +111,6 @@
         }
         return cv;
     }
-    // a picture of your own as a cape: the middle of it, cut to a cape's shape
     function pickCape() {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
         inp.onchange = () => {
@@ -143,7 +134,6 @@
         inp.click();
     }
     function wear(id) { setEquip('cape', id); if (id && !capeMod._on) Y.mods.setOn(capeMod, true); }
-    // what the previews need: the picture on the outside and a color for the rest
     function capeLook(c, done) {
         if (!c._im) { if (c.paint) { const k = c.px || 1, w = 10 * k, hh = 16 * k; c._im = document.createElement('canvas'); c._im.width = w; c._im.height = hh; c._im.getContext('2d').drawImage(capeCanvas(c), k, k, w, hh, 0, 0, w, hh); } else { c._im = new Image(); c._im.onload = () => { c._im.ok = true; for (const f of c._need.splice(0)) f(); }; c._need = []; c._im.src = capeUrl(c); } }
         if (!c.paint && !c._im.ok) { if (done) c._need.push(done); return null; }
@@ -152,7 +142,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // a cape mesh with the same size and pivot as Miniblox's own, cut into 16 rows so it can bend
     function capeGeometry(C) {
         const W = 0.6, T = 0.0375, ROWS = 16, top = 0.06, rh = 0.06;
         const pos = [], uv = [], idx = [];
@@ -160,10 +149,10 @@
         const quad = (a, b, c, d) => { const i = pos.length / 3; for (const q of [a, b, c, d]) { pos.push(q[0], q[1], q[2]); uv.push(U(q[3]), V(q[4])); } idx.push(i, i + 2, i + 1, i + 1, i + 2, i + 3); };
         for (let r = 0; r < ROWS; r++) {
             const y1 = top - r * rh, y2 = y1 - rh;
-            quad([-W / 2, y1, T / 2, 1, 1 + r], [W / 2, y1, T / 2, 11, 1 + r], [-W / 2, y2, T / 2, 1, 2 + r], [W / 2, y2, T / 2, 11, 2 + r]);            // outside
-            quad([W / 2, y1, -T / 2, 12, 1 + r], [-W / 2, y1, -T / 2, 22, 1 + r], [W / 2, y2, -T / 2, 12, 2 + r], [-W / 2, y2, -T / 2, 22, 2 + r]);     // lining
-            quad([-W / 2, y1, -T / 2, 0, 1 + r], [-W / 2, y1, T / 2, 1, 1 + r], [-W / 2, y2, -T / 2, 0, 2 + r], [-W / 2, y2, T / 2, 1, 2 + r]);         // left side
-            quad([W / 2, y1, T / 2, 11, 1 + r], [W / 2, y1, -T / 2, 12, 1 + r], [W / 2, y2, T / 2, 11, 2 + r], [W / 2, y2, -T / 2, 12, 2 + r]);         // right side
+            quad([-W / 2, y1, T / 2, 1, 1 + r], [W / 2, y1, T / 2, 11, 1 + r], [-W / 2, y2, T / 2, 1, 2 + r], [W / 2, y2, T / 2, 11, 2 + r]);
+            quad([W / 2, y1, -T / 2, 12, 1 + r], [-W / 2, y1, -T / 2, 22, 1 + r], [W / 2, y2, -T / 2, 12, 2 + r], [-W / 2, y2, -T / 2, 22, 2 + r]);
+            quad([-W / 2, y1, -T / 2, 0, 1 + r], [-W / 2, y1, T / 2, 1, 1 + r], [-W / 2, y2, -T / 2, 0, 2 + r], [-W / 2, y2, T / 2, 1, 2 + r]);
+            quad([W / 2, y1, T / 2, 11, 1 + r], [W / 2, y1, -T / 2, 12, 1 + r], [W / 2, y2, T / 2, 11, 2 + r], [W / 2, y2, -T / 2, 12, 2 + r]);
         }
         const yb = top - ROWS * rh;
         quad([-W / 2, top, -T / 2, 1, 0], [W / 2, top, -T / 2, 11, 0], [-W / 2, top, T / 2, 1, 1], [W / 2, top, T / 2, 11, 1]);
@@ -176,19 +165,15 @@
         return g;
     }
     let THREE = null;
-    Y.three().then(c => { THREE = c; }).catch(() => { /* capes stay off */ });
+    Y.three().then(c => { THREE = c; }).catch(() => {});
 
     const myModel = () => { try { const g = G(); const me = g.world.entities.get(g.player.id); return me && me.mesh && me.mesh.body ? me.mesh : null; } catch (e) { return null; } };
-    // everybody's capes: yours, and the ones other YetiClient players picked (online.js)
-    const CAPES_ON = new Map();   // model -> { group, id, theirs: Miniblox's own cape, which is hidden meanwhile }
+    const CAPES_ON = new Map();
     const CLEAR = o => o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });
-    // The game darkens the skin's material for shade and night and turns it red when somebody is hit. `unlit` keeps it from
-    // doing that a second time to ours, which takes the skin's color right before it is drawn instead.
     function litLike(mesh, skin) {
         mesh.userData.unlit = true;
         mesh.onBeforeRender = () => { const s = skin(); if (s && s.material && s.material.color) mesh.material.color.copy(s.material.color); };
     }
-    // On low graphics Miniblox leaves out everybody's hats and capes. These stay, but never on somebody who is invisible or spectating.
     const onlyIf = (o, f) => Object.defineProperty(o, 'visible', { configurable: true, get: f, set() {} });
     const seen = m => !m.renderArmorOnly && !(m.entity && m.entity.isSpectator && m.entity.isSpectator());
     function dropCape(m) {
@@ -198,20 +183,18 @@
         if (m.capeMesh === c.group) m.capeMesh = c.theirs || undefined;
         if (c.theirs) c.theirs.visible = true;
     }
-    // How big your cape and hat are, in percent. While you drag it changes for you, the others get it when you let go.
     const pct = v => Math.min(150, Math.max(50, Math.round((+v || 100) / 5) * 5)), size = { cape: pct(equip().capeSize), hat: pct(equip().hatSize) };
     function putCape(m, id, me, big) {
         const cape = capeById(id); if (!cape) return;
         let c = CAPES_ON.get(m);
         if (!c) {
             const C = THREE;
-            // borrow the skin's material so the cape is lit the same way as the player
             let skin = null;
             m.body.traverse(o => { if (!skin && o.isMesh && o.material && !Array.isArray(o.material) && o.material.map) skin = o.material; });
             if (!skin) return;
-            if (!cape._ok) { capeCanvas(cape, syncCape); return; }   // still decoding
+            if (!cape._ok) { capeCanvas(cape, syncCape); return; }
             const tex = new C.Texture(capeCanvas(cape)), fine = cape.px >= 4;
-            tex.magFilter = 1003; tex.minFilter = fine ? 1008 : 1003;   // crisp up close; detailed ones are smoothed far away
+            tex.magFilter = 1003; tex.minFilter = fine ? 1008 : 1003;
             tex.generateMipmaps = fine; tex.colorSpace = skin.map.colorSpace; tex.needsUpdate = true;
             const mat = skin.clone(); mat.map = tex; mat.side = 2; mat.needsUpdate = true;
             const mesh = new C.Mesh(capeGeometry(C), mat);
@@ -223,13 +206,11 @@
             if (!me) onlyIf(grp, () => seen(m) && !(m.elytraMesh && m.elytraMesh.visible));
             CAPES_ON.set(m, c = { group: grp, id, theirs: null });
         }
-        // Miniblox may hand the model its own cape later (it loads in the background): keep that one hidden
         if (m.capeMesh && m.capeMesh !== c.group) { c.theirs = m.capeMesh; c.theirs.visible = false; }
         if (c.group.parent !== m.body) m.body.add(c.group);
         c.group.cape.scale.set(big, big, 1);
-        m.capeMesh = c.group;   // so the game swings it when they walk, sneak or fly, and hides it when they are invisible
+        m.capeMesh = c.group;
     }
-    // what each model should wear: [model, id, is it you]
     function wearers(mod, k, others) {
         const out = new Map();
         if (!mod || !mod._on || !THREE || !Y.inWorld()) return out;
@@ -253,10 +234,9 @@
     Y.on('others', () => { syncCape(); syncHat(); });
     Y.on('equip', k => { if (k === 'cape') syncCape(); });
 
-    // hats: one mesh on the head, lit like the skin
-    const HATS = Y.hatData.list, HATS_ON = new Map();   // model -> { mesh, id, me, theirs: Miniblox's own hat }
+    const HATS = Y.hatData.list, HATS_ON = new Map();
     const hatById = Y.hatData.find;
-    if (equip().hat && !hatById(equip().hat)) setEquip('hat', '');   // a hat that isn't in the client anymore
+    if (equip().hat && !hatById(equip().hat)) setEquip('hat', '');
     function hatGeometry(C, d) {
         const pos = [], uv = [], idx = [], W = d.atlas.width, H = d.atlas.height;
         const CORNER = { front: [1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], right: [1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0], left: [0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1], back: [0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], top: [1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0], bottom: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1] };
@@ -297,11 +277,10 @@
             HATS_ON.set(m, s = { mesh, id, look: b, theirs: null });
         }
         if (s.mesh.parent !== m.headPivot) m.headPivot.add(s.mesh);
-        // Miniblox's own hat would poke through
         if (m.hatMesh && m.hatMesh !== s.mesh) { s.theirs = m.hatMesh; s.theirs.visible = false; }
         if (me) s.mesh.visible = head.visible !== false;
         else m.hatMesh = s.mesh;
-        const h = (m.skinnedArmor || m.armorMesh || {}).helmet, big = !!(h && h.visible);   // a helmet needs a little more room
+        const h = (m.skinnedArmor || m.armorMesh || {}).helmet, big = !!(h && h.visible);
         const [x, y, z, up] = Y.figure.hatFit(s.look, grown), k = big ? 1.1 : 1;
         s.mesh.scale.set(x * k, y * k, z * k); s.mesh.position.y = big ? up * k - 0.025 : up;
     }
@@ -318,7 +297,6 @@
     });
     Y.on('tick', syncHat);
     Y.on('equip', k => { if (k === 'hat') syncHat(); });
-    // things you can dye remember their color
     const inColor = id => { const c = (Y.data('dyes') || {})[id], d = hatById(id); return d && d.tint && c ? id + '-' + c : id; };
     const plainId = id => { const d = hatById(id); return d ? d.of || d.id : ''; };
     function dye(color) {
@@ -326,15 +304,13 @@
         Y.data('dyes', Object.assign({}, Y.data('dyes'), { [id]: c }));
         setEquip('hat', id + '-' + c);
     }
-    // skins.js does the rest
     function wearSkin(id) { setEquip('skin', id); if (id && !Y.skin.mod._on) Y.mods.setOn(Y.skin.mod, true); }
     if (equip().skin && !Y.skin.find(equip().skin)) setEquip('skin', '');
     function wearHat(id) { setEquip('hat', id); if (id && !hatMod._on) Y.mods.setOn(hatMod, true); }
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // wavy cape
-    const BASE = new WeakMap();   // geometry -> its resting vertex positions
+    const BASE = new WeakMap();
     function capeMeshOf(obj) { if (!obj) return null; if (obj.isMesh) return obj; return (obj.children || []).find(c => c.isMesh) || null; }
     function baseOf(g) {
         let b = BASE.get(g);
@@ -398,7 +374,6 @@
         ]
     });
 
-    // name styles
     const FX = [
         { id: 'frost', name: 'Frost Shimmer' },
         { id: 'aurora', name: 'Aurora' },
@@ -419,11 +394,8 @@
 @keyframes yt-nfx{from{background-position:0 0}to{background-position:-220% 0}}`;
     const nameOf = () => { try { const p = P(); return String((p && (p.name || (p.profile && p.profile.username))) || '').trim(); } catch (e) { return ''; } };
     function styleCss() { if (!document.getElementById('yt-nfx-css')) { const st = document.createElement('style'); st.id = 'yt-nfx-css'; st.textContent = NCSS; (document.head || document.documentElement).appendChild(st); } }
-    Y.nameFx = { list: FX, css: styleCss, mine: () => worn('nameFx'), myName: () => { try { return P().profile.username || nameOf(); } catch (e) { return nameOf(); } } };   // namecolors.js puts them on names
+    Y.nameFx = { list: FX, css: styleCss, mine: () => worn('nameFx'), myName: () => { try { return P().profile.username || nameOf(); } catch (e) { return nameOf(); } } };
 
-    // backgrounds
-    // Miniblox's own title screen keeps a custom picture (Settings -> Title Screen). Yeti hands its pictures to the
-    // same store, so they show up exactly where Miniblox's would and its Reset button still works.
     const BGS = [
         { id: 'yeti-night', name: 'Snowy Yeti', v: 'night' },
         { id: 'yeti-dawn', name: 'Yeti at Dawn', v: 'dawn' },
@@ -439,10 +411,9 @@
     async function setTitle(url) {
         const s = await store();
         try { localStorage.setItem(TKEY, url); localStorage.removeItem(DKEY); } catch (e) { Y.toast('That picture is too big to save'); return false; }
-        if (s) { try { if (s.current) { s.previous = s.current; s.previousDepth = s.currentDepth; } s.current = url; s.currentDepth = null; s.emit(); } catch (e) { /* shows after a reload */ } }
+        if (s) { try { if (s.current) { s.previous = s.current; s.previousDepth = s.currentDepth; } s.current = url; s.currentDepth = null; s.emit(); } catch (e) {} }
         return true;
     }
-    // Miniblox brightens its own panorama with a strong filter; a picture you chose should look like the picture
     function bgCss() {
         let st = document.getElementById('yt-bg-css');
         const id = equip().bg;
@@ -451,7 +422,6 @@
         st.textContent = 'img.titleBg{filter:none!important' + (id === 'upload' ? '' : ';image-rendering:pixelated') + '}';
     }
     Y.on('equip', k => { if (k === 'bg') bgCss(); });
-    // reset in Miniblox's own settings
     try { if (equip().bg && !localStorage.getItem(TKEY)) setEquip('bg', ''); } catch (e) {}
     bgCss();
     async function resetTitle() {
@@ -460,7 +430,6 @@
         else { try { localStorage.removeItem(TKEY); localStorage.removeItem(DKEY); } catch (e) {} }
         setEquip('bg', '');
     }
-    // shrinks a picture to at most 1920 wide and stores it as JPEG, like Miniblox does with its own captures
     function fitImage(file) {
         return new Promise((res, rej) => {
             const url = URL.createObjectURL(file), img = new Image();
@@ -484,7 +453,6 @@
         inp.click();
     }
 
-    /* The snowy Yeti scene: 480×270 pixel art, scaled up 4× with hard edges. Sky bands are dithered like old games. */
     const YETI_HALF = [
         '..........WWWWWW', '........WWWWWWWW', '......WWWWWWWWWW', '.....WWWWWWWWWWW', '....wWWWWWWWWWWW',
         '....WWWWbbbbbbbb', '...wWWWbBBBBBBBB', '...WWWbBBBkkBBBB', '...WWWbBBBkeBBBB', '...wWWbBBBkkBBBB',
@@ -512,7 +480,6 @@
             const f = y / skyH * (SKY.length - 1), i = Math.floor(f), fr = f - i;
             for (let a = 0; a < Wd; a++) px(a, y, fr * 16 > bayer[y & 3][a & 3] + 0.5 ? SKY[Math.min(i + 1, SKY.length - 1)] : SKY[i]);
         }
-        // stars, moon or sun
         const starN = v === 'dawn' ? 40 : 160;
         for (let i = 0; i < starN; i++) { const a = Math.floor(R() * Wd), b = Math.floor(R() * (v === 'dawn' ? 70 : 140)); px(a, b, R() < 0.15 ? '#ffe9a0' : R() < 0.5 ? '#c9d6ff' : '#ffffff'); if (R() < 0.08) { px(a + 1, b, '#7f8fc0'); px(a - 1, b, '#7f8fc0'); px(a, b + 1, '#7f8fc0'); px(a, b - 1, '#7f8fc0'); } }
         if (v === 'night' || v === 'aurora') {
@@ -530,7 +497,6 @@
                 for (let b = 0; b < len; b++) if ((a + b) % (b > len * 0.6 ? 3 : 1) === 0) px(a, y0 + b, c);
             }
         }
-        // mountain ridges
         const ridge = (baseY, amp, rough, col, snow, seed) => {
             const r = rng(seed); let y = baseY; const ys = [];
             for (let a = 0; a < Wd; a++) { y += (r() - 0.5) * rough; y += (baseY - y) * 0.04; const peak = Math.sin(a * 0.018 + seed) * amp; ys.push(Math.round(y - peak)); }
@@ -541,12 +507,10 @@
         const mid = { night: ['#1c2a52', '#e8eefa'], dawn: ['#4d3a6a', '#f8e4dc'], aurora: ['#141f42', '#cfdcf2'] }[v];
         ridge(150, 34, 3, far[0], far[1], 3);
         ridge(178, 22, 4, mid[0], mid[1], 9);
-        // snowy ground with drifts
-        const snow = { night: ['#8fa5cb', '#7a91ba', '#647ba6'], dawn: ['#c4a3b5', '#ab8aa2', '#8e6f8e'], aurora: ['#7794be', '#617dab', '#4b6592'] }[v];   // dim, so white menu text stays readable on it
+        const snow = { night: ['#8fa5cb', '#7a91ba', '#647ba6'], dawn: ['#c4a3b5', '#ab8aa2', '#8e6f8e'], aurora: ['#7794be', '#617dab', '#4b6592'] }[v];
         const gy = a => Math.round(206 + Math.sin(a * 0.02) * 5 + Math.sin(a * 0.07 + 1) * 2);
         for (let a = 0; a < Wd; a++) { const y0 = gy(a); rect(a, y0, 1, Ht - y0, snow[0]); px(a, y0, '#ffffff'); }
         for (let i = 0; i < 260; i++) { const a = Math.floor(R() * Wd), b = gy(a) + 3 + Math.floor(R() * 60); if (b < Ht) px(a, b, R() < 0.6 ? snow[1] : '#c9d8ef'); }
-        // the hill the Yeti stands on: its top sits in the one gap the main menu leaves open
         const hillY = a => { const s = t => t * t * (3 - 2 * t), k = a < 292 ? s(clamp((a - 196) / 96, 0, 1)) : 1, r = a > 366 ? (a - 366) * 0.16 : 0; return Math.round(gy(a) + (114 - gy(a)) * k + r + Math.sin(a * 0.11) * 1.5 * k); };
         for (let a = 196; a < Wd; a++) {
             const y0 = hillY(a), y1 = gy(a); if (y0 >= y1) continue;
@@ -554,7 +518,6 @@
             rect(a, y0, 1, 2, '#eef4ff');
         }
         for (const [a, b, w] of [[236, 168, 9], [268, 146, 7], [402, 150, 10], [440, 176, 8], [350, 158, 8], [306, 182, 11]]) { rect(a, b, w, 3, '#46506e'); rect(a + 1, b - 1, w - 2, 1, '#eef4ff'); rect(a + 2, b + 3, w - 4, 1, '#333b55'); }
-        // pine trees with snow on the branches
         const tree = (cx, by, s, dark) => {
             rect(cx - 1, by - 3, 2, 3, '#3a2a22');
             for (let tier = 0; tier < 3; tier++) {
@@ -565,14 +528,12 @@
         };
         const tc = v === 'dawn' ? '#2d3c3a' : '#16302f';
         for (const [cx, s] of [[18, 4], [44, 3], [150, 3], [176, 4], [214, 3], [262, 2], [430, 4], [458, 3], [470, 2]]) tree(cx, (cx > 200 ? hillY(cx) : gy(cx)) + 2, s, tc);
-        // a cabin with a warm window and smoke
         const cxb = 96, cyb = gy(96) + 1;
         rect(cxb - 22, cyb - 22, 44, 22, '#5a3a28'); for (let r = 0; r < 22; r += 4) rect(cxb - 22, cyb - 22 + r, 44, 1, '#4a2f20');
         for (let r = 0; r < 14; r++) rect(cxb - 26 + r, cyb - 22 - r, 52 - r * 2, 1, r < 3 ? '#ffffff' : '#e8eefa');
         rect(cxb - 6, cyb - 15, 10, 8, '#ffd27a'); rect(cxb - 1, cyb - 15, 1, 8, '#5a3a28'); rect(cxb - 6, cyb - 11, 10, 1, '#5a3a28');
         rect(cxb + 12, cyb - 38, 5, 10, '#6b6b78'); rect(cxb + 12, cyb - 39, 5, 2, '#ffffff');
         for (let i = 0; i < 6; i++) rect(cxb + 13 + Math.round(Math.sin(i) * 3), cyb - 44 - i * 6, 4 - (i > 3 ? 1 : 0), 3, 'rgba(220,226,240,' + (0.6 - i * 0.08) + ')');
-        // the Yeti, big enough that its face shows between Miniblox's cards and side panel
         const YS = 2, art = YETI_HALF.map(r => r + r.split('').reverse().join(''));
         const pal = { W: '#f4f7ff', w: '#cfdcee', B: '#8fb8de', b: '#6e98c4', k: '#1a1f33', e: '#ffffff', m: '#2b2f4a', t: '#ffffff', r: '#d33b35', R: '#9c2722' };
         const yx = 292, yy = 117 - art.length * YS;
@@ -580,15 +541,12 @@
         const sprite = (rows, ox, oy) => rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) {
             const k = row[c], col = pal[k]; if (!col) continue;
             rect(ox + c * YS, oy + r * YS, YS, YS, col);
-            // tufts of fur and knit, so it is not made of flat squares
             const alt = { W: ['#ffffff', '#e2eaf7'], w: ['#e4edf8', '#b9cae0'], B: ['#9cc4e8', '#84add4'], r: ['#e04a43', '#b9322c'] }[k];
             if (alt && R() < 0.4) px(ox + c * YS + Math.floor(R() * YS), oy + r * YS + Math.floor(R() * YS), alt[R() < 0.5 ? 0 : 1]);
         } });
         sprite(art, yx, yy);
         if (v === 'night') { const hat = YETI_HAT.map(r => r + r.split('').reverse().join('')); sprite(hat, yx, yy - 5 * YS); rect(yx + 29, yy - 8 * YS, 6, 6, '#ffffff'); rect(yx + 30, yy - 8 * YS + 5, 5, 1, '#cfdcee'); }
-        // falling snow
         for (let i = 0; i < 220; i++) { const a = Math.floor(R() * Wd), b = Math.floor(R() * Ht), s = R() < 0.2 ? 2 : 1; rect(a, b, s, s, R() < 0.3 ? 'rgba(255,255,255,.6)' : '#ffffff'); }
-        // scale up with hard edges
         const big = document.createElement('canvas'); big.width = 1920; big.height = 1080;
         const bx = big.getContext('2d'); bx.imageSmoothingEnabled = false; bx.drawImage(cv, 0, 0, 1920, 1080);
         return { small: cv, big };
@@ -612,7 +570,6 @@
     });
     Y.background = { set: setTitle, reset: resetTitle, use: useBg, pick: pickImage, draw: drawScene };
 
-    // the page in the menu
     const PCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6.8px}
@@ -648,20 +605,17 @@
 .yt-capebtn .yt-rarity{margin-top:-2px}
 .yt-dye{width:34px;height:20px;flex:none}`;
     const V = { tab: 'skin', group: '', find: '', hats: '', rare: '' };
-    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Events'];
-    // what other players get to see: only things from the lists, and only what is switched on
+    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Combat', 'Events'];
     function shown() {
         const c = worn('cape'), d = worn('hat');
         return { skin: Y.skin.mod._on ? worn('skin') : '', cape: capeMod._on && c !== 'own' && capeById(c) ? c : '', hat: hatMod._on && hatById(d) ? d : '', nameFx: Y.mods.isOn('namecolor') ? worn('nameFx') : '', size: size.cape === 100 && size.hat === 100 ? '' : size.cape + ',' + size.hat };
     }
-    // what you have on, or the thing the mouse is over
     const TRY = { skin: null, cape: null, hat: null };
     function outfit(over) {
         const c = capeById(over && over.cape !== undefined ? over.cape : worn('cape')), d = hatById(over && over.hat !== undefined ? over.hat : worn('hat'));
         const cape = c && capeLook(c), s = TRY.skin && Y.skin.look(Y.skin.find(TRY.skin));
         return { ...(s ? { skin: s } : {}), cape: cape ? { ...cape, size: size.cape / 100 } : null, hat: d ? { ...Y.hatData.build(d), size: size.hat / 100 } : null };
     }
-    // you in front of a mirror, next to the list
     function mirror(back) {
         const box = h('<div class="yt-mirror"></div>');
         const st = Y.figure.stage({ w: 174, h: 262, yaw: back ? Math.PI - 0.5 : 0.45, get box() { return size.hat > 115 && worn('hat') ? [-0.86, 0.86, -0.92, 2.2] : [-0.74, 0.74, -0.92, 1.76]; }, look: t => { const o = outfit({ cape: TRY.cape === null ? undefined : TRY.cape, hat: TRY.hat === null ? undefined : TRY.hat }); o.sway = 0.05 + Math.sin(t * 1.7) * 0.05; return o; } });
@@ -689,12 +643,12 @@
         fill(); box.fill = fill;
         return box;
     }
-    let pageBox = null;   // the open list and mirror, so putting something on doesn't rebuild the page
+    let pageBox = null;
     Y.on('equip', k => {
         if (!pageBox || !pageBox.isConnected || !/^(skin|cape|hat)$/.test(k)) return;
         const now = k === 'hat' ? plainId(worn('hat')) : worn(k);
         for (const b of pageBox.querySelectorAll('[data-' + k + ']')) b.classList.toggle('on', b.dataset[k] === now);
-        if (document.activeElement && document.activeElement.classList.contains('yt-dye') && pageBox.contains(document.activeElement)) return;   // the color window is open
+        if (document.activeElement && document.activeElement.classList.contains('yt-dye') && pageBox.contains(document.activeElement)) return;
         const m = pageBox.querySelector('.yt-mirror'); if (m) m.fill();
     });
     function redraw() { try { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'cosmetics') { Y.menu._keepScroll = true; Y.menu.refresh(); } } catch (e) {} }
@@ -708,7 +662,6 @@
         return t;
     }
     const lock = id => owned(id) ? '' : Y.icon('medal', '#fff', 11);
-    // in "All": what you got from events comes first, what you don't have is only on the Events tab
     const yoursFirst = list => [...list.filter(x => isEvent(x.id) && owned(x.id)), ...list.filter(x => !isEvent(x.id))];
     const rare = (kind, x) => Y.rarity.of(kind, x.id, x.group), tag = (kind, x) => Y.rarity.tag(rare(kind, x));
     const fits = (kind, x) => !V.rare || rare(kind, x).id === V.rare;
@@ -804,15 +757,12 @@
             }
         }
     });
-    // what events can give away. The emotes are in emotes.js
     const EVENT = [...CAPES.map(c => ['cape', c]), ...HATS.map(d => ['hat', d]), ...FX.map(f => ['name style', f])].filter(([, x]) => isEvent(x.id)).map(([kind, x]) => ({ id: x.id, name: x.name, kind }));
-    // a small picture of one of them, or nothing for a name style
     function preview(host, id) {
         const c = capeById(id), d = c ? null : hatById(id); if (!c && !d) return null;
         const cv = Y.figure.picture(host, { w: 54, h: 62, yaw: c ? Math.PI - 0.38 : 0.5, spin: 0.7, shadow: false, box: c ? [-0.62, 0.62, -0.84, 0.94] : Y.figure.HEAD, look: () => { if (d) return { hat: Y.hatData.build(d) }; const cape = capeLook(c, () => cv.redraw()); return cape ? { cape, sway: 0.03 } : null; } });
         return cv;
     }
-    // something came in or was taken back
     if (taken.length) {
         const off = Y.on('tick', () => {
             if (!Y.game() || Y.inWorld() || document.querySelector('.yt-offer')) return; off();

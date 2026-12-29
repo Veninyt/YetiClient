@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// More performance mods. Each one goes after something that showed up in Miniblox's own profiler.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -15,13 +14,9 @@
     const P = () => { const g = G(); return g && g.player; };
     const none = () => {};
 
-    // FPS counted here, so far away mobs can be animated less the more frames you have
     let fps = 60, n = 0, acc = 0, frame = 0;
     Y.on('frame', dt => { frame++; n++; acc += dt; if (acc >= 1) { fps = Math.round(n / acc); n = 0; acc = 0; } });
 
-    // minimap
-    // Four times a second it looks up 384 columns of blocks again in case one changed, which is a small freeze
-    // each time. This does fewer per round. Ground you walk into is new to the map and is still read at once.
     const ALL = 384;
     const mapMod = Y.define({
         id: 'minimapfps', name: 'Lighter Minimap', item: 'item_frame', cat: 'perf', defaultOn: true,
@@ -50,7 +45,7 @@
         const sample = m.sampleColumn, build = m.rebuildTerrain;
         let old = 0, n = 0;
         m.rebuildTerrain = function (w, x, z, r) {
-            n = 0; old = Math.min(ALL, (r * 2 + 1) ** 2);   // the re-checks come first, new ground after them
+            n = 0; old = Math.min(ALL, (r * 2 + 1) ** 2);
             try { return build.call(this, w, x, z, r); } finally { old = 0; }
         };
         m.sampleColumn = function (w, x, z) {
@@ -59,7 +54,6 @@
         };
     }
 
-    // chests, signs, heads and banners
     const teMod = Y.define({
         id: 'chestcull', name: 'Hidden Chests', item: 'chest', cat: 'perf', defaultOn: true,
         desc: 'Chests, signs and heads you can\'t see stop using FPS.',
@@ -75,8 +69,6 @@
             orig.apply(this, arguments);
             if (!teMod._on) return;
             const p = P(), at = p && p.pos, far = teMod.o.dist < 16 && at ? teMod.o.dist ** 2 : 0;
-            // Only go over the values. The keys of this map are packed numbers, not positions, and anything that
-            // throws in here stops the whole picture.
             for (const m of this.tileEntityModels.values()) {
                 if (far && m.visible && m.pos) {
                     const x = m.pos.x + 0.5 - at.x, y = m.pos.y + 0.5 - at.y, z = m.pos.z + 0.5 - at.z;
@@ -91,7 +83,6 @@
         Object.defineProperty(t, '__ytCull', { value: true });
     }
 
-    // name tags (Miniblox collects them here every frame, then moves one page element for each)
     let tags = null, Pos = null;
     const near = { on: false, ids: new Set(), look: null, off: false, all: false, dim: new Map(), copy: new Map() };
     const plain = e => Y.strip((e.profile && e.profile.username) || e.name || '').trim();
@@ -105,14 +96,13 @@
             { id: 'walls', label: 'Tags behind walls', type: 'bool', def: true },
             { id: 'look', label: 'Always the one I look at', desc: 'Also when it\'s too far away.', type: 'bool', def: true },
             { id: 'yeti', label: 'Always other YetiClient players', type: 'bool', def: false, get hidden() { return !Y.online; } },
-            { id: 'keep', label: 'Always these players', type: 'list', def: [], placeholder: 'player name', empty: 'Nobody yet', suggest: () => { const me = P(), out = []; try { for (const e of G().world.entities.values()) if (e.profile && e.id !== me.id) out.push(plain(e)); } catch (e) { /* menu */ } return out.filter(Boolean).sort(); } },
+            { id: 'keep', label: 'Always these players', type: 'list', def: [], placeholder: 'player name', empty: 'Nobody yet', suggest: () => { const me = P(), out = []; try { for (const e of G().world.entities.values()) if (e.profile && e.id !== me.id) out.push(plain(e)); } catch (e) {} return out.filter(Boolean).sort(); } },
             { id: 'own', label: 'My own tag', desc: 'In third person.', type: 'bool', def: true },
             { id: 'size', label: 'Tag size', type: 'range', min: 50, max: 200, step: 10, def: 100, fmt: v => v + '%' },
             { id: 'fade', label: 'Fade out far tags', type: 'bool', def: false }],
         keys: { hide: { label: 'Hide or show every tag', def: '', ctx: 'world', down() { near.off = !near.off; Y.toast(near.off ? 'Name tags are hidden' : 'Name tags are back'); } } },
         disable() { near.off = false; }
     });
-    // is there a full block between your eyes and their head?
     function hidden(w, a, b) {
         const dx = b.pos.x - a.pos.x, dy = b.pos.y + (b.height || 1.8) * 0.9 - a.pos.y - 1.6, dz = b.pos.z - a.pos.z, n = Math.ceil(Math.hypot(dx, dy, dz) * 2.5);
         for (let i = 1; i < n; i++) {
@@ -123,7 +113,7 @@
     }
     function pickTags(p, w, list) {
         const o = tagMod.o, far = o.dist ** 2, keep = new Set((o.keep || []).map(n => String(n).toLowerCase())), ids = new Set();
-        let players = 0; try { players = G().playerList.playerDataMap.size; } catch (e) { /* loading */ }
+        let players = 0; try { players = G().playerList.playerDataMap.size; } catch (e) {}
         near.all = players < o.start; near.dim.clear();
         list.sort((a, b) => a[0] - b[0]);
         for (const [d, e] of list) {
@@ -133,13 +123,12 @@
             const name = isPlayer && (keep.size || o.yeti) ? plain(e) : '';
             if (name && (keep.has(name.toLowerCase()) || o.yeti && Y.online && Y.online.has(name))) { ids.add(e.id); continue; }
             if (d >= far || ids.size >= o.max) continue;
-            try { if (!o.walls && Pos && hidden(w, p, e)) continue; } catch (er) { /* that chunk isn't there */ }
+            try { if (!o.walls && Pos && hidden(w, p, e)) continue; } catch (er) {}
             ids.add(e.id);
         }
         if (o.own) ids.add(p.id);
         near.ids = ids;
     }
-    // the one closest to the crosshair, at any distance
     let lookAt = 0;
     Y.on('frame', (dt, t) => {
         if (!near.on || t < lookAt) return;
@@ -168,7 +157,7 @@
             if (!near.on) return orig.call(this, id, data);
             if (near.off || !near.ids.has(id) && id !== near.look) return;
             const k = tagMod.o.size / 100, f = id === near.look ? undefined : near.dim.get(id);
-            if (data && (k !== 1 || f !== undefined)) {   // a copy, the game keeps using its own one
+            if (data && (k !== 1 || f !== undefined)) {
                 let c = near.copy.get(id); if (!c) { if (near.copy.size > 200) near.copy.clear(); near.copy.set(id, c = {}); }
                 Object.assign(c, data); c.scale = (data.scale || 1) * k; if (f !== undefined) c.opacity = (data.opacity === undefined ? 1 : data.opacity) * f;
                 data = c;
@@ -180,7 +169,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // players and mobs far away
     const farMod = Y.define({
         id: 'faranim', name: 'Far Animations', item: 'armor_stand', cat: 'perf', defaultOn: true,
         desc: 'Players and mobs far away move at a lower frame rate.',
@@ -194,7 +182,7 @@
         m.render = function () {
             const f = m.__ytFar;
             if (f && f.every > 1 && (frame + e.id) % f.every) {
-                if (tags && tags.current.has(e.id)) tags.submit(e.id, m.nameTagData);   // the tag list starts empty every frame
+                if (tags && tags.current.has(e.id)) tags.submit(e.id, m.nameTagData);
                 return;
             }
             return orig.apply(this, arguments);
@@ -218,13 +206,11 @@
         if (near.on) pickTags(p, w, list);
     });
 
-    // particles
     const capMod = Y.define({
         id: 'particlecap', name: 'Particle Limit', item: 'gunpowder', cat: 'perf', defaultOn: false,
         desc: 'Limits how many particles there can be at once.',
         options: [{ id: 'max', label: 'At once', type: 'range', min: 0, max: 1000, step: 25, def: 200 }]
     });
-    // torch smoke, dripping leaves and so on. Miniblox looks at up to 1000 random blocks for these, 20 times a second.
     const fxMod = Y.define({
         id: 'blockfx', name: 'Fewer Block Effects', item: 'torch', cat: 'perf', defaultOn: false,
         desc: 'Less torch smoke, dripping water and other effects blocks make.',
@@ -235,7 +221,6 @@
         options: [{ id: 'hide', label: 'Hide', type: 'select', def: 'rain', choices: [['rain', 'Rain'], ['snow', 'Snow'], ['both', 'Rain and snow']] }]
     });
     const hides = kind => rainMod._on && (rainMod.o.hide === 'both' || rainMod.o.hide === kind);
-    // rain you can't see shouldn't splash or make noise. The Snow Theme turns rain into snow, same thing there.
     const dry = () => { if (hides('rain')) return true; const s = Y.mods.get('snow'); return !!(s && s._on && s.o.world); };
     let turn = 0;
     function hookWorld(w) {
@@ -252,7 +237,7 @@
             const orig = w.displayBarrierParticles;
             w.displayBarrierParticles = function () {
                 if (fxMod._on) {
-                    let bar = false; try { bar = P().getActiveItemStack().item.name === 'barrier'; } catch (e) {}   // barriers show up through this too
+                    let bar = false; try { bar = P().getActiveItemStack().item.name === 'barrier'; } catch (e) {}
                     const k = +fxMod.o.keep; if (!bar && (!k || ++turn % k)) return;
                 }
                 return orig.apply(this, arguments);
@@ -261,15 +246,12 @@
         }
         if (wt && !wt.__ytRain && typeof wt.update === 'function') {
             const orig = wt.update;
-            // hidden through the material: with the meshes themselves off, Miniblox would build them again every frame
             wt.update = function () {
                 for (const k of ['rain', 'snow']) if (this[k] && this[k].mesh) this[k].mesh.material.visible = !hides(k);
                 return orig.apply(this, arguments);
             };
             Object.defineProperty(wt, '__ytRain', { value: true });
         }
-        // The rain's sound and splashes come right after this in the world's update, and first ask how hard it rains.
-        // That one question gets a zero for an answer.
         if (w && !w.__ytDry && typeof w.updateWeatherStrengths === 'function' && typeof w.getRainStrength === 'function' && /updateWeatherStrengths\(\),[\w$]+\(this\)/.test(String(w.update))) {
             const step = w.updateWeatherStrengths, ask = w.getRainStrength;
             let next = false;
@@ -280,8 +262,6 @@
     }
     Y.on('join', w => { hookTiles(); hookWorld(w); });
 
-    // menus and the window being behind another one
-    // Both ask for a lower limit. It goes on top of the FPS setting, which stays what you set it to.
     const limits = new Map();
     let hooked = false;
     function hookFps() {
@@ -315,12 +295,10 @@
         const menu = inW && menuMod._on && !document.pointerLockElement && !Y.typing();
         menuSince = menu ? menuSince || t : 0;
         ask('menu', menu && t - menuSince > 150 ? +menuMod.o.cap : 0);
-        // a replay being recorded, or a stream running in the other window, should stay smooth
         const away = inW && bgMod._on && !document.hasFocus() && !(Y.recording && Y.recording()) && !Y.mods.isOn('streamer');
         awaySince = away ? awaySince || t : 0;
         ask('away', away && t - awaySince > 1500 ? +bgMod.o.cap : 0);
     });
-    // 1.3 and older changed the setting itself, and so did the Unlock FPS mod until 1.14. Put it back if that was still going on.
     Y.settingsReady().then(s => {
         const was = Y.data('menuFpsSaved'), before = Y.data('fpsWas');
         if (before && s && s.maxFramerate) { if (s.maxFramerate.value === 'Unlimited') s.maxFramerate.value = before; Y.data('fpsWas', null); }

@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Draws every emote as a strip of small box people, to check them without starting the game
 'use strict';
 const fs = require('fs'), zlib = require('zlib');
 function png(w, h, rgb) {
@@ -43,7 +42,6 @@ module.exports = (all, list, M, file, { qrot, qmul, add }) => {
                         for (let c = 0; c < 3; c++) rgb[k * 3 + c] = Math.min(255, col[c] * sh);
                     }
                 };
-                // the ground
                 for (let x = ox + 6; x < ox + CW - 6; x++) { const k = (oy0 + CH - 16) * W + x; rgb[k * 3] = 90; rgb[k * 3 + 1] = 90; rgb[k * 3 + 2] = 100; }
                 const tc = add(root, qrot(T, [0, M.hipDown, 0]));
                 box(tc, T, [-0.25, 0.25, -0.375, 0.375, -0.125, 0.125], [70, 170, 190]);

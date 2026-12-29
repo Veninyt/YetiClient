@@ -5,10 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Name Colors: pick how anybody's ranks and name look in the tab list, on name tags and in chat. Only you see it.
-//
-// The game cuts a line like "[YOUTUBE] Steve: hello" into <span data> pieces wherever the color changes, so the name can be
-// its own piece or sit in the same one as the message. Everything here works on the whole line and then finds the pieces.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -16,7 +12,6 @@
     const { h, esc } = Y, G = () => Y.game();
     const FX = Y.nameFx.list, low = s => String(s || '').trim().toLowerCase();
 
-    // what you picked: name -> { n: the name as written, c: name color, p: paid rank { t: text, c: color }, g: in-game rank }
     const ME = '@me', REST = '@rest';
     const saved = () => Y.data('names') || {};
     function lookOf(who, me) {
@@ -34,10 +29,8 @@
         scan();
     }
 
-    // Miniblox's own ranks and their colors
     const RANK = { owner: '#ff5555', admin: '#ff5555', mod: '#55ff55', helper: '#00ffff', youtube: '#e94d51', builder: '#4169e1', og: '#00ffff', retired: '#a020f0', eternus: '#ff2d55', immortal: '#ffa500', legend: '#55ff55', pro: '#ff55ff', bot: '#808080' };
 
-    // everybody on the server. Somebody's name can come with a rank from the planet in front, like "[Mayor] Steve"
     let book = new Map(), bookOf = null;
     function people() {
         let pl; try { pl = G().playerList; } catch (e) { return book; }
@@ -55,7 +48,6 @@
     }
     const myName = () => Y.nameFx.myName();
 
-    // where a line is shown
     let tagBox = null;
     function tags() {
         if (tagBox && tagBox.isConnected) return tagBox;
@@ -64,7 +56,7 @@
         return tagBox;
     }
     const inTab = new WeakSet();
-    function isTab(line) {   // rows in the tab list end in the ping
+    function isTab(line) {
         if (inTab.has(line)) return true;
         let e = line;
         for (let i = 0; i < 4 && e && e !== document.body; i++, e = e.parentElement) if (/\d\s*ms\s*$/.test(e.textContent || '')) { inTab.add(line); return true; }
@@ -72,7 +64,6 @@
     }
     const placeOf = line => line.closest('[data-chat-ui]') ? 'chat' : tags() && tagBox.contains(line) ? 'tags' : isTab(line) ? 'tab' : '';
 
-    // painting. The game's glow is a text shadow, and a filter on the shiny ranks, both in the old color
     const PROPS = ['color', '-webkit-text-fill-color', 'background-image', 'animation', 'text-shadow', 'filter'];
     const PLAIN = ['none', 'none', '0 1px 2px rgba(0,0,0,.8)', 'none'];
     function paint(el, color, fx) {
@@ -87,8 +78,8 @@
         delete el.dataset.ytNc;
     }
 
-    const kept = new WeakMap();   // piece -> { was: the game's text, now: ours }
-    const done = new WeakMap();   // line -> { sig, list }
+    const kept = new WeakMap();
+    const done = new WeakMap();
     const wasText = sp => { const k = kept.get(sp), t = sp.textContent; return k && k.now === t ? k.was : t; };
     function putBack(sp) {
         const k = kept.get(sp);
@@ -100,24 +91,21 @@
         return sp.dataset.ytNc === undefined || sp.classList.contains('yt-nfx') || sp.style.getPropertyPriority('color') === 'important';
     };
 
-    // the first name in a line, and the ranks in front of it
     function read(full, place) {
         const all = people(), word = /[\w.]{2,32}/g;
         for (let m; (m = word.exec(full));) {
             const p = all.get(m[0]) || all.get(m[0].replace(/\.+$/, '')); if (!p) continue;
             const at = m.index, lead = full.slice(0, at), paid = [], game = [];
             for (const b of lead.matchAll(/\[([^[\]]*)\]/g)) {
-                if (/^[\d:.\s]*$/.test(b[1])) continue;   // a time or a level
+                if (/^[\d:.\s]*$/.test(b[1])) continue;
                 (p.rank && low(b[1]) === low(p.rank) ? paid : game).push([b.index, b.index + b[0].length]);
             }
             if (!game.length && p.pre && lead.trimEnd().endsWith(p.pre)) { const e = lead.trimEnd().length; game.push([e - p.pre.length, e]); }
-            // a rank they don't have can go in front of the name, but not in the middle of a sentence
             const front = place !== 'chat' || (/^\s*[:>»]/.test(full.slice(at + p.name.length)) && !/[:>»]/.test(lead.replace(/\[[^\]]*\]/g, '')));
             return { p, at, paid, game, front };
         }
         return null;
     }
-    // [from, to, new text or null, color, name style]
     function changes(f, look, fx) {
         const out = [], end = f.at + f.p.name.length, before = f.game.length ? f.game[0][0] : f.at;
         for (const [spots, r, at] of [[f.paid, look.p, before], [f.game, look.g, f.at]]) {
@@ -135,7 +123,7 @@
             const mine = edits.filter(e => e[0] === e[1] ? e[0] >= start && e[0] < to : e[0] < to && e[1] > start);
             if (!mine.length) return;
             const a = start + t.length - t.trimStart().length, b = start + t.trimEnd().length;
-            if (mine.length === 1 && mine[0][0] !== mine[0][1] && mine[0][0] <= a && mine[0][1] >= b) {   // the whole piece
+            if (mine.length === 1 && mine[0][0] !== mine[0][1] && mine[0][0] <= a && mine[0][1] >= b) {
                 const e = mine[0];
                 if (e[2] !== null) { sp.textContent = e[0] >= start ? t.slice(0, a - start) + e[2] + t.slice(b - start) : ''; kept.set(sp, { was: t, now: sp.textContent }); }
                 paint(sp, e[3], e[4]);
@@ -174,7 +162,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // new lines are painted before the browser draws them, so the old rank never shows for a moment
     const eye = new MutationObserver(list => {
         const lines = new Set(), add = sp => { if (sp && sp.parentElement && sp.hasAttribute('data')) lines.add(sp.parentElement); };
         for (const r of list) {
@@ -183,7 +170,7 @@
             for (const n of r.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'SPAN') add(n); if (n.firstElementChild) n.querySelectorAll('span[data]').forEach(add); }
         }
         if (!lines.size) return;
-        for (const l of lines) { try { doLine(l); } catch (e) { /* the next scan gets it */ } }
+        for (const l of lines) { try { doLine(l); } catch (e) {} }
         eye.takeRecords();
     });
     let looking = false;
@@ -200,7 +187,6 @@
         if (!looking) { looking = true; eye.observe(document.body, { childList: true, subtree: true, characterData: true }); } else eye.takeRecords();
     }
 
-    // the page: a tab list where every row opens
     const PAGE = `
 .yt-pl{display:flex;flex-direction:column;gap:2px;padding:6px;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.1)}
 .yt-pl .r{display:flex;align-items:center;gap:8px;min-height:28px;padding:0 8px;background:rgba(255,255,255,.08);cursor:pointer;white-space:nowrap}
@@ -223,7 +209,7 @@
             const k = im.width / 64, c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
             c.drawImage(im, 8 * k, 8 * k, 8 * k, 8 * k, 0, 0, 8, 8); c.drawImage(im, 40 * k, 8 * k, 8 * k, 8 * k, 0, 0, 8, 8); return true;
         };
-        try { if (id && !draw()) { const m = Y.skins(); if (m && m.downloadSkin) Promise.resolve(m.downloadSkin(id)).then(draw).catch(() => {}); } } catch (e) { /* no picture */ }
+        try { if (id && !draw()) { const m = Y.skins(); if (m && m.downloadSkin) Promise.resolve(m.downloadSkin(id)).then(draw).catch(() => {}); } } catch (e) {}
         return cv;
     }
     Y.face = face;
@@ -289,7 +275,6 @@
         };
         box.oninput = () => { find = box.value.trim(); fill(); };
         fill();
-        // people come and go, but the list stays still while you type or pick a color
         const t = setInterval(() => { if (!list.isConnected) { clearInterval(t); return; } if (!list.contains(document.activeElement) && list.now !== [...people().keys()].join() + myName()) fill(); }, 1500);
         into.append(bar, list);
         const back = ui.buttonsRow('Put everything back', '', [{ label: 'Reset', onClick: () => { Y.data('names', {}); open = ''; scan(); fill(); } }]);
@@ -307,7 +292,6 @@
         firstRows: page,
         disable() { queueMicrotask(scan); }, onOption() { scan(); }
     });
-    // what was picked before the list was there
     if (!Y.data('names')) {
         const o = (id, def) => { const v = Y.mods.opt(mod, id); return v === undefined ? def : v; }, a = {}, was = {}, rest = {}, isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
         if (Y.mods.isOn(mod)) {
@@ -318,7 +302,7 @@
         for (const l of o('list', [])) { const [n, c, r] = String(l).trim().split(/\s+/); if (n && (isHex(c) || isHex(r))) a[low(n)] = Object.assign({ n }, isHex(c) && { c }, isHex(r) && { p: { c: r } }); }
         Y.data('names', a);
     }
-    setInterval(() => { try { scan(); } catch (e) { /* the page is changing */ } }, 500);
+    setInterval(() => { try { scan(); } catch (e) {} }, 500);
     Y.on('equip', k => { if (k !== 'nameFx') return; if (!mod._on && Y.nameFx.mine()) Y.mods.setOn(mod, true); scan(); });
     Y.on('earned', scan);
     Y.nameColors = { mod, scan, people, line: doLine };

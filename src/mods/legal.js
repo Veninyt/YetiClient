@@ -5,32 +5,28 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The terms, the privacy policy and the copyright notice, and the question whether somebody agrees to them.
-// The texts are in src/legal, tools/build.js puts them in here and next to the extension.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.legal || !Y.texts) return;
     const { esc, h } = Y;
-    const VERSION = 4;   // one higher when people should be asked again
-    const ONLINE = ['online', 'voice'];   // the mods that send something to other players
+    const VERSION = 4;
+    const ONLINE = ['online', 'voice'];
 
     const ok = () => (Y.data('terms') || {}).v === VERSION;
     const using = () => ONLINE.map(id => Y.mods.get(id)).filter(m => m && m._on);
     let card = null;
-    // online.js tells the Yeti server about both, so there is a record of who agreed and until when
     function agree() { Y.data('terms', { v: VERSION, on: Date.now() }); Y.store.save(false); paint(); Y.emit('terms', true); }
     function refuse() { Y.data('terms', { no: VERSION, off: Date.now() }); for (const m of using()) Y.mods.setOn(m, false); Y.store.save(false); paint(); Y.emit('terms', false); }
     function ask() {
         if (ok() || (card && card.isConnected)) return;
         const voice = !Y.mods.get('online');
-        const again = (Y.data('terms') || {}).v;   // agreed to an older version
+        const again = (Y.data('terms') || {}).v;
         const o = Y.offer({ id: 'terms', title: again ? 'The terms and the privacy policy changed' : voice ? 'Voice chat needs your OK' : 'Play together with other YetiClient players?',
             text: again ? (again < 2 ? 'New are events, ratings, reports and bans, and Spotify and YouTube in the music player. ' : again < 3 && !voice ? 'New: the Yeti server saves your player name and when you agreed or took it back, and only Venin sees that list. ' : '') + 'Voice chat has an auto mod now. While you talk it listens for slurs, on your own computer, and nothing you say is saved or sent for it. The online parts wait until you agree.' : (voice ? 'It sends your voice, your name and where you are to the voice chat relay. You have to be 13 or older.' : 'They see your Yeti skin, cape, hat and emotes, and you see theirs. For that, and for events, ratings and reports, the client sends your name and your world to the Yeti server. It also saves when you agreed.') + ' If you are fine with that, agree to the Terms and the Privacy Policy.',
             actions: [{ label: 'Agree', kind: 'go', onClick: agree }, { label: 'No thanks', onClick: refuse }, { label: 'Read them', onClick: () => { tab = 'PRIVACY'; asked = false; Y.menu.open('legal'); } }] });
         card = o && o.el;
     }
-    // once, when the mouse is free
     let asked = false;
     Y.on('tick', () => {
         if (card && ok()) { card.remove(); card = null; }
@@ -40,7 +36,6 @@
     });
     Y.on('mod', (m, on) => { if (on && ONLINE.includes(m.id) && !ok()) ask(); });
 
-    // texts: "# " starts a heading, "- " a list
     const link = s => esc(s).replace(/https:\/\/[^\s<]*[^\s<.,:;)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.replace(/^https:\/\//, '').replace(/\/$/, '')}</a>`);
     function article(name) {
         const box = h('<div class="yt-text"></div>');

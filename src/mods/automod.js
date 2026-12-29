@@ -5,19 +5,15 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Voice chat auto mod. While you talk, a small speech model on your own computer listens for slurs (src/auto-mod/listen.mjs).
-// All it ever tells the voice relay is that there was one, and the relay counts the warnings. No sound and no words are
-// saved or sent for this, and it only listens to you, never to the others.
 (function () {
     'use strict';
     const Y = window.__YETI__, V = window.__MBVC__;
     if (!Y || Y.automod || !V || !V.AudioEngine || V.version !== 'yeti') return;
     const { Link, AudioEngine } = V;
 
-    // about 24 MB, fetched the first time you talk to somebody and kept in the browser after that
     const FROM = 'https://raw.githubusercontent.com/Veninyt/YetiClient/v1.16.0/auto-mod/', SHELF = 'yeti-auto-mod';
     const FILES = {/* auto mod files */};
-    const PIECE = 7, TAIL = 0.6, PAUSE = 700, IDLE = 5 * 60000;   // seconds, seconds, ms, ms
+    const PIECE = 7, TAIL = 0.6, PAUSE = 700, IDLE = 5 * 60000;
     const E = { state: '', got: 0, all: Object.values(FILES).reduce((n, f) => n + f[1], 0), worker: null, busy: false, next: null, rest: 0, used: 0, tries: 0, retry: 0, heard: 0, maybe: 0 };
 
     const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -52,23 +48,21 @@
     function answer({ data }) {
         E.busy = false; E.heard++;
         if (data.error) { Y.WARN('auto mod', data.error); stop(); E.retry = Date.now() + 60000; return; }
-        E.rest = Date.now() + data.took * 0.5;   // slow computers get a break in between, the game comes first
+        E.rest = Date.now() + data.took * 0.5;
         if (!data.slur || !Link.online() || Link.muted()) return;
-        // 2 is certain. 1 is only probably, that needs a second one within ten minutes, and not the same one heard twice
         const t = Date.now(), ago = t - E.maybe;
         if (data.slur > 1 || ago > 9000 && ago < 600000) { E.maybe = 0; Link.sendJson({ t: 'slur' }); } else if (ago > 9000) E.maybe = t;
     }
     function listen(sound, rate) {
         if (!E.worker || Link.muted()) return;
-        if (E.busy || Date.now() < E.rest) { E.next = [sound, rate]; return; }   // only the newest piece waits
+        if (E.busy || Date.now() < E.rest) { E.next = [sound, rate]; return; }
         E.busy = true; E.next = null; E.worker.postMessage({ sound, rate }, [sound.buffer]);
     }
     setInterval(() => {
         if (E.next && !E.busy && Date.now() >= E.rest) listen(...E.next);
-        if (E.worker && !E.busy && Date.now() - E.used > IDLE) stop();   // gives the memory back when you stop talking for a while
+        if (E.worker && !E.busy && Date.now() - E.used > IDLE) stop();
     }, 250);
 
-    // what you say, in pieces: up to a break, or 7 seconds. The next piece starts a little earlier, so no word is cut in half
     let bits = [], many = 0, rate = 48000, timer = 0;
     function cut(more) {
         clearTimeout(timer); timer = 0;
@@ -78,7 +72,6 @@
         bits = tail ? [tail] : []; many = tail ? tail.length : 0;
         if (all.length > rate * 0.4) listen(all, rate);
     }
-    // called for every bit of sound that is sent, and with nothing when you stop
     AudioEngine.ear = ad => {
         if (!ad) { if (many && !timer) timer = setTimeout(cut, PAUSE); return; }
         E.used = Date.now();

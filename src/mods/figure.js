@@ -5,15 +5,12 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Draws your own player on a small canvas: skin, cape, hat and any emote pose. Used by the Cosmetics and Emotes pages.
-// Everything is a box seen without perspective, so each side is one stretched drawImage and no 3D scene is needed.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.figure) return;
     const G = () => Y.game();
 
-    // rotations as [x, y, z, w]
     const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     const turn = (q, x, y, z) => {
         const tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x);
@@ -22,9 +19,7 @@
     const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
     const spinX = a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
 
-    // your skin
     const SKIN = { id: '', cv: null, slim: false, k: 1, wait: new Set(), busy: false };
-    // white fur and a blue face, until the real skin is there
     function yetiSkin() {
         const cv = document.createElement('canvas'); cv.width = cv.height = 64;
         const c = cv.getContext('2d'); let s = 9;
@@ -42,7 +37,6 @@
         for (const p of [g && g.player && g.player.profile, g && g.profile, g && g.party && g.party.profile]) { const s = p && p.cosmetics && p.cosmetics.skin; if (s) return s; }
         return Y.data('lastSkin') || '';
     }
-    // the one you put on in the menu (skins.js), as long as you wear it
     function useSkin(cv, slim) {
         SKIN.own = !!cv; SKIN.id = '';
         if (cv) { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); Object.assign(SKIN, { cv: c, k: cv.width / 64, slim: !!slim }); for (const f of [...SKIN.wait]) { try { f(); } catch (e) { SKIN.wait.delete(f); } } }
@@ -62,13 +56,12 @@
             if (SKIN.own) return;
             Object.assign(SKIN, { id, cv, k, slim: !!s.skinny });
             for (const f of [...SKIN.wait]) { try { f(); } catch (e) { SKIN.wait.delete(f); } }
-        } catch (e) { /* keep the yeti */ } finally { SKIN.busy = false; }
+        } catch (e) {} finally { SKIN.busy = false; }
     }
-    // a skin as a canvas in today's square layout
     function square(im) {
         const k = Math.max(1, Math.round(im.width / 64)), cv = document.createElement('canvas'); cv.width = cv.height = 64 * k;
         const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0);
-        if (im.height < im.width) {   // the old half height skins: the left arm and leg are mirrored right ones
+        if (im.height < im.width) {
             const flip = (sx, sy, dx, dy) => { for (const [a, b, w, h, t] of [[4, 0, 4, 4, 4], [8, 0, 4, 4, 8], [0, 4, 4, 12, 8], [4, 4, 4, 12, 4], [8, 4, 4, 12, 0], [12, 4, 4, 12, 12]]) { c.save(); c.translate((dx + t + w) * k, (dy + b) * k); c.scale(-1, 1); c.drawImage(im, (sx + a) * k, (sy + b) * k, w * k, h * k, 0, 0, w * k, h * k); c.restore(); } };
             flip(0, 16, 16, 48); flip(40, 16, 32, 48);
         }
@@ -77,7 +70,6 @@
     const skin = () => { if (!SKIN.cv) SKIN.cv = yetiSkin(); return SKIN; };
     Y.on('tick', () => { if (Y.menu.isOpen() || !SKIN.id) loadSkin(); });
 
-    // darker copies of a picture with see-through parts (those can't be shaded by painting over them)
     const shades = new WeakMap();
     function shaded(img, level) {
         if (level > 8) return img;
@@ -90,8 +82,6 @@
         return l[level];
     }
 
-    // the sides of a box: top left, top right and bottom left corner as seen from outside, and where they are in a skin
-    // (0 and 1 pick the low or high end of x, y, z; the player looks towards -z, so their right hand is at +x)
     const SIDES = {
         front: [[1, 1, 0], [0, 1, 0], [1, 0, 0], [0, 0, -1]], right: [[1, 1, 1], [1, 1, 0], [1, 0, 1], [1, 0, 0]], left: [[0, 1, 0], [0, 1, 1], [0, 0, 0], [-1, 0, 0]],
         back: [[0, 1, 1], [1, 1, 1], [0, 0, 1], [0, 0, 1]], top: [[1, 1, 1], [0, 1, 1], [1, 1, 0], [0, 1, 0]], bottom: [[1, 0, 0], [0, 0, 0], [1, 0, 1], [0, -1, 0]]
@@ -99,13 +89,8 @@
     const NAMES = Object.keys(SIDES);
     const skinRect = (n, u, v, w, h, d) => n === 'right' ? [u, v + d, d, h] : n === 'front' ? [u + d, v + d, w, h] : n === 'left' ? [u + d + w, v + d, d, h] : n === 'back' ? [u + 2 * d + w, v + d, w, h] : n === 'top' ? [u + d, v, w, d] : [u + d + w, v, w, d];
 
-    // the whole figure as a list of sides. `look` is { v: emote frame, cape: { img, base, size }, hat: { atlas, boxes, size }, sway }
-    // and for the editor also { skin: { cv, k, slim }, bare: true to leave out the outer layer }
     const STAND = new Float32Array(43); for (let b = 0; b < 10; b++) STAND[6 + b * 4] = 1;
     STAND.set([0, 0, 0.035, 0.9994], 3 + 2 * 4); STAND.set([0, 0, -0.035, 0.9994], 3 + 4 * 4);
-    // How a hat sits at a size: scale x, y and z, and how far it moves up. One that sits on the head grows from where it touches it,
-    // one that goes around the head from the middle. Making those smaller would put them inside the head. So caps and crowns
-    // move up until they sit on top of it, and blindfolds and helmets stay tight around it and only get less tall.
     const shapes = new WeakMap();
     function hatShape(hat) {
         let f = shapes.get(hat.boxes); if (f) return f;
@@ -116,7 +101,7 @@
             for (let i = 0; i < 8; i++) { let p = [x.b[i & 1], x.b[2 + (i >> 1 & 1)], x.b[4 + (i >> 2)]]; if (x.q) p = plus(x.at, turn(x.q, p[0], p[1], p[2])); p.forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); }
             top = Math.max(top, hi[1]);
             if (lo[1] >= 0.5) continue;
-            for (const [k, n] of [[0, 'x'], [2, 'z']]) {   // stays outside of the hair, which goes out to 0.281
+            for (const [k, n] of [[0, 'x'], [2, 'z']]) {
                 const out = Math.max(-lo[k], hi[k]), inner = Math.max(lo[k], -hi[k]); if (out > 0.25) f[n] = Math.min(1, Math.max(f[n], 0.287 / (inner > 0.26 ? (inner + out) / 2 : out)));
             }
             if (hi[1] < 0.5 && hi[0] - lo[0] > wide) { wide = hi[0] - lo[0]; f.face = Math.max(0.05, (lo[1] + hi[1]) / 2); }
@@ -135,7 +120,6 @@
     function sides(look) {
         const v = look.v || STAND, S = look.skin || skin(), k = S.k, out = [];
         const add = (o, q, b, name, img, r, clear, lift) => out.push({ o, q, b, s: SIDES[name], img, r, clear, lift: lift || 0 });
-        // a piece of the skin; `from` and `to` cut a limb in two halves
         const piece = (o, q, b, uv, size, from, to, grow) => {
             if (grow && look.bare) return;
             const [w, h, d] = size, g = grow || 0, bb = g ? [b[0] - g, b[1] + g, b[2] - (to === 1 ? g : 0), b[3] + (from === 0 ? g : 0), b[4] - g, b[5] + g] : b;
@@ -178,7 +162,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // view: turned by yaw and looked at a little from above. `box` is the part to fit, [left, right, bottom, top] in blocks
     const FULL = [-0.72, 0.72, -0.86, 1.4];
     function draw(cv, look, yaw, box, opt) {
         const c = cv.getContext('2d'), W = cv.width, Hh = cv.height, up = opt && opt.up !== undefined ? opt.up : 0.2, cu = Math.cos(up), su = Math.sin(up);
@@ -188,7 +171,7 @@
         for (const f of sides(look)) {
             const b = f.b, at = s => { let p = [b[s[0]], b[2 + s[1]], b[4 + s[2]]]; if (f.fit) p = f.fit(p); return see(plus(f.o, turn(f.q, p[0], p[1], p[2]))); };
             const A = at(f.s[0]), B = at(f.s[1]), C = at(f.s[2]);
-            if ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) <= 1e-5) continue;   // facing away
+            if ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) <= 1e-5) continue;
             const n = turn(f.nq || f.q, f.s[3][0], f.s[3][1], f.s[3][2]), nx = n[0] * ca + n[2] * sa, nz = -n[0] * sa + n[2] * ca;
             f.z = (B[2] + C[2]) / 2 + f.lift; f.A = A; f.B = B; f.C = C;
             f.light = Math.max(0.42, Math.min(1, 0.74 + n[1] * 0.26 + nz * 0.2 - nx * 0.13));
@@ -202,7 +185,7 @@
         for (const f of list) {
             const x = ox + f.A[0] * s, y = oy + f.A[1] * s, ux = (f.B[0] - f.A[0]) * s, uy = (f.B[1] - f.A[1]) * s, vx = (f.C[0] - f.A[0]) * s, vy = (f.C[1] - f.A[1]) * s;
             if (f.img) {
-                const [sx, sy, sw, sh] = f.r, e = f.clear ? 0 : 0.03 * Math.max(1, sw / 12);   // solid sides overlap a hair so no gaps show
+                const [sx, sy, sw, sh] = f.r, e = f.clear ? 0 : 0.03 * Math.max(1, sw / 12);
                 c.setTransform(ux / sw, uy / sw, vx / sh, vy / sh, x, y);
                 c.imageSmoothingEnabled = sw > Math.hypot(ux, uy) * 1.3; c.imageSmoothingQuality = 'medium';
                 c.drawImage(f.clear ? shaded(f.img, Math.round(f.light * 9)) : f.img, sx + 0.01, sy + 0.01, sw - 0.02, sh - 0.02, -e, -e, sw + 2 * e, sh + 2 * e);
@@ -212,7 +195,6 @@
         c.setTransform(1, 0, 0, 1, 0, 0);
         cv.shown = { list, s, ox, oy };
     }
-    // which pixel of the skin is at this place of a drawing. `outer` looks at the outer layer, otherwise at the skin below it
     function hit(cv, img, mx, my, outer) {
         const d = cv.shown; if (!d) return null;
         const x = (mx - d.ox) / d.s, y = (my - d.oy) / d.s;
@@ -225,9 +207,6 @@
         return null;
     }
 
-    // a small canvas that draws itself once it scrolls into view, and moves while the mouse is over `host`
-    //   opt: { w, h, box, yaw, look: t => look, moves: seconds a full move takes, 0 for a slow turn }
-    // it lets go of its pixels again once it is far out of view, there can be hundreds of these
     let watcher = null;
     const seen = new WeakMap();
     function picture(host, opt) {
@@ -258,8 +237,6 @@
         return cv;
     }
 
-    // the big preview next to a list: drag it to turn it around.
-    // With opt.paint(pixel, first) it gets told when you draw on the player, dragging next to them still turns
     function stage(opt) {
         const k = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas');
         cv.width = opt.w * k; cv.height = opt.h * k; cv.style.cssText = `width:${opt.w}px;height:${opt.h}px;display:block;cursor:grab;touch-action:none`;

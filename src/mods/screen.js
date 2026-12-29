@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Effects, the scoreboard and WAILA (the box that says what you look at). They hide Miniblox's own version and draw
-// one you can move and resize.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -58,7 +56,6 @@
     (document.head || document.documentElement).appendChild(css);
     const flag = (cls, on) => document.documentElement.classList.toggle(cls, on);
 
-    // finds Miniblox's own box once and marks it, so the style above can hide it
     const orig = {
         fx: { el: null, t: 0, hit: (e, s) => e.classList.contains('chakra-container') && s.maxWidth !== 'none' && parseFloat(s.top) < 80 && parseFloat(s.left) < 80 && !e.querySelector('[data-bottom-hud],input') && s.pointerEvents === 'none' && s.bottom !== '0px' },
         sb: { el: null, t: 0, hit: (e, s) => s.right === '0px' && s.pointerEvents === 'none' && e.children.length === 2 && !!e.querySelector('span[data]') && e.getBoundingClientRect().left > innerWidth / 2 }
@@ -76,7 +73,6 @@
         }
     }
 
-    // effects
     const NAMES = { 1: 'Speed', 2: 'Slowness', 3: 'Haste', 4: 'Mining Fatigue', 5: 'Strength', 8: 'Jump Boost', 9: 'Nausea', 10: 'Regeneration', 11: 'Resistance', 12: 'Fire Resistance', 13: 'Water Breathing', 14: 'Invisibility', 15: 'Blindness', 16: 'Night Vision', 17: 'Hunger', 18: 'Weakness', 19: 'Poison', 20: 'Wither', 21: 'Health Boost', 22: 'Absorption', 23: 'Saturation', 24: 'Glowing', 25: 'Levitation', 26: 'Luck', 27: 'Bad Luck', 28: 'Slow Falling' };
     const BAD = new Set([2, 4, 7, 9, 15, 17, 18, 19, 20, 25, 27]);
     const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
@@ -89,9 +85,8 @@
         }
         return out.length || !editing ? out : SAMPLE;
     }
-    // the picture for an effect: your own, one of ours (data/effect-art.js) or the plain symbol
     const ART = Y.effectArt || {}, OWN = 'yeti.effectpics', drawn = new Map();
-    let own = {}; try { own = JSON.parse(localStorage.getItem(OWN) || '{}') || {}; } catch (e) { /* start over */ }
+    let own = {}; try { own = JSON.parse(localStorage.getItem(OWN) || '{}') || {}; } catch (e) {}
     function paint(id) {
         if (drawn.has(id)) return drawn.get(id);
         const rows = ART[id]; if (!rows) return '';
@@ -166,7 +161,6 @@
                 return `<div class="yt-fxi${o.low && e.t < o.low * 20 ? ' low' : ''}">${tile(e.id, name, o, { cls: e.amb ? ' amb' : '', css: `width:${o.size}px;height:${o.size}px;font-size:${Math.round(o.size * 0.36)}px;`, html: o.lvl && lv ? `<b>${lv}</b>` : '' })}${txt}</div>`;
             };
             const rows = o.split ? [list.filter(e => !BAD.has(e.id)), list.filter(e => BAD.has(e.id))].filter(r => r.length) : [list];
-            // the rows run the other way from the icons in them
             const pos = Y.store.d.hud.effects, right = !(pos && pos.moved) || pos.ax === 1;
             const wrap = o.split && rows.length > 1 ? ` style="flex-direction:${o.dir === 'row' || o.text === 'full' ? 'column' : 'row'};gap:${o.dir === 'col' && o.text === 'full' ? 9 : 4}px"` : '';
             return `<div class="yt-fx ${o.dir}${o.text === 'time' && o.dir === 'row' ? ' under' : ''}${o.frame ? '' : ' bare'}${right ? ' right' : ''}"${wrap}>${rows.map(r => `<div class="yt-fxr">${r.map(one).join('')}</div>`).join('')}</div>`;
@@ -175,7 +169,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // scoreboard
     const board = () => { const g = G(); const s = g && g.info && g.info.scoreboard; return s && (s.title || (s.content && s.content.length)) ? s : null; };
     const TIMED = ['pvp', 'kitpvp', 'oitq', 'parkour'];
     const plain = row => row.map(c => Y.strip(c)).join(' ').trim();
@@ -223,8 +216,7 @@
         }
     });
 
-    // waila
-    const faces = new WeakMap();   // skin picture -> the face cut out of it
+    const faces = new WeakMap();
     function face(e) {
         try {
             const im = e.mesh.meshes.head.material.map.image; if (!im || !im.width) return '';
@@ -248,7 +240,7 @@
         if (typeof e.getEntityItem === 'function') { const st = e.getEntityItem(); return { st, name: st.getDisplayName() + (st.stackSize > 1 ? ' (x' + st.stackSize + ')' : '') }; }
         const tag = typeof e.getCustomNameTag === 'function' && e.getCustomNameTag();
         const name = e.profile && typeof e.getDisplayName === 'function' ? e.getDisplayName() : tag || e.getName();
-        let hp = -1; try { hp = Math.max(0, Math.min(1, e.getHealth() / (e.getMaxHealth() || 1))); } catch (err) { /* boats and the like */ }
+        let hp = -1; try { hp = Math.max(0, Math.min(1, e.getHealth() / (e.getMaxHealth() || 1))); } catch (err) {}
         return { name, hp, pic: e.profile ? face(e) : '' };
     }
     const wa = Y.define({
@@ -261,12 +253,10 @@
             { id: 'blocks', label: 'For blocks', type: 'bool', def: true },
             { id: 'mobs', label: 'For players, mobs and items', type: 'bool', def: true },
             { id: 'bg', label: 'Background', type: 'range', min: 0, max: 100, step: 5, def: 55, fmt: v => v ? v + '%' : 'None' }],
-        // Miniblox has its own switch for its box, so use that and put it back later
         enable() { Y.settingsReady().then(s => { if (!s || !s.hoverTooltip || !this._on) return; if (Y.data('wailaWas') == null) Y.data('wailaWas', !!s.hoverTooltip.value); s.hoverTooltip.value = false; Y.items.load(); }); },
         disable() { const s = Y.settings(), was = Y.data('wailaWas'); if (s && s.hoverTooltip && was != null) { s.hoverTooltip.value = was; Y.data('wailaWas', null); } },
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Position', '', [{ label: 'Move it', kind: 'go', onClick: () => { Y.menu.close(); Y.hud.edit(true); } }])); }
     });
-    // 1.7.0 could lose Miniblox's settings halfway and leave its box switched off
     Y.settingsReady().then(s => { const was = Y.data('wailaWas'); if (s && s.hoverTooltip && wa && !wa._on && was != null) { s.hoverTooltip.value = was; Y.data('wailaWas', null); } });
     if (wa) Y.hud.add({
         id: 'waila', mod: 'waila', label: 'WAILA', anchor: 'tc', order: 5, bg: false, every: 80,

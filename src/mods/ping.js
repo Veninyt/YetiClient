@@ -5,11 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Ping Fixer
-// Nothing here changes what goes to the server or when: your hits leave the moment you click, like always. It changes how long
-// your own game makes you wait. Fight packets don't queue behind chunks, and players on a bad connection get their steps spread
-// over the time they really take. The flash and the sound of a hit stay with the server's answer. Showing them on the click was
-// tried in 1.13.0, and with fast clicking you heard hits twice.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -25,10 +20,8 @@
     const ping = () => { const g = G(), p = g && g.resourceMonitor && g.resourceMonitor.filteredPing; return p > 0 && p < 5000 ? p : 80; };
     let till = 0;
     const fight = () => now() < till;
-    Y.hitTries = () => 6 + Math.ceil(ping() / 50);   // how long the hit counters wait for the server's answer
+    Y.hitTries = () => 6 + Math.ceil(ping() / 50);
 
-    // Fight data first. New chunks that come in during a fight wait for a quiet frame, everything about players goes on. What
-    // could need one of those chunks (a block in it, somebody spawning, you getting moved) puts them all in first.
     const PASS = new Set(['EntityStatus', 'EntityVelocity', 'EntityPositionAndRotation', 'EntityRelativePositionAndRotation', 'EntityAction', 'EntityMetadata', 'EntityEquipment', 'EntityEffect', 'RemoveEntityEffect', 'EntityProperties', 'DestroyEntities', 'DamageIndicator', 'UpdateHealth', 'PlayerReconciliation', 'Animation', 'Emote', 'SoundEffect', 'StopSound', 'Particles', 'Message', 'Title', 'Pong', 'TimeUpdate', 'SetSlot', 'WindowItems', 'WindowProperty', 'SetExperience', 'PlayerList', 'PlayerListPing', 'PlayerListDelta', 'Scoreboard', 'UpdateScoreboard', 'Leaderboard', 'UpdateLeaderboard', 'ApplyRecoil', 'ScreenFlash', 'ChunkData', 'ChunkUnchanged'].map(n => 'CPacket' + n));
     const queue = [];
     const away = c => { const p = G().player; return Math.max(Math.abs(c.x - (Math.floor(p.pos.x) >> 4)), Math.abs(c.z - (Math.floor(p.pos.z) >> 4))); };
@@ -52,7 +45,6 @@
             if (!mod._on || !mod.o.first || !fight() || away(t) < 3 || document.hidden) return data.apply(this, arguments);
             const a = arguments; return new Promise(done => queue.push({ x: t.x, z: t.z, t: now(), done, run: () => data.apply(this, a) }));
         };
-        // far away chunks come in a few at a time, so they don't fill up your connection. With a high ping one by one was too slow
         if (typeof ask === 'function') cm.requestChunk = function (c, must) {
             if (!must && mod._on && mod.o.first && fight() && away(c) > 3 && this.requestedChunks.size >= Math.ceil((ping() + 50) / 100)) return;
             return ask.apply(this, arguments);
@@ -66,15 +58,13 @@
         sock = S.socket; sock.onAny(packet);
     }
 
-    // Laggy players. The game always takes 3 ticks to get somebody to their next spot. If their steps come every 250 ms they
-    // run, stop, run, stop. So it takes as long as their steps are apart, which is still only where the server says they are.
     const steps = new WeakMap();
     function ticks(e, x, y, z) {
         let s = steps.get(e); const t = now();
         if (!s) { steps.set(e, { t, x, y, z, gaps: [], moving: false }); return 3; }
         const d = (x - s.x) ** 2 + (y - s.y) ** 2 + (z - s.z) ** 2, gap = t - s.t, moving = d > 1e-4;
         s.x = x; s.y = y; s.z = z;
-        if (gap < 15) return s.n || 3;   // came in together with the last one
+        if (gap < 15) return s.n || 3;
         if (moving && s.moving && gap < 700) { s.gaps.push(gap); if (s.gaps.length > 12) s.gaps.shift(); }
         s.t = t; s.moving = moving;
         if (d > 36 || s.gaps.length < 6) return (s.n = 3);

@@ -5,9 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Texture names. Miniblox looks a pack's pictures up under its own names, and it renamed a few hundred of them
-// (quartz is marble there). Packs for Minecraft 1.8 to 1.12 use the names from before 1.13 on top of that.
-// "name in the pack>name in Miniblox", * is each of the colors or woods.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -88,10 +85,8 @@ dye_powder_lime>lime_dye dye_powder_cyan>cyan_dye dye_powder_magenta>magenta_dye
 record_11>music_disc_11 record_13>music_disc_13 record_blocks>music_disc_blocks record_cat>music_disc_cat record_chirp>music_disc_chirp record_far>music_disc_far
 record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_disc_stal record_strad>music_disc_strad record_wait>music_disc_wait record_ward>music_disc_ward`;
 
-    // crops counted with one more underscore
     const STAGES = { wheat: 8, carrots: 4, potatoes: 4, beetroots: 4, cocoa: 3 };
 
-    // Miniblox name -> where it may sit in a pack, best guess first
     const from = new Map();
     const add = (folder, a, b) => { if (!from.has(b)) from.set(b, []); from.get(b).push(folder + a); };
     const read = (text, folder) => {
@@ -106,12 +101,10 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     Y.packNames = {
         from,
-        // mobs and boats that moved
         entity: {
             'entity/snowman': 'entity/snow_golem', 'entity/boat/boat_oak': 'entity/boat/oak', 'entity/boat/boat_spruce': 'entity/boat/spruce', 'entity/boat/boat_birch': 'entity/boat/birch',
             'entity/boat/boat_jungle': 'entity/boat/jungle', 'entity/boat/boat_acacia': 'entity/boat/acacia', 'entity/boat/boat_darkoak': 'entity/boat/dark_oak', 'entity/bed/silver': 'entity/bed/light_gray'
         },
-        // Gray in every pack, the game colors them in. Miniblox drew its own nearly white, so other packs come out dark.
         tinted: new Set([...'grass_block_top grass_block_side_overlay grass fern tall_grass_top tall_grass_bottom large_fern_top large_fern_bottom vine lily_pad'.split(' '), ...WOODS.map(w => w + '_leaves')])
     };
 })();

@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// F3 + F4: change your game mode the way Minecraft does it. Hold F3, tap F4 until you're on the right one, let go of F3.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -17,9 +16,7 @@
     const current = () => { try { const m = G().info.gamemode; return String(m && m.id || m || ''); } catch (e) { return ''; } };
     const admin = () => { try { return !!G().player.isAdmin(); } catch (e) { return false; } };
 
-    // Admins may always do it, everybody else only where cheats are on. Nothing in the game says so, but the server only
-    // completes commands you can use, so this asks for it the way pressing Tab in the chat would.
-    let may = null, at = 0, waiting = [];   // may: null means no answer yet
+    let may = null, at = 0, waiting = [];
     function answer(yes) { may = yes; at = Date.now(); for (const f of waiting.splice(0)) f(); }
     function ask() {
         const c = G().chat;
@@ -29,7 +26,7 @@
         if (!c.__ytTab) {
             const got = c.autoCompleteReceived;
             Object.defineProperty(c, 'autoCompleteReceived', { configurable: true, writable: true, value: function (e) {
-                if (waiting.asked) { waiting.asked = false; let yes = false; try { yes = e.matches.some(m => /^\/?gamemode$/i.test(m)); } catch (er) { /* something new */ } answer(yes); }
+                if (waiting.asked) { waiting.asked = false; let yes = false; try { yes = e.matches.some(m => /^\/?gamemode$/i.test(m)); } catch (er) {} answer(yes); }
                 return got.apply(this, arguments);
             } });
             Object.defineProperty(c, '__ytTab', { value: true });
@@ -42,7 +39,6 @@
     const known = f => { if (may === null) waiting.push(f); else f(); };
 
     let held = false, used = false, passing = false, box = null, pick = 0, before = '', seen = '';
-    // the first F4 goes back to the mode you had last, so two taps are enough to go there and back
     Y.on('tick', () => { const m = Y.inWorld() ? current() : ''; if (m !== seen) { before = m && seen ? seen : ''; seen = m; } });
 
     function draw() {
@@ -78,9 +74,8 @@
         if (!go || to === current() || !Y.inWorld()) return;
         const cmd = '/gamemode ' + to;
         Y.chat.send(cmd);
-        try { const l = G().chat.inputHistory; if (l[l.length - 1] === cmd) l.pop(); } catch (e) { /* no history */ }   // you didn't type it
+        try { const l = G().chat.inputHistory; if (l[l.length - 1] === cmd) l.pop(); } catch (e) {}
     }
-    // F3 on its own opens Miniblox's debug info. It only gets there when you let go, in case F4 comes after it.
     function key(e, down) {
         if (e.code !== 'F3' && e.code !== 'F4' || passing) return false;
         if (e.code === 'F4') {

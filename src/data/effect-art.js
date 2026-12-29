@@ -5,13 +5,12 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The effect pictures, 16 x 16. One letter is one color, a dot is see-through.
 window.__YETI__ && (window.__YETI__.effectArt = {
     colors: {
         k: '#17171d', w: '#ffffff', W: '#ccd3de', g: '#8f97a6', G: '#585f6e', r: '#ea3a3a', R: '#a01e25', p: '#ffa3ab', y: '#ffdf4a', Y: '#d2941a',
         o: '#ff8c22', O: '#c9520d', b: '#45a5ff', B: '#205fbd', c: '#9beaf5', C: '#2ba6ba', l: '#86e043', L: '#2f8c2b', n: '#9a6636', N: '#5f3b1b', t: '#e8bd86', v: '#b06cf0', V: '#6530a0', d: '#33333d'
     },
-    1: ['#4fc3f0', // speed
+    1: ['#4fc3f0',
         '................',
         '.......kkkkkk...',
         '.......kcccck...',
@@ -28,7 +27,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.......kkkkkkkk.',
         '................',
         '................'],
-    2: ['#7f8ba6', // slowness
+    2: ['#7f8ba6',
         '................',
         '................',
         '............k..k',
@@ -45,7 +44,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kkkkkkkkkk....',
         '................',
         '................'],
-    3: ['#f0c23a', // haste
+    3: ['#f0c23a',
         '................',
         '....kkkkkk......',
         '...kyyyyyykk....',
@@ -62,7 +61,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.knk............',
         '..k.............',
         '................'],
-    4: ['#6b6f45', // mining fatigue
+    4: ['#6b6f45',
         '................',
         '....kkkkkk......',
         '...kggggggkk....',
@@ -79,7 +78,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.krrkkrrk.......',
         'krrk..krrk......',
         '.kk....kk.......'],
-    5: ['#c8343a', // strength
+    5: ['#c8343a',
         '.............kkk',
         '............kwWk',
         '...........kwWWk',
@@ -96,7 +95,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.krRkkyyk.......',
         'kyRk..kkk.......',
         'kkk.............'],
-    8: ['#4fc36a', // jump boost
+    8: ['#4fc36a',
         '................',
         '..kkkkkk....k...',
         '..kllllk...kwk..',
@@ -113,7 +112,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..ww..ww..ww....',
         '................',
         '................'],
-    9: ['#6f8f3a', // nausea
+    9: ['#6f8f3a',
         '................',
         '.....kkkkkk.....',
         '...kkllllllkk...',
@@ -130,7 +129,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kllllllllllk..',
         '...kkllllllkk...',
         '.....kkkkkk.....'],
-    10: ['#f06aa8', // regeneration
+    10: ['#f06aa8',
         '................',
         '..kkkk....kkkk..',
         '.kppppkk.kppppk.',
@@ -147,7 +146,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......krrk......',
         '.......kk.......',
         '................'],
-    11: ['#4a78c8', // resistance
+    11: ['#4a78c8',
         '................',
         '.kkkkkkkkkkkkkk.',
         '.kwwwwwwwwwwwwk.',
@@ -164,7 +163,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.....kwwWWk.....',
         '......kkkk......',
         '................'],
-    12: ['#e07a26', // fire resistance
+    12: ['#e07a26',
         '................',
         '.kkkkkkkkkkkkkk.',
         '.kwwwwwwwwwwwwk.',
@@ -181,7 +180,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.....kwwWWk.....',
         '......kkkk......',
         '................'],
-    13: ['#2f8fd8', // water breathing
+    13: ['#2f8fd8',
         '..........www...',
         '..ww.....w..cw..',
         '.w.cw....w...w..',
@@ -198,7 +197,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.kk..kkOOkkk....',
         '.......kkk......',
         '................'],
-    14: ['#98a4b8', // invisibility
+    14: ['#98a4b8',
         '................',
         '.....kkkk.w.w...',
         '....kwwwww.w.w..',
@@ -216,7 +215,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kkkwwwww.w.w..',
         '....kkkkk.w.w...'],
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
-    15: ['#3a3a48', // blindness
+    15: ['#3a3a48',
         '.............rr.',
         '............rrr.',
         '...........rrr..',
@@ -233,7 +232,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         'rrr.............',
         'rr..............',
         '................'],
-    16: ['#27307c', // night vision
+    16: ['#27307c',
         '..........yyy...',
         '.........yyy....',
         '..w.....yyy.....',
@@ -250,7 +249,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '...kkwwwwwwkk...',
         '.....kkkkkk.....',
         '................'],
-    17: ['#5d6b2c', // hunger
+    17: ['#5d6b2c',
         '................',
         '.......kkkkk....',
         '......kLlllkk...',
@@ -267,7 +266,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         'kWwwk...........',
         '.kWwk...........',
         '..kk............'],
-    18: ['#6a5f78', // weakness
+    18: ['#6a5f78',
         '.............kkk',
         '............kgGk',
         '...........kgGGk',
@@ -284,7 +283,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.knnkkNNk.......',
         'kNnk..kkk.......',
         'kkk.............'],
-    19: ['#4a9a2c', // poison
+    19: ['#4a9a2c',
         '.......kk.......',
         '......kllk......',
         '......kllk......',
@@ -301,7 +300,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..kllklklklLLk..',
         '...kkLLLLLLkk...',
         '.....kkkkkk.....'],
-    20: ['#2f2a30', // wither
+    20: ['#2f2a30',
         '................',
         '...wwwwwwwwww...',
         '..wGGGGGGGGGGw..',
@@ -318,7 +317,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '...wwwwwwwwww...',
         '................',
         '................'],
-    21: ['#d84848', // health boost
+    21: ['#d84848',
         '................',
         '..kkkk..kkkk....',
         '.krrrrkkrrrrk...',
@@ -335,7 +334,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kkkwwwk...',
         '........kkkkk...',
         '................'],
-    22: ['#d8a52a', // absorption
+    22: ['#d8a52a',
         '................',
         '................',
         '..kkkk....kkkk..',
@@ -352,7 +351,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kyYk......',
         '.......kk.......',
         '................'],
-    23: ['#c98a35', // saturation
+    23: ['#c98a35',
         '................',
         '.......kkkkkk...',
         '......kOoooook..',
@@ -369,7 +368,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         'kWwwk...........',
         '.kWwk...........',
         '..kk............'],
-    24: ['#e8d060', // glowing
+    24: ['#e8d060',
         '................',
         '..y....yy....y..',
         '...y.yyyyyy.y...',
@@ -386,7 +385,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '.yyyyddddddyyyy.',
         '....yddddddy....',
         '....yyyyyyyy....'],
-    25: ['#9a5fd0', // levitation
+    25: ['#9a5fd0',
         '.......kk.......',
         '......kvvk......',
         '.....kvvvvk.....',
@@ -403,7 +402,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '..WWWWWWWWWWWW..',
         '................',
         '................'],
-    26: ['#3f9a3a', // luck
+    26: ['#3f9a3a',
         '................',
         '....kkk.kkk.....',
         '...klllklllk....',
@@ -420,7 +419,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kLLk......',
         '.......kLLk.....',
         '........kk......'],
-    27: ['#6a4a3a', // bad luck
+    27: ['#6a4a3a',
         '................',
         '....kkk.kkk.....',
         '...knnnknnnk....',
@@ -437,7 +436,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         '......kNNk......',
         '.......kNNk.....',
         '........kk......'],
-    28: ['#8fb6d8', // slow falling
+    28: ['#8fb6d8',
         '...........kkk..',
         '.........kkwwwk.',
         '.......kkwwwwwk.',

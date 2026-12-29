@@ -5,9 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Yeti badges. Blue for the founder, red for beta testers, white in the tab list for everyone else on YetiClient.
-// The server can also hand out a color, for example for being at an event.
-// Who is on YetiClient comes from online.js.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -16,7 +13,7 @@
     const { strip } = Y;
     const G = () => Y.game();
 
-    const OWNERS = new Set(['shinyyeti', 'shinyyetiv2']), TESTERS = new Set(['violation']);   // lower case
+    const OWNERS = new Set(['shinyyeti', 'shinyyetiv2']), TESTERS = new Set(['violation']);
     const COLOR = { owner: '#4aa8ff', tester: '#f0453f', user: '#ffffff' };
     const TITLE = { owner: 'Founder of YetiClient', tester: 'YetiClient beta tester', user: 'Uses YetiClient' };
     const special = kind => !!kind && kind !== 'user';
@@ -27,7 +24,6 @@
     const lastWord = raw => { const w = plain(raw).split(' '); return w[w.length - 1] || ''; };
     const myName = () => Y.online.myName();
 
-    // who is who
     function kindOf(name) {
         const n = low(name); if (!n) return null;
         if (OWNERS.has(n)) return 'owner';
@@ -37,10 +33,9 @@
         if (mod.o.users && (Y.online.has(n) || n === low(myName()))) return 'user';
         return null;
     }
-    // entity id -> username, from the game's player list
     function players() {
         const out = new Map();
-        try { const m = G().playerList.playerDataMap; if (m) for (const [id, d] of m) { const n = d && (d.name || d.username); if (n) out.set(+id, plain(n)); } } catch (e) { /* not in a world */ }
+        try { const m = G().playerList.playerDataMap; const w = G().world; if (m) for (const [id, d] of m) { const n = d && Y.online.nameOf(d, w.entities.get(+id)); if (n) out.set(+id, n); } } catch (e) {}
         return out;
     }
     function badge(kind, cls) {
@@ -60,9 +55,6 @@
 `;
     function addCss() { if (document.getElementById('yt-badge-css')) return; const st = document.createElement('style'); st.id = 'yt-badge-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); }
 
-    // tab list
-    // Each row's name is a little stack of spans that all carry the raw name text in a `data` attribute. A row is
-    // told apart from chat and the scoreboard by its ping ("102ms") a few levels up.
     const rowOk = new WeakMap();
     function isTabRow(grp) {
         if (rowOk.has(grp)) return rowOk.get(grp);
@@ -72,8 +64,8 @@
         return ok;
     }
     function tabList() {
-        const want = new Map();   // name group -> kind
-        let open = false; try { open = !!G().info.displayPlayerTab; } catch (e) { /* menu */ }
+        const want = new Map();
+        let open = false; try { open = !!G().info.displayPlayerTab; } catch (e) {}
         if (open && mod._on) {
             const kinds = new Map();
             for (const n of players().values()) { const k = kindOf(n); if (k) kinds.set(low(n), k); }
@@ -88,15 +80,12 @@
         for (const [grp, k] of want) if (!grp.querySelector(':scope > .yt-badge.tab')) grp.insertBefore(badge(k, 'tab'), grp.firstChild);
     }
 
-    // name tags
-    // Miniblox draws name tags as page elements in one fixed layer, one div per entity. The game's tag buffer
-    // (entity id -> shown text) says whose tag each one is, even for players with a nickname.
     let layerEl = null, tagBuf = null;
     (async () => {
         try {
             const ns = await Y.importModule(await Y.indexReady());
             for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && v.current instanceof Map && v.next instanceof Map && typeof v.submit === 'function') { tagBuf = v; break; }
-        } catch (e) { /* falls back to reading the name off the tag */ }
+        } catch (e) {}
     })();
     function layer() {
         if (layerEl && layerEl.isConnected) return layerEl;
@@ -135,7 +124,6 @@
         disable() { tabList(); nameTags(); },
         onOption() { tabList(); nameTags(); }
     });
-    // light work: a few element checks four times a second, only while there is something to badge
     setInterval(() => { try { tabList(); nameTags(); } catch (e) {} }, 250);
     Y.badges = { owners: OWNERS, kindOf, colorOf, refresh: () => { tabList(); nameTags(); } };
 })();

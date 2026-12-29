@@ -5,9 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Resource packs: search Modrinth, look at the pictures, use them or save the .zip.
-// With Miniblox's Eternus rank "Use" hands the pack to the game's own import, the same as picking the file in its settings,
-// and Miniblox keeps it for you. For everybody else the pack stays on this PC (packown.js).
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -21,13 +18,11 @@
     const PAGE = 20;
     const V = { tab: 'find', q: '', kind: 'blocks', sort: 'downloads', size: '', style: '', open: null, hits: [], total: 0, busy: false, error: '', scroll: 0 };
 
-    // the game's own side
     const M = { mgr: null, may: null };
     (async () => {
         await Y.settingsReady();
         const ns = await Y.importModule(await Y.indexReady());
         for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && typeof v.importResourcePack === 'function' && v.packs instanceof Map) { M.mgr = v; break; }
-        // the check its settings screen makes before it shows the upload button
         M.may = await Y.part(v => typeof v === 'function' && /^function [\w$]+\(\w\)\{return [\w$]+\(\w\)>=[\w$]+\([`"']eternus[`"']\)\}$/.test(String(v)));
     })().catch(e => Y.WARN('packs', e));
     const profile = () => { const g = Y.game(); return g && g.player && g.player.profile; };
@@ -47,7 +42,6 @@
         const my = ++turn;
         V.busy = true; V.error = ''; if (!more) { V.hits = []; V.total = 0; } list();
         const f = [['project_type:resourcepack'], V.kind ? ['categories:' + V.kind] : KINDS.filter(k => k[0]).map(k => 'categories:' + k[0])];
-        // models, mod textures and shaders do nothing in Miniblox, so they only come up when you search for them
         if (!V.q.trim()) for (const c of ['models', 'modded', 'core-shaders', 'fonts', 'locale']) f.push(['categories!=' + c]);
         if (V.size) f.push(['categories:' + V.size]); if (V.style) f.push(['categories:' + V.style]);
         try {
@@ -62,7 +56,6 @@
     const size = b => b > 1048576 ? (b / 1048576).toFixed(b > 1e7 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
     const pic = u => /^https:\/\/cdn\.modrinth\.com\//.test(u || '') ? esc(u) : '';
     const zip = v => { const f = (v.files || []).find(f => f.primary) || (v.files || [])[0]; return f && /\.zip$/i.test(f.filename) && /^https:\/\/cdn\.modrinth\.com\//.test(f.url) ? f : null; };
-    // Miniblox looks for the texture names Minecraft used around 1.20 and 1.21
     const best = list => list.find(v => v.version_type === 'release' && v.game_versions.some(g => /^1\.2[01](\.|$)/.test(g))) || list.find(v => v.version_type === 'release') || list[0];
 
     async function fetchZip(f, tell) {
@@ -130,7 +123,7 @@
 .yt-pkpics img{height:56px;width:98px;object-fit:cover;flex:none;cursor:pointer;opacity:.6;border:2px solid transparent}
 .yt-pkpics img:hover,.yt-pkpics img.on{opacity:1}.yt-pkpics img.on{border-color:#fff}
 `;
-    let box = null, out = null;   // the page body and the list inside it
+    let box = null, out = null;
     const button = (label, icon, kind) => h(`<button type="button" class="yt-btn ${kind || ''}">${Y.icon(icon, '#fff', 13)}<span>${esc(label)}</span></button>`);
     const choose = (list, cur, go) => { const s = h('<select class="yt-in"></select>'); for (const [v, l] of list) { const o = document.createElement('option'); o.value = v; o.textContent = l; o.selected = v === cur; s.appendChild(o); } s.onchange = () => go(s.value); return s; };
 
@@ -196,9 +189,8 @@
         } catch (e) { if (go.isConnected) go.innerHTML = `<span class="yt-dim">${esc(e.message === 'Failed to fetch' ? 'Could not reach Modrinth' : e.message)}</span>`; }
     }
 
-    // The packs that are in the game: the ones that are on to the right, the top one counts first.
     let places = null;
-    function face(el, p) {   // a grass block out of the pack's own picture
+    function face(el, p) {
         const url = p.source === 'builtin' ? p.atlasImage : p.atlasUrl, f = places && places.find(f => f.n === 'grass_block_side'), s = 34 / 16;
         if (url && f) el.style.cssText = `background-image:url("${encodeURI(url)}");background-size:${1024 * s}px;background-position:${-f.x * s}px ${-f.y * s}px`;
     }

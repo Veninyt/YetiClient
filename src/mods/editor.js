@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The skin and item editor. Whatever you paint is only on your own screen: skins go on your own player, items into the
-// picture the game draws everything from (packstack.js puts them in on top of the resource packs).
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -31,7 +29,6 @@
         cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (name.replace(/[^\w -]/g, '').trim() || 'picture') + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4); }, 'image/png');
     }
 
-    // what you draw with
     const PEN = { tool: 'pen', size: 1, color: '#3f8fd6', mirror: true };
     const TOOLS = [['pen', 'Draw'], ['erase', 'Erase'], ['fill', 'Fill'], ['drop', 'Pick a color (or right click)'], ['sun', 'Lighter'], ['moon', 'Darker']];
     const COLORS = ['#ffffff', '#c9ced6', '#8b919c', '#4e535e', '#24262c', '#0c0d10', '#f3c9a5', '#d79a6c', '#a5683f', '#6b3f24', '#3d2314', '#f7e08a', '#f2b91f', '#e8762b', '#d43a34', '#8c1d24', '#f08bb4', '#a653c9', '#5c2f91', '#2b3f9e', '#3f8fd6', '#6fd3e3', '#2f9e8a', '#4caf3f', '#256b2c'];
@@ -39,14 +36,12 @@
     const toRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
     const toHex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
 
-    // A board is one picture you can paint on. Skins give it areas, so a brush or a fill doesn't run over the edge
-    // of a side, and a twin for every pixel, which is what mirroring uses.
     function board(o) {
         const all = canvas(o.n), b = { n: o.n, img: all.createImageData(o.n, o.n), all, undo: [], redo: [], el: null, over: null };
         const area = o.area || (() => 0), at = (x, y) => (y * b.n + x) * 4;
         let last = null, before = null, touched = null;
         const inside = (x, y) => x >= 0 && y >= 0 && x < b.n && y < b.n && area(x, y) >= 0, solid = p => !!(o.solid && o.solid(p[0], p[1]));
-        let under = false;   // is this stroke on the skin itself
+        let under = false;
         function put(x, y) {
             const i = at(x, y), d = b.img.data;
             if (PEN.tool === 'erase') { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; return; }
@@ -89,10 +84,8 @@
             steps(); o.changed();
         };
         b.back = (from, to) => { const d = b[from].pop(); if (!d) return; b[to].push(b.img.data.slice()); b.img.data.set(d); b.draw(); steps(); o.changed(); };
-        // a whole new picture, as one step you can undo
         b.set = (src, keep) => { if (keep) b.undo.push(b.img.data.slice()); else { b.undo = []; b.redo = []; } all.clearRect(0, 0, b.n, b.n); all.drawImage(src, 0, 0, b.n, b.n); b.img = all.getImageData(0, 0, b.n, b.n); b.draw(); steps(); };
 
-        // the flat view
         b.flat = (w, hh) => {
             const c = canvas(1), cv = c.canvas; b.el = cv; b.room = [w, hh]; b.c = c;
             cv.className = 'yt-board';
@@ -135,8 +128,7 @@
         return b;
     }
 
-    // the tools and colors above and below a board
-    let now = null, barEl = null, colEl = null, stepEl = null;   // the open board and its buttons
+    let now = null, barEl = null, colEl = null, stepEl = null;
     const small = (icon, tip, on, go) => { const b = h(`<button type="button" class="yt-btn sm${on ? ' go' : ''}" title="${tip}">${Y.icon(icon, '#fff', 14)}</button>`); b.onclick = go; return b; };
     function steps() { if (stepEl && now) { stepEl[0].disabled = !now.undo.length; stepEl[1].disabled = !now.redo.length; } }
     function bar() {
@@ -167,8 +159,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // skins
-    // where every part sits in a skin: [name, x, y, width, height, depth, x and y of its outer layer, the part on the other side]
     const PARTS = { head: ['Head', 0, 0, 8, 8, 8, 32, 0, 'head'], body: ['Body', 16, 16, 8, 12, 4, 16, 32, 'body'], armR: ['Right arm', 40, 16, 4, 12, 4, 40, 32, 'armL'], armL: ['Left arm', 32, 48, 4, 12, 4, 48, 48, 'armR'], legR: ['Right leg', 0, 16, 4, 12, 4, 0, 32, 'legL'], legL: ['Left leg', 16, 48, 4, 12, 4, 0, 48, 'legR'] };
     const SIDES = ['front', 'back', 'left', 'right', 'top', 'bottom'], ids = Object.keys(PARTS);
     const width = (p, slim) => slim && p.startsWith('arm') ? 3 : PARTS[p][3];
@@ -181,12 +171,11 @@
             for (let b = 0; b < hh; b++) for (let a = 0; a < w; a++) { const k = (y + b) * 64 + x + a; areas[k] = i * 12 + outer * 6 + j; twins[k] = (other[1] + b) * 64 + other[0] + w - 1 - a; }
         }); });
     }
-    const S = read('yeti.skins', { on: '', open: '', list: [] });   // list: { id, name, slim, png }
+    const S = read('yeti.skins', { on: '', open: '', list: [] });
     const saveSkins = () => write('yeti.skins', S);
     const V = { tab: 'skin', part: 'head', outer: 0, hide: false, q: '', item: '' };
     let cur = null, sk = null, later = 0;
     const isSlim = c => [[50, 16, 2, 4], [54, 20, 2, 12], [42, 48, 2, 4], [46, 52, 2, 12]].every(r => { const d = c.getImageData(...r).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; });
-    // arms are 3 or 4 pixels wide, so going from one to the other leaves out a column or doubles one
     function changeArms(src, slim) {
         const out = canvas(64); out.drawImage(src, 0, 0);
         for (const p of ['armR', 'armL']) for (const o of [0, 1]) { const q = PARTS[p]; out.clearRect(q[o ? 6 : 1], q[o ? 7 : 2], 16, 16); for (const s of SIDES) { const a = side(p, o, s, !slim), b = side(p, o, s, slim); out.drawImage(src, a[0], a[1], Math.min(a[2], b[2]), a[3], b[0], b[1], Math.min(a[2], b[2]), b[3]); if (b[2] > a[2]) out.drawImage(src, a[0] + a[2] - 1, a[1], 1, a[3], b[0] + a[2], b[1], 1, b[3]); } }
@@ -196,7 +185,7 @@
         n: 64, area: (x, y) => areas[y * 64 + x], solid: (x, y) => areas[y * 64 + x] % 12 < 6,
         twin: (x, y) => { const t = twins[y * 64 + x]; return t < 0 ? null : [t % 64, Math.floor(t / 64)]; },
         view: () => { const q = PARTS[V.part]; return [q[V.outer ? 6 : 1], q[V.outer ? 7 : 2], 2 * (width(V.part, cur && cur.slim) + q[5]), q[4] + q[5]]; },
-        below: () => V.outer ? [PARTS[V.part][1], PARTS[V.part][2]] : null,   // the skin shows through where the outer layer is empty
+        below: () => V.outer ? [PARTS[V.part][1], PARTS[V.part][2]] : null,
         names(c, k) {
             const q = PARTS[V.part], w = width(V.part, cur && cur.slim), d = q[5];
             c.font = `${Math.max(9, Math.min(13, k * 0.8))}px 'Miniblox-Regular',sans-serif`; c.fillStyle = '#c4cad6'; c.textBaseline = 'middle';
@@ -224,7 +213,6 @@
         const c = canvas(64); c.drawImage(F.square(im), 0, 0, 64, 64);
         await addSkin(c.canvas, 'My skin', !!s.skinny);
     }
-    // somebody in a red shirt and gray trousers, to have something to paint over
     function blank() {
         const c = canvas(64), paint = (x, y, w, hh, col) => { const [r, g, b] = toRgb(col); for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const n = (Math.random() - 0.5) * 12; c.fillStyle = `rgb(${r + n},${g + n},${b + n})`; c.fillRect(x + i, y + j, 1, 1); } };
         for (const p of ids) for (const s of SIDES) { const r = side(p, 0, s, false); paint(...r, p.startsWith('leg') ? '#46505f' : p === 'head' ? '#d9a37c' : '#b8493f'); if (p.startsWith('arm') && s !== 'top') { if (s === 'bottom') paint(...r, '#d9a37c'); else paint(r[0], r[1] + 5, r[2], r[3] - 5, '#d9a37c'); } if (p.startsWith('leg') && s !== 'top') { if (s === 'bottom') paint(...r, '#3a3d47'); else paint(r[0], r[1] + 10, r[2], 2, '#3a3d47'); } if (p === 'head') { if (s === 'top') paint(...r, '#a8703a'); else if (s === 'back') paint(r[0], r[1], 8, 6, '#a8703a'); else if (s !== 'bottom') paint(r[0], r[1], 8, 2, '#a8703a'); } }
@@ -238,8 +226,7 @@
         await addSkin(c.canvas, name || 'Skin', isSlim(c));
     });
 
-    // wearing it, skins.js puts it on your player
-    let worn = null, count = 0;   // the texture that is in the game now
+    let worn = null, count = 0;
     async function putOn() {
         const my = ++count, d = mod._on ? S.list.find(x => x.id === S.on) : null;
         if (!d) { worn = null; Y.skin.paint(null); return; }
@@ -251,23 +238,19 @@
         if (!m.skins[id]) return;
         m.skins[id].skinny = !!d.slim;
         const old = worn; worn = { id }; Y.skin.paint({ cv: c.canvas, slim: d.slim, id });
-        if (old) setTimeout(() => { try { m.invalidateSkin(old.id); } catch (e) { /* gone already */ } }, 2000);
+        if (old) setTimeout(() => { try { m.invalidateSkin(old.id); } catch (e) {} }, 2000);
     }
     Y.on('tick', () => { if (!worn && mod._on && S.on && Y.skins() && !putOn.tried) { putOn.tried = true; putOn(); } });
-    // you have one skin on at a time, this one or one from the Cosmetics page
     const wearIt = id => { S.on = id; saveSkins(); if (id && (Y.data('equip') || {}).skin) Y.cosmetics.wearSkin(''); };
     Y.on('equip', k => { if (k === 'skin' && S.on && (Y.data('equip') || {}).skin) { wearIt(''); putOn(); } });
 
-    // items
-    // pics: texture name -> png, for every item with that texture. named: { tex, items, name, png }, only for the ones called that
     const I = read('yeti.items', { pics: {}, named: [] }), MOST = 60;
-    // Names get compared by what you can read. \bold\red\ and \bold\\red\ are the same to people, so `also` is the second way to read one
     const tidy = s => s.replace(/\\/g, '').replace(/\s+/g, ' ').trim(), plain = name => tidy(Y.strip(name)).toLowerCase();
-    const also = name => tidy(Y.allStyles(String(name).replace(/§./g, '')) || '').toLowerCase(), same = (a, b) => plain(a) === plain(b);
+    const also = name => tidy(Y.bareText(name)).toLowerCase(), same = (a, b) => plain(a) === plain(b) || also(a) === also(b);
     let art = null, artKey = 0;
     const flipped = im => { const c = canvas(im.width, im.height); c.translate(im.width, 0); c.scale(-1, 1); c.drawImage(im, 0, 0); return c.canvas; };
     async function loadArt() {
-        const my = ++artKey, pics = new Map(), names = new Map();   // names: item -> name -> texture
+        const my = ++artKey, pics = new Map(), names = new Map();
         const add = async (n, url) => { try { pics.set(n, await picture(url)); return true; } catch (e) { return false; } };
         if (mod._on) {
             for (const [n, url] of Object.entries(I.pics)) await add(n, url);
@@ -285,21 +268,17 @@
     }
     async function itemsReady() { for (let i = 0; i < 60 && Y.items.state !== 'ready'; i++) { Y.items.load(); await new Promise(r => setTimeout(r, 500)); } }
 
-    // The mace and the spears aren't in the big picture, the game has a list with a file for each of them. A picture of yours can only
-    // get into the big one, so while there is one the mace is taken off that list. The list itself can't be reached from outside, but
-    // asking the game about an item nobody has ends up at Object.prototype, and there `this` is the list.
     let files = null, usual = {};
     function alone() {
         if (!files && Y.items.state === 'ready') {
             let list = null;
             Object.defineProperty(Object.prototype, 'yeti?', { configurable: true, get() { list = this; } });
-            try { Y.items.describe({ item: { name: 'yeti?' } }); } catch (e) { /* it isn't a real item */ } finally { delete Object.prototype['yeti?']; }
+            try { Y.items.describe({ item: { name: 'yeti?' } }); } catch (e) {} finally { delete Object.prototype['yeti?']; }
             files = list && Object.values(list).every(f => f && typeof f.icon === 'string') ? list : {}; usual = { ...files };
         }
-        return Object.keys(usual).filter(n => !usual[n].inHand);   // spears have a second picture for your hand
+        return Object.keys(usual).filter(n => !usual[n].inHand);
     }
 
-    // An item asks for its texture by its own name. The ones in `names` look at the name somebody gave them first.
     const asking = new Set(); let bows = null;
     const textureOf = (by, st) => { const n = st && st.data && st.data.display && st.data.display.Name; return n && (by.get(plain(n)) || by.get(also(n))) || ''; };
     function useArt(a) {
@@ -311,13 +290,11 @@
         const get = n => Y.items.registry.getItemByName(n);
         for (const [n, by] of a.names) {
             const x = get(n); if (!x) continue;
-            const layers = x.getRenderLayers, tex = x.getTextureName, hand = n === 'fishing_rod' ? '_hand' : '';   // you hold it the other way round
+            const layers = x.getRenderLayers, tex = x.getTextureName, hand = n === 'fishing_rod' ? '_hand' : '';
             x.getRenderLayers = function (st) { const t = textureOf(by, st); return t ? [st.data.color ? { texture: t + hand, tint: 0xffffff } : { texture: t + hand }] : layers.apply(this, arguments); };
             x.getTextureName = function (st) { return textureOf(by, st) || tex.apply(this, arguments); };
             asking.add(x);
         }
-        // Bows and cast fishing rods in a hand don't ask, their textures are written down in one place for all of them. The game copies
-        // the stack right before it looks there, so that is when it gets changed for this one.
         const bow = get('bow'), rod = get('fishing_rod'), B = bow && bow.constructor.BOW_TEXTURES, R = rod && rod.constructor, P = Y.items.ItemStack.prototype;
         if (!Array.isArray(B) || !(a.names.has('bow') || a.names.has('fishing_rod'))) return;
         const was = B.slice(), cast = R.CAST_TEXTURE, clone = P.clone, set = (t, c) => { was.forEach((v, i) => { B[i] = t || v; }); R.CAST_TEXTURE = c || cast; };
@@ -331,8 +308,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // Every item that is a flat picture. One made of several, like a potion, can't have its texture changed without changing others
-    // too, so it can only look different by name (`only`).
     let list = null;
     async function items() {
         if (list) return list;
@@ -350,12 +325,11 @@
                 if (out.has(tex)) { out.get(tex).items.push(name); continue; }
                 const first = [/sword|^mace/, /bow$|trident|shield/, /axe|shovel|hoe|rod|shears|flint/, /helmet|chestplate|leggings|boots|elytra/].findIndex(r => r.test(name));
                 out.set(tex, { name, tex, only, items: [name], at: first >= 0 ? first : /spawn_egg/.test(name) ? 10 : x.block ? 9 : 5, label: Y.strip(String((st.getDisplayName && st.getDisplayName()) || name.replace(/_/g, ' '))) });
-            } catch (e) { /* not one you can hold */ }
+            } catch (e) {}
         }
         return (list = [...out.values()].sort((a, b) => a.at - b.at));
     }
-    // the open one is an entry of that list and a name, or '' for all of them
-    let it = null, itBoards = {}, itOpen = null, dirty = null;   // dirty: the item with a drawing that isn't in the game yet
+    let it = null, itBoards = {}, itOpen = null, dirty = null;
     const keyOf = (x, as) => x.tex + '|' + plain(as || ''), called = x => I.named.filter(d => d.tex === x.tex);
     const saved = x => x.as ? (called(x).find(d => same(d.name, x.as)) || {}).png : I.pics[x.tex];
     async function normal(x) {
@@ -387,12 +361,10 @@
         if (url && !mod._on) Y.mods.setOn(mod, true);
         await loadArt(); return true;
     }
-    // a drawing goes into the game when you press the button, and also when you go somewhere else without pressing it
     async function useDrawing() { const x = dirty; if (x && it && await keepItem(it.all.canvas.toDataURL(), x)) Y.toast((x.as ? `${x.label} "${tidy(Y.strip(x.as))}"` : x.label) + ' is changed in the game now'); }
     Y.on('menu', open => { if (!open) useDrawing(); });
     Y.on('tick', () => { if (dirty && !(box && box.isConnected && V.tab === 'item')) useDrawing(); });
 
-    // the page
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-ed{display:flex;gap:12px;align-items:flex-start}
@@ -444,8 +416,6 @@
         const pick = h('<div class="yt-edrow" style="justify-content:space-between"></div>'), flat = h('<div class="yt-edbox"></div>');
         pick.append(tabs(ids.map(p => [p, PARTS[p][0]]), () => V.part, k => { V.part = k; b.draw(); }), tabs([[0, 'Skin'], [1, 'Outer layer']], () => V.outer, k => { V.outer = k; b.draw(); hide.style.display = k ? 'none' : ''; }));
         flat.appendChild(b.flat(440, 300)); l.append(barEl, flat, colEl);
-        // The player on the right can be painted too, and there you paint what you see: hair or a jacket if it has some at that
-        // spot, or else the skin. Take the outer layer off to get to what is below it.
         const spot = (x, y) => {
             const o = V.hide && !V.outer ? null : F.hit(st.cv, b.all.canvas, x, y, 1);
             return V.outer || o && b.color(o[0], o[1]) ? o : F.hit(st.cv, b.all.canvas, x, y, 0);
@@ -483,7 +453,6 @@
     }
 
     const short = n => { const s = tidy(Y.strip(n)); return s.length > 22 ? s.slice(0, 20) + '...' : s; };
-    // the name of the item in your hand, if somebody gave it one
     function heldName(x) {
         try { const st = G().player.inventory.getCurrentItem(); return st && x.items.includes(st.item.name) && st.hasDisplayName() ? tidy(Y.strip(st.getDisplayName())).slice(0, 60) : ''; } catch (e) { return ''; }
     }
@@ -539,7 +508,6 @@
         const n = Object.keys(I.pics).length + I.named.length;
         if (n) { const a = h('<div class="yt-edrow" style="margin-top:8px"></div>'); let sure = false; const b = button(`Put all ${n} back to normal`, async () => { if (!sure) { sure = true; b.querySelector('span').textContent = 'Really? Your drawings get deleted'; return; } I.pics = {}; I.named = []; dirty = null; write('yeti.items', I); await loadArt(); if (itOpen) await openItem(itOpen, ''); redraw(); }, 'bad'); a.appendChild(b); box.appendChild(a); }
     }
-    // any picture, put in the middle of a square the game can use
     function fit(im) {
         const w = im.naturalWidth, hh = im.naturalHeight, m = Math.max(w, hh), n = m <= 16 ? 16 : m <= 32 ? 32 : 64, k = Math.min(1, n / m), c = canvas(n);
         c.imageSmoothingEnabled = m > 64; c.imageSmoothingQuality = 'high'; c.drawImage(im, Math.round((n - w * k) / 2), Math.round((n - hh * k) / 2), Math.round(w * k), Math.round(hh * k));

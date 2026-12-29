@@ -5,29 +5,26 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Shulker box and backpack preview, drawn with the game's own item icons
 (function () {
     'use strict';
     if (window.__SHULKER_TIP__) return;
     try { performance.setResourceTimingBufferSize(5000); } catch (e) {}
 
-    // config
     const CFG = {
-        key: 'ShiftLeft',      // KeyboardEvent.code, 'ShiftRight' for right shift
-        scale: 2,              // icon scale (2 -> 32px icons)
-        showTotals: true,      // summed totals list under the grid
+        key: 'ShiftLeft',
+        scale: 2,
+        showTotals: true,
         maxTotals: 8,
-        cubeBlocks: true,      // draw full blocks as 3D cubes (like the inventory)
+        cubeBlocks: true,
         backpacks: true
     };
     const VERSION = '1.3.0';
     const enabled = () => { const Y = window.__YETI__; return !Y || !Y.mods.get('shulker') || Y.mods.isOn('shulker'); };
-    try { Object.assign(CFG, JSON.parse(localStorage.getItem('yeti.shulker') || '{}')); } catch (e) { /* defaults */ }
+    try { Object.assign(CFG, JSON.parse(localStorage.getItem('yeti.shulker') || '{}')); } catch (e) {}
     const saveCfg = () => { try { localStorage.setItem('yeti.shulker', JSON.stringify(CFG)); } catch (e) {} };
-    const SLOT = 18;           // px per slot at scale 1 (16px icon + padding)
+    const SLOT = 18;
     const LOG = (...a) => console.log('%c[ShulkerTip]', 'color:#b48cff;font-weight:bold', ...a);
 
-    // helpers
     const titleCase = s => String(s).replace(/^minecraft:/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     const stripCodes = s => String(s).replace(/§./g, '').replace(/\\[a-z_]+\\/gi, '').trim();
     const isMapLike = v => !!v && typeof v === 'object' && typeof v.get === 'function' && typeof v.entries === 'function' && typeof v.size === 'number';
@@ -54,13 +51,11 @@
         return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
     }
 
-    // import() an already-loaded game module (same URL -> same instance, nothing re-runs).
-    // Falls back to a page-level <script type="module"> if import() isn't allowed here.
     const _imports = new Map();
     function importModule(abs) {
         if (_imports.has(abs)) return _imports.get(abs);
         const p = (async () => {
-            try { return await import(abs); } catch (e) { /* try the page route */ }
+            try { return await import(abs); } catch (e) {}
             return await new Promise((res, rej) => {
                 const id = 'st' + Math.random().toString(36).slice(2);
                 const sc = document.createElement('script');
@@ -77,8 +72,6 @@
         return p;
     }
 
-    // assets
-    // Everything the game uses to draw item icons, loaded lazily on first use.
     const Assets = {
         state: 'idle', urls: {}, frames: null, atlasW: 1024, atlas: null,
         itemsById: null, itemsByName: null, models: null, waiters: [], errors: [],
@@ -113,7 +106,6 @@
             for (const el of document.querySelectorAll('[style*="spritesheet"]')) scan(el.getAttribute('style'));
             u.index = u.index || [...document.querySelectorAll('script[type="module"][src]')].map(x => x.src).find(x => /\/assets\/index-[\w-]+\.js/.test(x)) || null;
             if (u.index && (!u.spritesheet || !u.gamedata || !u.blockmodels || !u.atlas || !u.GuiItemStack || !u.GuiHud)) {
-                // The main bundle lists its chunks; it's already in the browser cache.
                 try { scan(await (await fetch(u.index)).text()); } catch (e) { this.errors.push('index fetch: ' + e); }
             }
             return u;
@@ -129,7 +121,6 @@
         },
 
         jsonFromText(text, startsWith) {
-            // pulls the first JSON.parse(`...`) payload that starts with `startsWith`
             if (!text) return null;
             const re = /JSON\.parse\(`/g; let m;
             while ((m = re.exec(text))) {
@@ -138,7 +129,7 @@
                 const e = text.indexOf('`)', s);
                 if (e < 0) return null;
                 const raw = text.slice(s, e);
-                try { return JSON.parse(raw); } catch (er) { /* try cooked */ }
+                try { return JSON.parse(raw); } catch (er) {}
                 try { return JSON.parse(raw.replace(/\\\\/g, '\\').replace(/\\`/g, '`')); } catch (er) { return null; }
             }
             return null;
@@ -148,7 +139,6 @@
             const u = await this.findUrls();
             const [ss, gd, bm] = await Promise.all([this.importOrText(u.spritesheet), this.importOrText(u.gamedata), this.importOrText(u.blockmodels)]);
 
-            // sprite frames, { "name.png": { frame: {x,y,w,h} } }, atlas size in meta
             for (const v of Object.values(ss.mod || {})) {
                 if (v && typeof v === 'object' && v.frames && typeof v.frames === 'object') {
                     this.frames = v.frames; this.atlasW = (v.meta && v.meta.size && v.meta.size.w) || 1024; break;
@@ -156,7 +146,6 @@
             }
             if (!this.frames && ss.text) { const f = this.jsonFromText(ss.text, '{'); if (f) this.frames = f; }
 
-            // item table, [{ id, name, displayName, stackSize, maxDurability }]
             let items = null;
             for (const v of Object.values(gd.mod || {})) {
                 if (Array.isArray(v) && v.length > 100 && v[0] && 'id' in v[0] && 'stackSize' in v[0] && !('hardness' in v[0])) { items = v; break; }
@@ -167,12 +156,10 @@
                 for (const it of items) { if (it && it.name) { this.itemsById.set(it.id, it); this.itemsByName.set(it.name, it); } }
             }
 
-            // block models, { stone: {parent:'cube_all', textures:{all:'stone'}}, ... }
             for (const v of Object.values(bm.mod || {})) {
                 if (v && typeof v === 'object' && v.cube_all && v.cube) { this.models = v; break; }
             }
 
-            // atlas image (hashed per release, e.g. /textures/spritesheet.237112773bbe.png)
             const tryImg = src => new Promise(res => {
                 if (!src) return res(null);
                 const img = new Image();
@@ -200,7 +187,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // icons
     const TINT_GREEN = '#7cbd6b';
     const needsTint = t => /^(grass_block_top|grass|short_grass|tall_grass_(top|bottom)|fern|large_fern_(top|bottom)|vine|lily_pad|sugar_cane)$/.test(t) ||
         (/_leaves$/.test(t) && !/(cherry|azalea|pale_oak|autumn)/.test(t));
@@ -209,7 +195,6 @@
         tex: new Map(), icons: new Map(),
         clear() { this.tex.clear(); this.icons.clear(); },
 
-        // 16x16 canvas of one atlas sprite (tinted where the game tints it), or null.
         texture(name) {
             if (!name) return null;
             if (this.tex.has(name)) return this.tex.get(name);
@@ -220,7 +205,6 @@
                 const w = f.w || 16, h = f.h || 16;
                 out = document.createElement('canvas'); out.width = 16; out.height = 16;
                 const c = out.getContext('2d'); c.imageSmoothingEnabled = false;
-                // animated textures are vertical strips: draw only the first frame
                 const sh = Math.min(h, w);
                 c.drawImage(Assets.atlas, f.x * k, f.y * k, w * k, sh * k, 0, 0, 16, 16);
                 if (needsTint(name)) {
@@ -233,7 +217,6 @@
             return out;
         },
 
-        // Resolve a block model to { up, left, right } textures if it's a full cube.
         cubeFaces(name) {
             const models = Assets.models;
             if (!CFG.cubeBlocks || !models || !models[name]) return null;
@@ -269,7 +252,6 @@
             return null;
         },
 
-        // Cached icon canvas for an item name at `px` device pixels, or null.
         get(name, px) {
             if (!Assets.atlas || !name) return null;
             const key = name + '@' + px;
@@ -295,7 +277,6 @@
             if (!top || !left || !right) return null;
             const out = document.createElement('canvas'); out.width = px; out.height = px;
             const c = out.getContext('2d'); c.imageSmoothingEnabled = false;
-            // isometric cube like the inventory: top rhombus + two shaded sides
             const half = px * 0.445, q = half * 0.5, h = half * 1.13;
             const cx = px / 2, y0 = (px - (2 * q + h)) / 2;
             const T = [cx, y0], R = [cx + half, y0 + q], B = [cx, y0 + 2 * q], L = [cx - half, y0 + q];
@@ -313,17 +294,11 @@
     };
 
 
-    // game icons
-    // Uses the game's own icon pipeline (what <GuiItemStack> does in every inventory slot):
-    //   describe(stack) -> { kind: 'canvas' | 'image' | 'atlas', backgroundImage, ... }
-    //   draw(ctx, 0, 0, stack, size, false) for 'canvas' (3D blocks)
-    //   allItems() -> an ItemStack for every registered item, mod items included.
     const GameIcons = {
         state: 'idle', ItemStack: null, describe: null, draw: null, allItems: null,
         byName: null, byId: null, listAt: 0, errors: [],
 
         importMap(src) {
-            // { localName: exportName } for the chunk's import from ./index-*.js
             const m = src && src.match(/import\{([^}]*)\}from"\.\/index-[\w-]+\.js"/);
             const map = {};
             if (!m) return map;
@@ -380,27 +355,25 @@
             }
         },
 
-        // A real ItemStack for a parsed content entry, or null.
         stackFor(entry) {
             if (this.state !== 'ready') return null;
             this.index(false);
             const find = () => (entry.rawId != null && typeof entry.rawId === 'number' && this.byId && this.byId.get(entry.rawId)) ||
                 (this.byName && (this.byName.get(entry.fullId) || this.byName.get(entry.id)));
             let base = find();
-            if (!base) { this.index(true); base = find(); }   // mods registered since last look
+            if (!base) { this.index(true); base = find(); }
             let st = null;
             if (base) {
                 try { st = typeof base.clone === 'function' ? base.clone() : null; } catch (e) { st = null; }
                 if (!st && this.ItemStack) { try { st = new this.ItemStack(base.item); } catch (e) { st = null; } }
             }
             if (!st) return null;
-            try { st.stackSize = 1; } catch (e) {}   // counts are drawn by the tooltip
+            try { st.stackSize = 1; } catch (e) {}
             if (entry.damage) { try { st.itemDamage = entry.damage; } catch (e) {} }
             if (entry.tag && typeof entry.tag === 'object') { try { st.data = entry.tag; } catch (e) {} }
             return st;
         },
 
-        // DOM element showing this stack's icon exactly like an inventory slot, or null.
         element(st, cssPx) {
             let T; try { T = this.describe(st); } catch (e) { return null; }
             if (!T) return null;
@@ -427,7 +400,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // nbt reader
     function unwrap(v) {
         for (let i = 0; i < 4 && v && typeof v === 'object' && !Array.isArray(v) && !isMapLike(v); i++) {
             let keys; try { keys = Object.keys(v); } catch (e) { break; }
@@ -437,7 +409,7 @@
             if (keys.length <= 3 && keys.includes('data') && v.data != null && !keys.includes('id')) { v = v.data; continue; }
             break;
         }
-        if (typeof v === 'string' && v.length < 200000 && /^\s*[{[]/.test(v)) { try { return JSON.parse(v); } catch (e) { /* not JSON */ } }
+        if (typeof v === 'string' && v.length < 200000 && /^\s*[{[]/.test(v)) { try { return JSON.parse(v); } catch (e) {} }
         return v;
     }
     function nget(obj, key) {
@@ -478,7 +450,6 @@
         }
         let entries;
         try { entries = isMapLike(root) ? [...root.entries()] : Object.entries(root); } catch (e) { return null; }
-        // prefer BlockEntityTag.Items, then any items-like list
         for (const [k, v] of entries) {
             if (typeof k === 'string' && ITEMS_KEY.test(k)) { const l = nlist(v); if (l && (l.length === 0 || l.some(x => x && typeof x === 'object'))) return l; }
         }
@@ -537,7 +508,6 @@
         return { slot: typeof s === 'number' ? s : idx, id: name, fullId: typeof id === 'string' ? id : name, rawId,
             name: custom || (def && def.displayName) || null, count, damage, tag: tag && typeof tag === 'object' ? tag : null };
     }
-    // A backpack keeps its items as one long piece of text, with a null for every empty slot
     function backpackList(st) {
         let v; try { v = st.data && st.data.BackpackItems; } catch (e) { return null; }
         if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { return null; } }
@@ -553,7 +523,6 @@
         return out;
     }
 
-    // tooltip
     const css = `
 #shulker-tip{position:fixed;z-index:2147483646;pointer-events:none;display:none;
  padding:6px 7px 7px;background:rgba(16,1,16,.94);border:2px solid #25015b;
@@ -591,7 +560,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // icon element for one content entry: game renderer -> own atlas renderer -> letter
     function iconElement(it, cssPx) {
         const st = it.stack || GameIcons.stackFor(it);
         if (st && GameIcons.state === 'ready') {
@@ -612,7 +580,6 @@
     function buildGrid(items) {
         const maxSlot = items.reduce((m, it) => Math.max(m, it.slot), 26);
         const rows = Math.max(3, Math.ceil((maxSlot + 1) / 9));
-        // the biggest backpack has 15 rows, so the icons shrink when it wouldn't fit on the screen
         const room = innerHeight - 60 - (CFG.showTotals ? Math.min(CFG.maxTotals + 1, new Set(items.map(it => it.name || it.id)).size) * 17 : 0);
         const s = Math.max(0.75, Math.min(CFG.scale, Math.floor(room / (rows * SLOT) * 4) / 4));
         tipGrid.style.setProperty('--u', s + 'px');
@@ -648,7 +615,7 @@
         return [...m.entries()].sort((a, b) => b[1] - a[1]);
     }
 
-    let current = null; // { stack, sig }
+    let current = null;
     const sigOf = st => { try { return st.data; } catch (e) { return null; } };
 
     function render(st) {
@@ -695,7 +662,6 @@
         current = null;
     }
 
-    // WHAT'S UNDER THE CURSOR (React)
     let fiberKey = null;
     function fiberOf(el) {
         if (fiberKey) { const f = el[fiberKey]; if (f) return f; }
@@ -710,7 +676,6 @@
         try { v = p.stack; } catch (e) { v = undefined; }
         if (isStack(v)) return v;
         try { if (isStack(p.itemStack)) return p.itemStack; } catch (e) {}
-        // GuiItemStack-style props: { stack, item, res, fill } with no stack -> empty slot
         if (Object.prototype.hasOwnProperty.call(p, 'stack') && v == null && ('res' in p || 'fill' in p || 'item' in p)) return EMPTY;
         for (const k in p) {
             if (k === 'children' || k === 'style' || k === 'className' || k === 'ref') continue;
@@ -723,7 +688,6 @@
         return null;
     }
     function stackFromElement(el) {
-        // find the nearest element React knows about, then climb its component chain
         for (let e = el, d = 0; e && e.nodeType === 1 && d < 8; e = e.parentElement, d++) {
             const f = fiberOf(e);
             if (!f) continue;
@@ -737,7 +701,6 @@
         return null;
     }
 
-    // fallback for canvas-drawn GUIs: a hovered-slot field on the game object
     const GameHover = {
         game: null, path: null, nextTry: 0,
         findGame() {
@@ -811,11 +774,9 @@
             if (s) return s;
             if (!sawReact && fiberOf(el)) sawReact = true;
         }
-        // only if the GUI isn't React DOM (e.g. the 3D canvas has focus)
         return sawReact ? null : GameHover.stack();
     }
 
-    // input
     let held = false, rightHeld = false, mx = -1, my = -1, queued = 0;
 
     function update() {
@@ -828,7 +789,6 @@
     }
     function schedule() { if (!queued) queued = requestAnimationFrame(update); }
     function syncShift(e) {
-        // keeps state right even if a keyup was missed (alt-tab, focus changes)
         if (!e.shiftKey && (held || rightHeld)) { held = false; rightHeld = false; hide(); }
     }
 
@@ -846,7 +806,6 @@
         syncShift(e);
         if (held) schedule();
     }, { capture: true, passive: true });
-    // slot contents change on click (moving items), re-read once afterwards
     window.addEventListener('mouseup', e => { syncShift(e); if (held) { current = null; setTimeout(schedule, 60); } }, { capture: true, passive: true });
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) hide(); });
 
@@ -869,7 +828,6 @@
         });
     })();
 
-    // debug
     window.__SHULKER_TIP__ = {
         version: VERSION, config: CFG, assets: Assets, gameIcons: GameIcons, readContents,
         debug(delaySec = 0) {

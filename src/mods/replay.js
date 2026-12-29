@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Records what the game has loaded (chunks, players, mobs, chat) and plays it back in its own viewer,
-// with a free camera, keyframes and video export. Based on how Flashback works in Minecraft.
 (function () {
     'use strict';
     if (window.__MBREPLAY__) return;
@@ -53,7 +51,6 @@
     }
     const fileSafe = s => String(s || 'replay').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || 'replay';
 
-    // settings
     const SKEY = 'mbreplay.settings.v1';
     const DEFAULTS = {
         recordKey: 'F4', libraryKey: 'Shift+F4',
@@ -76,8 +73,6 @@
         return p.join('+');
     }
 
-    // bridge
-    // The client leaks no game global; the React root holds the game singleton in its fiber tree.
     const Bridge = {
         game: null, nextFind: 0,
         find() {
@@ -122,7 +117,6 @@
             const a = document.activeElement;
             return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
         },
-        // the atlas the game is drawing with right now (respects texture packs)
         liveAtlasImage() {
             try {
                 const cm = this.game && this.game.chunkRenderManager;
@@ -135,8 +129,6 @@
         }
     };
 
-    // assets
-    // Bundle chunk names carry a per-build hash, so every URL is discovered at runtime.
     const Assets = {
         urls: {}, indexText: null, bootText: null,
         async indexSrc() {
@@ -175,7 +167,7 @@
     function importModule(abs) {
         if (_imports.has(abs)) return _imports.get(abs);
         const p = (async () => {
-            try { return await import(abs); } catch (e) { /* fall back to a module script tag */ }
+            try { return await import(abs); } catch (e) {}
             return await new Promise((res, rej) => {
                 const id = 'mbr' + Math.random().toString(36).slice(2);
                 const sc = document.createElement('script'); sc.type = 'module';
@@ -196,8 +188,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // three.js
-    // The game's own three.js module (same URL -> same instance as the game's renderer).
     const Three = {
         ready: null, C: {}, url: null,
         load() {
@@ -234,9 +224,6 @@
         }
     };
 
-    // codec
-    // Container: 'MBR1' | u32 header length | 8 reserved | JSON header | pad8 | binary data.
-    // Typed arrays in the object are replaced by {__ta, o, n} references into the binary data.
     const TA = { Float32Array, Float64Array, Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array };
     const Codec = {
         encode(obj) {
@@ -289,7 +276,6 @@
         return new Uint8Array(await new Response(st).arrayBuffer());
     }
 
-    // db
     const txDone = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
     const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const DB = {
@@ -329,9 +315,6 @@
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
     }
 
-    // recorder
-    // Entity sample layout (Float32, F values per sample):
-    //   0 t(ms)  1 x  2 y  3 z  4 yaw(head)  5 pitch  6 bodyYaw  7 flags  8 hurtTime  9 held item (string id)  10 deathTime  11 spare
     const F = 12;
     const FL = { SNEAK: 1, SPRINT: 2, PUNCH: 4, DEAD: 8, GROUND: 16, INVIS: 32, USING: 64, SPEC: 128, FIRE: 256, SLEEP: 512 };
     const call0 = (o, k) => { try { return (o && typeof o[k] === 'function') ? o[k]() : undefined; } catch (e) { return undefined; } };
@@ -373,14 +356,11 @@
         try {
             const it = s && (s.item || (typeof s.getItem === 'function' && s.getItem()));
             if (!it) return false;
-            // the game draws flowers, torches and the like flat even though they are blocks
             if (typeof it.isItemBlock === 'function') return !!(it.isItemBlock() && (typeof it.drawAsBlock !== 'function' || it.drawAsBlock()));
             return !!it.block;
         } catch (e) { return false; }
     }
-    // texture name of a stack, with a leading '#' when it is a block (held as a little cube)
     function heldName(s) { const t = texOfStack(s); return t && isBlockStack(s) ? '#' + t : t; }
-    // one inventory slot for replays: [texture, count, damage, max damage, name, enchanted]
     function invStack(s) {
         if (!s) return null;
         let it = null;
@@ -427,7 +407,6 @@
         return f;
     }
 
-    // one encoded segment, ready for gzip + storage
     function encSeg(seg) {
         const ents = {};
         for (const id in seg.ents) ents[id] = new Float32Array(seg.ents[id]);
@@ -438,10 +417,6 @@
             fx: { h: new Float32Array(seg.fx.h), d: new Int16Array(seg.fx.d), c: new Uint8Array(seg.fx.c) }
         };
     }
-    // Particles. Miniblox moves them 20 times a second, so after each of those steps this notes where every particle is,
-    // how big, what color and which picture, whatever kind it is. Both recorders share the work.
-    // Saved per particle: h = [time, x, y, z, points, 1 for a bit of a block], and per point
-    // d = [step, dx, dy, dz, size, picture] and c = [r, g, b, alpha].
     const FX_MAX = 1500;
     const FxRec = {
         er: null, live: new Map(), res: new Map(), texKeys: new WeakMap(), step: 0,
@@ -450,7 +425,7 @@
             const er = g.gameScene && g.gameScene.effectRenderer;
             if (!er || er === this.er || !er.fxLayers || typeof er.addEffect !== 'function' || typeof er.updateEffects !== 'function') return;
             this.live.clear(); this.er = er;
-            Atlas.loadFrames();   // block bits get saved with the names of their textures
+            Atlas.loadFrames();
             if (er.__mbrFx) return;
             Object.defineProperty(er, '__mbrFx', { value: true });
             const add = er.addEffect, update = er.updateEffects, self = this;
@@ -465,7 +440,6 @@
                 return r;
             };
         },
-        // what the game would draw right now: [x, y, z, size, picture, r, g, b, alpha]
         read(p) {
             try { p.renderParticle(this.er.scene, Bridge.game.player, 0); } catch (e) { return null; }
             const sp = p.sprite;
@@ -482,25 +456,24 @@
         texKey(map) {
             let k = this.texKeys.get(map);
             if (k !== undefined) return k;
-            const im = map.image; if (!im || !im.width) return null;   // still loading
+            const im = map.image; if (!im || !im.width) return null;
             k = null;
             try {
                 const cv = document.createElement('canvas'), f = Math.min(1, 64 / Math.max(im.width, im.height)); cv.width = Math.max(1, im.width * f); cv.height = Math.max(1, im.height * f);
                 const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(im, 0, 0, cv.width, cv.height);
                 const url = cv.toDataURL('image/png'); k = 'fx' + hashStr(url); this.res.set(k, url);
-            } catch (e) { /* not readable, leave these out */ }
+            } catch (e) {}
             this.texKeys.set(map, k);
             return k;
         },
-        // bits of a broken block are tiny copies of the block. Four looks per block are enough
         bitKey(p) {
             if (p.__mbrBit) return p.__mbrBit;
             const k = 'fxb' + p.state.id + '.' + (this.bitN = (this.bitN | 0) + 1) % 4;
             if (!this.res.has(k)) {
                 const b = p.lightBrightness;
-                p.lightBrightness = 1; p.buildLocalGeometry();   // the colors without the shade of this spot
+                p.lightBrightness = 1; p.buildLocalGeometry();
                 const uv = new Float32Array(p.localUVs), tx = [];
-                for (let q = 0; q < uv.length; q += 8) {   // per face: which texture, and the pixels in it
+                for (let q = 0; q < uv.length; q += 8) {
                     const at = Atlas.nameAt((uv[q] + uv[q + 6]) * 512, 1024 - (uv[q + 1] + uv[q + 7]) * 512); if (!at) break;
                     tx.push(at[0]);
                     for (let i = q; i < q + 8; i += 2) { uv[i] = uv[i] * 1024 - at[1]; uv[i + 1] = (1 - uv[i + 1]) * 1024 - at[2]; }
@@ -513,7 +486,7 @@
         },
         begin(p) {
             if (!p || this.live.size >= FX_MAX || this.live.has(p)) return;
-            let v = null; try { v = this.read(p); } catch (e) { /* a kind without a picture */ }
+            let v = null; try { v = this.read(p); } catch (e) {}
             this.live.set(p, { t0: now(), s: v ? [v] : [], none: v ? 0 : 1, seen: this.step });
         },
         tick() {
@@ -523,15 +496,14 @@
                 if (!tr) { this.begin(p); const t = this.live.get(p); if (t) t.seen = n; continue; }
                 tr.seen = n;
                 if (tr.none > 3) continue;
-                let v = null; try { v = this.read(p); } catch (e) { /* same */ }
+                let v = null; try { v = this.read(p); } catch (e) {}
                 if (v) { if (!tr.s.length) tr.t0 = now(); tr.s.push(v); } else tr.none++;
             }
             for (const [p, tr] of this.live) if (tr.seen !== n) {
                 this.live.delete(p);
-                if (tr.s.length) { let v = null; try { v = this.read(p); } catch (e) { /* gone */ } if (v) tr.s.push(v); this.save(tr); }
+                if (tr.s.length) { let v = null; try { v = this.read(p); } catch (e) {} if (v) tr.s.push(v); this.save(tr); }
             }
         },
-        // ends every particle here and goes on with it as a new one, so nothing reaches across a pause or a saved piece
         cut() {
             if (!this.on()) { this.live.clear(); return; }
             for (const tr of this.live.values()) {
@@ -540,7 +512,6 @@
                 tr.t0 += (tr.s.length - 1) * 50; tr.s = [tr.s[tr.s.length - 1]];
             }
         },
-        // points in between that a straight line hits anyway don't need saving
         thin(s) {
             const out = [0], n = s.length;
             const straight = (a, b) => {
@@ -573,8 +544,6 @@
     };
     const newBase = () => ({ chunks: new Map(), gone: new Map(), life: new Map(), skinOf: new Map(), armor: new Map(), inv: new Map(), last: new Map(), skins: {}, models: {}, time: null });
     const RECS = [];
-    // 'main' records to storage as you play. 'clip' keeps only the last few seconds in memory
-    // (5-second slices plus a base state) until you save them as a clip.
     function makeRecorder(mode) { return {
         mode, paused: false, pausedAt: 0, pausedTotal: 0, ring: [], base: null, saving: false,
         active: false, id: null, meta: null, t0: 0, world: null, dim: 0, seg: null, segIndex: 0, timer: 0,
@@ -612,7 +581,6 @@
             this.installHook();
             FxRec.hook(g); FxRec.cut();
             this.active = true;
-            // a held Web Lock tells other tabs (and recovery after a crash) this recording is still live
             if (this.mode === 'main') {
                 try { if (navigator.locks) navigator.locks.request('mbreplay-rec-' + this.id, () => new Promise(res => { this.releaseLock = res; })).catch(() => {}); } catch (e) {}
                 try { await DB.putMeta(Object.assign({}, this.meta)); } catch (e) { WARN('db', e); UI.toast('Could not open storage: ' + e.message); this.active = false; return; }
@@ -644,11 +612,10 @@
             FxRec.cut();
             this.pausedTotal += now() - this.pausedAt; this.paused = false;
             this.lastChunkScan = -1e9;
-            try { this.scanChunks(); this.sample(); } catch (e) { /* next tick catches up */ }
+            try { this.scanChunks(); this.sample(); } catch (e) {}
             UI.rec.update();
             if (this.mode === 'main') UI.toast('Recording');
         },
-        // library thumbnail: copy the game canvas right after the game has drawn a frame
         grabThumb(id) {
             if (!this.active || this.id !== id || (this.meta && this.meta.thumb)) return;
             const cv = [...document.querySelectorAll('canvas')].filter(c => !c.closest('#mbr-viewer,#mbr-ui')).sort((a, b) => b.width * b.height - a.width * a.height)[0];
@@ -762,7 +729,7 @@
                 if (!ci || ci.obj !== ch || ci.stale) { try { this.snapChunk(ch, k, t); } catch (e) { this.badSnaps = (this.badSnaps | 0) + 1; if (this.badSnaps < 20) WARN('chunk snapshot', k, e); } continue; }
                 const mc = ch.modCount | 0;
                 if (mc !== ci.mod) {
-                    if (ci.hookMod === mc) ci.mod = mc;                 // fully explained by hooked block events
+                    if (ci.hookMod === mc) ci.mod = mc;
                     else if ((() => { try { return this.cellsChanged(ch, ci); } catch (e) { return false; } })()) { try { this.snapChunk(ch, k, t); } catch (e) { ci.mod = mc; } }
                     else ci.mod = mc;
                 }
@@ -779,8 +746,6 @@
         },
         readEnt(e, info) {
             const yaw = num(e.yaw, 0), pitch = num(e.pitch, 0);
-            // the game ticks 20 times a second and draws players in between two ticks. Reading only the last tick
-            // saved some moments twice and skipped others, which looked like stop motion
             let x = e.pos.x, y = e.pos.y, z = e.pos.z; const p = e.prevPos;
             if (p && typeof e.lastUpdate === 'number') {
                 const k = clamp((now() - e.lastUpdate) / 50, 0, 1), dx = x - p.x, dy = y - p.y, dz = z - p.z;
@@ -806,7 +771,7 @@
                 this.seg.life.push([e.id, Math.round(t), 1]);
             }
             const info = st.info;
-            if (info.kind === 'player') { const s = (e.mesh && e.mesh.__ytSkin) || ''; if (st.dress !== s) { st.dress = s; st.skinTries = 0; info.skin = ''; } }   // put on another one (skins.js)
+            if (info.kind === 'player') { const s = (e.mesh && e.mesh.__ytSkin) || ''; if (st.dress !== s) { st.dress = s; st.skinTries = 0; info.skin = ''; } }
             if (info.kind === 'player' && !info.skin && st.skinTries < 30 && t >= st.nextSkin) {
                 st.skinTries++; st.nextSkin = t + 1000;
                 const sk = this.captureSkin(e);
@@ -830,13 +795,10 @@
                 if (!ch) return;
             }
             const buf = this.seg.ents[e.id] || (this.seg.ents[e.id] = []);
-            // after an idle stretch, repeat the old state one tick earlier so playback holds still
-            // instead of drifting slowly across the gap
             if (last && t - st.lastT > 80) { buf.push(Math.max(st.lastT + 1, t - 50)); for (const x of last) buf.push(x); }
             buf.push(t); for (const x of v) buf.push(x);
             st.last = v; st.lastT = t;
         },
-        // what a player carries: everything for you (with health, food and XP), the held item and armor for others
         sampleInv(e, st, t, self) {
             const inv = e.inventory; if (!inv) return;
             const slots = [], put = (slot, s) => { const r = invStack(s); if (r) { r.unshift(slot); slots.push(r); } };
@@ -858,12 +820,11 @@
             st.invSig = sig;
             this.seg.inv.push([e.id, Math.round(t), o]);
         },
-        // armor: item names + the exact textures the game drew (resource packs and dyes included)
         sampleArmor(e, st, t) {
             let names = '';
             try { const a = e.inventory && e.inventory.armor; if (a) names = [0, 1, 2, 3].map(i => { const s = a[i]; return s && s.item ? String(s.item.name || '') : ''; }).join('|'); } catch (er) { return; }
             if (names === st.armorNames && !st.armorRetry) return;
-            if (names !== st.armorNames) { st.armorNames = names; st.armorRetry = 12; st.armorAt = t + 150; }   // let the mesh put the new piece on first
+            if (names !== st.armorNames) { st.armorNames = names; st.armorRetry = 12; st.armorAt = t + 150; }
             if (t < st.armorAt) return;
             const parts = names.split('|'), keys = ['', '', '', ''], slot = ['helmet', 'chestplate', 'leggings', 'boots'];
             let missing = false;
@@ -875,8 +836,6 @@
                 const key = o ? this.captureTex(o, 'a') : null;
                 if (key) keys[i] = key; else missing = true;
             }
-            // record what we have now; if the game hasn't built a texture yet, keep looking for a few seconds and
-            // record again once it shows up (meanwhile the viewer uses Miniblox's own armor files)
             const sig = names + '#' + keys.join('|');
             if (sig !== st.armorSig) { st.armorSig = sig; this.seg.armor.push([e.id, Math.round(t), parts, keys]); }
             if (missing && --st.armorRetry > 0) { st.armorAt = t + 700; return; }
@@ -917,7 +876,6 @@
             if (!this.skinKeys.has(key)) { this.skinKeys.add(key); this.seg.skins[key] = url; }
             return { key, slim };
         },
-        // A static copy of a mob's own mesh (bind pose), so replays show real mob models.
         captureModel(e) {
             const root = e.mesh;
             if (!root || typeof root.traverse !== 'function' || !root.matrixWorld) return null;
@@ -948,7 +906,7 @@
                         images[key] = url; part.tex = key;
                         part.flipY = mat.map.flipY !== false ? 1 : 0;
                         if (mat.map.repeat && mat.map.offset) part.uvx = [mat.map.repeat.x, mat.map.repeat.y, mat.map.offset.x, mat.map.offset.y];
-                    } catch (er) { /* tainted or odd image: flat color */ }
+                    } catch (er) {}
                 }
                 parts.push(part);
             });
@@ -996,7 +954,6 @@
             if (t - this.lastFlush > 30000) this.flush(false);
             if (S.maxMinutes > 0 && t > S.maxMinutes * 60000) this.stop('time limit reached');
         },
-        // clip buffer
         clipLen() { return clamp(+S.clipSeconds || 30, 5, 600) * 1000; },
         rotate() {
             FxRec.cut();
@@ -1007,7 +964,6 @@
             const B = this.base;
             for (const [k, tt] of B.gone) if (tt < t - keep) { B.gone.delete(k); B.chunks.delete(k); }
         },
-        // fold an expired slice into the base so its chunks, entities and textures stay known
         absorb(seg) {
             const B = this.base;
             for (const c of seg.chunks) B.chunks.set(ck(c.x, c.z), c);
@@ -1018,7 +974,6 @@
             Object.assign(B.skins, seg.skins); Object.assign(B.models, seg.models);
             for (const id in seg.ents) { const a = seg.ents[id]; if (a.length >= F) B.last.set(+id, a.slice(a.length - F)); }
             if (seg.time.length) B.time = seg.time[seg.time.length - 1];
-            // blocks changed in the dropped slice: snapshot those chunks again so the base stays right
             for (let i = 0; i < seg.bxyz.length; i += 4) { const ci = this.chunks.get(ck(seg.bxyz[i] >> 4, seg.bxyz[i + 2] >> 4)); if (ci) ci.stale = true; }
             for (const [id, on] of B.life) if (!on) { B.life.delete(id); B.last.delete(id); B.skinOf.delete(id); B.armor.delete(id); B.inv.delete(id); }
         },
@@ -1104,8 +1059,7 @@
     const Recorder = makeRecorder('main'), ClipRec = makeRecorder('clip');
     RECS.push(Recorder, ClipRec);
 
-    // replay data
-    function upperBoundT(arr, times, val) {   // first j with times[arr[j]] > val
+    function upperBoundT(arr, times, val) {
         let lo = 0, hi = arr.length;
         while (lo < hi) { const m = (lo + hi) >> 1; if (times[arr[m]] > val) hi = m; else lo = m + 1; }
         return lo;
@@ -1138,7 +1092,6 @@
             R.duration = Math.max(R.duration, seg.t1 || 0);
             await sleep(0);
         }
-        // block events -> one flat list + per-chunk index lists (already in time order)
         let total = 0; for (const b of bts) total += b.length;
         R.blockT = new Float32Array(total); R.blockXYZ = new Int32Array(total * 4);
         let o = 0;
@@ -1151,7 +1104,6 @@
         R.blocksByChunk = new Map();
         for (const [k, a] of byChunk) R.blocksByChunk.set(k, Int32Array.from(a));
         for (const l of R.chunkSnaps.values()) l.sort((a, b) => a.t - b.t);
-        // entities: concat samples, life intervals, walk distance, body yaw
         for (const [eid, E] of R.ents) {
             let n = 0; for (const p of E.parts) n += p.length;
             const d = new Float32Array(n); let off = 0;
@@ -1182,7 +1134,6 @@
         const d = new Int16Array(rows * 6), c = new Uint8Array(rows * 4); let o = 0;
         for (const s of list) { d.set(s.d, o * 6); c.set(s.c, o * 4); o += s.d.length / 6; }
         all.sort((a, b) => a.t - b.t);
-        // the most there are at once, that's how much room the viewer makes
         const most = [0, 0];
         for (const bit of [0, 1]) {
             const ends = all.filter(p => p.bit === bit), starts = ends.map(p => p.t); ends.sort((a, b) => a.end - b.end);
@@ -1191,8 +1142,6 @@
         let long = 0; for (const p of all) long = Math.max(long, p.end - p.t);
         return { all, d, c, most, long };
     }
-    // cumulative horizontal distance (limb swing) + MC-style body yaw that lags the head
-    // evens out the small steps between samples. Replays from before 1.7 need more of it
     function smoothPath(E, sigma) {
         const d = E.data, n = E.n, W = sigma * 2.5, o = new Float32Array(n * 5), CH = [1, 2, 3, 4, 5];
         for (let i = 0; i < n; i++) {
@@ -1203,7 +1152,7 @@
                 for (let c = 0; c < 3; c++) sum[c] += k * (d[q + CH[c]] - d[p + CH[c]]);
                 sum[3] += k * wrapPi(d[q + 4] - d[p + 4]); sum[4] += k * (d[q + 5] - d[p + 5]);
             };
-            const far = (a, b) => Math.abs(d[a * F + 1] - d[b * F + 1]) + Math.abs(d[a * F + 2] - d[b * F + 2]) + Math.abs(d[a * F + 3] - d[b * F + 3]) > 4;   // teleports stay sharp
+            const far = (a, b) => Math.abs(d[a * F + 1] - d[b * F + 1]) + Math.abs(d[a * F + 2] - d[b * F + 2]) + Math.abs(d[a * F + 3] - d[b * F + 3]) > 4;
             add(i);
             for (let j = i - 1; j >= 0 && t - d[j * F] < W && !far(j, j + 1); j--) add(j);
             for (let j = i + 1; j < n && d[j * F] - t < W && !far(j, j - 1); j++) add(j);
@@ -1227,17 +1176,15 @@
                 const speed = dist / dt * 1000;
                 if (speed > 0.5 && dist < 5) {
                     let mv = Math.atan2(-dx, -dz);
-                    if (Math.abs(wrapPi(mv - head)) > 1.9) mv = wrapPi(mv + Math.PI);    // walking backwards
+                    if (Math.abs(wrapPi(mv - head)) > 1.9) mv = wrapPi(mv + Math.PI);
                     body = lerpAngle(body, mv, clamp(dt / 200, 0, 1));
                 }
                 const diff = wrapPi(head - body);
                 if (Math.abs(diff) > 0.87) body = head - Math.sign(diff) * 0.87;
             } else body = head;
             d[o + 6] = body;
-            // when this punch began, so the arm starts its swing at the start
             E.hit[i] = d[o + 7] & FL.PUNCH ? (i > 0 && d[o - F + 7] & FL.PUNCH && d[o] - d[o - F] < 400 ? E.hit[i - 1] : d[o]) : -1;
         }
-        // walking speed over the last and next eighth of a second, for how far the legs swing
         for (let i = 0, a = 0, b = 0; i < n; i++) {
             const t = d[i * F];
             while (a < i && d[a * F] < t - 125) a++;
@@ -1246,8 +1193,6 @@
             E.spd[i] = len > 0 ? (E.cum[b] - E.cum[a]) / Math.max(100, len) * 1000 : 0;
         }
     }
-    // a curve through the samples instead of straight lines, so nobody changes direction with a jerk.
-    // It never swings past a sample, or feet would dip into the ground.
     function curve(d, a, b, c, u, dt, angle) {
         const D = angle ? wrapPi(d[b + c] - d[a + c]) : d[b + c] - d[a + c], s = D / dt;
         const slope = (p, q) => { const g = d[q] - d[p]; return g > 0 && g < 160 ? (angle ? wrapPi(d[q + c] - d[p + c]) : d[q + c] - d[p + c]) / g : 0; };
@@ -1260,7 +1205,6 @@
         for (const [a, b] of E.iv) if (t >= a && t <= b) return true;
         return false;
     }
-    // interpolated entity state at time t into out (F values) + limb swing; false if not present
     function entityState(E, t, out) {
         if (!entityAlive(E, t)) return false;
         const d = E.data, n = E.n;
@@ -1276,9 +1220,9 @@
         }
         const b = hi * F, ta = d[a], tb = d[b], u = clamp((t - ta) / Math.max(1, tb - ta), 0, 1);
         out[0] = t;
-        const gap = tb - ta, still = gap > 160;   // a long gap means nothing moved
+        const gap = tb - ta, still = gap > 160;
         for (const c of [1, 2, 3]) out[c] = still ? lerp(d[a + c], d[b + c], u) : curve(d, a, b, c, u, gap, false);
-        if (Math.abs(d[b + 1] - d[a + 1]) + Math.abs(d[b + 3] - d[a + 3]) > 8) { out[1] = d[b + 1]; out[2] = d[b + 2]; out[3] = d[b + 3]; } // teleport
+        if (Math.abs(d[b + 1] - d[a + 1]) + Math.abs(d[b + 3] - d[a + 3]) > 8) { out[1] = d[b + 1]; out[2] = d[b + 2]; out[3] = d[b + 3]; }
         out[4] = still ? lerpAngle(d[a + 4], d[b + 4], u) : curve(d, a, b, 4, u, gap, true); out[5] = still ? lerp(d[a + 5], d[b + 5], u) : curve(d, a, b, 5, u, gap, false); out[6] = lerpAngle(d[a + 6], d[b + 6], u);
         out[7] = d[(u < 0.5 ? a : b) + 7]; out[8] = lerp(d[a + 8], d[b + 8], u); out[9] = d[a + 9]; out[10] = lerp(d[a + 10], d[b + 10], u); out[11] = d[a + 11];
         out.limb = lerp(E.cum[lo], E.cum[hi], u);
@@ -1297,7 +1241,6 @@
         return { tod: jump ? A[1] + (t - A[0]) / 50 : lerp(A[1], B[1], u), rain: lerp(A[2] || 0, B[2] || 0, u), thunder: lerp(A[3] || 0, B[3] || 0, u) };
     }
 
-    // chunk state at t
     function decodeCell(c) {
         const out = new Uint16Array(4096), bpe = c.b;
         if (!bpe || !c.d || !c.d.byteLength) return out;
@@ -1318,7 +1261,6 @@
         return out;
     }
     const cellToProto = c => ({ y: c.y, bitsPerEntry: c.b, bitArray: c.d, palette: c.p || [], blockRefCount: c.r });
-    // which snapshot + how many block events apply to chunk k at time t
     function chunkStateKey(R, k, t) {
         const list = R.chunkSnaps.get(k);
         let si = 0;
@@ -1358,15 +1300,10 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // mesher
-    // Our own copies of the game's chunk-mesher worker. Every worker holds every chunk; mesh
-    // jobs go to whichever worker is idle. Messages follow the game's ChunkRenderWorker protocol.
     const MSG = { NEW_CHUNK: 1, GENERATE_GEOMETRY: 2, BLOCK_UPDATE: 3, RESET: 4, ENABLE_FAST_RENDER: 5, SET_LIGHTING_MODE: 6, SET_WASM_MESHER: 7, UNLOAD_CHUNK: 8, SET_QUAD_MERGING: 10 };
     const Mesher = {
         workers: [], idle: [], ready: [], queue: new Map(), gen: 1, onResult: null, url: null, errors: 0, jobs: 0, inflight: new Map(), seq: 0, done: new Map(),
         warmP: null, killT: 0, waitMs: 0, requeued: 0,
-        /** start the workers early and keep them: the game's WebAssembly mesher takes several seconds to load,
-         *  and chunks handed over before it is ready go down a much slower path that stalled big replays */
         warm(idleMs) {
             clearTimeout(this.killT);
             if (idleMs) this.killT = setTimeout(() => this.kill(), idleMs);
@@ -1402,7 +1339,6 @@
             this.waitMs = Math.round(now() - st);
             this.onResult = onResult;
         },
-        // forget every chunk but keep the workers (and their loaded mesher) for the next replay
         reset() {
             this.onResult = null; this.queue.clear(); this.done.clear(); this.gen++; this.hold = false;
             this.all({ type: MSG.RESET });
@@ -1421,12 +1357,11 @@
         request(x, z, prio) { const k = ck(x, z), o = this.queue.get(k); this.queue.set(k, { x, z, prio: Math.max(prio || 0, o ? o.prio || 0 : 0) }); },
         busy() { let n = this.queue.size; for (const l of this.inflight.values()) for (const j of l) if (j.gen === this.gen) n++; return n; },
         isQueued(x, z) { const k = ck(x, z); if (this.queue.has(k)) return true; for (const l of this.inflight.values()) for (const j of l) if (j.k === k && j.gen === this.gen) return true; return false; },
-        hold: false,   // true while chunk data is still being handed to the workers: mesh each chunk once, after its neighbours arrived
+        hold: false,
         pump(focusX, focusZ) {
             this.fx = focusX; this.fz = focusZ;
             if (this.hold) return;
             const tn = now();
-            // a chunk stuck behind a slow job for a long time goes to another worker as well
             for (const l of this.inflight.values()) {
                 const j = l[0];
                 if (j && !j.again && j.gen === this.gen && tn - j.at > 6000) {
@@ -1438,7 +1373,6 @@
                 if (!this.idle[i] || !this.queue.size) continue;
                 let best = null, bk = null, bd = Infinity;
                 for (const [k, j] of this.queue) {
-                    // nearest first; changes over time first; chunks that were never drawn before ones that were
                     const d = (j.x + 0.5 - focusX) ** 2 + (j.z + 0.5 - focusZ) ** 2 - (j.prio || 0) * 1000 - (this.done.has(k) ? 0 : 1000);
                     if (d < bd) { bd = d; best = j; bk = k; }
                 }
@@ -1455,16 +1389,13 @@
             if (d.chunkProcessed || d.modBlocksReady || !('result' in d)) return;
             const l = this.inflight.get(i) || [], job = l.shift();
             this.idle[i] = !l.length;
-            if (this.queue.size && this.fx != null) Promise.resolve().then(() => this.pump(this.fx, this.fz));   // keep workers busy between frames
+            if (this.queue.size && this.fx != null) Promise.resolve().then(() => this.pump(this.fx, this.fz));
             if (d.generation !== this.gen || !d.result || !this.onResult) return;
-            // two workers can mesh the same chunk; never let an older job overwrite a newer one
             if (job) { if ((this.done.get(job.k) || 0) > job.seq) return; this.done.set(job.k, job.seq); }
             try { this.onResult(d.result); } catch (e) { WARN('mesh upload', e); }
         }
     };
 
-    // shaders
-    // Same lighting model as the game's world material: x = sky light, y = block light, z = AO * face shade.
     const GLSL_ANIM = `
 float animationFrame(float t, vec2 anim) {
   float frames = floor(anim.x + 0.5);
@@ -1476,9 +1407,6 @@ float animationFrame(float t, vec2 anim) {
   if (frame < 0.0) frame += frames;
   return frame;
 }`;
-    // Lighting shared by terrain and entities. The game draws terrain with MeshLambertMaterial
-    // (ambient + sun + moon lights, divided by π) and then multiplies by its light-level brightness;
-    // everything stays in linear sRGB with no output conversion, so the viewer does the same.
     const GLSL_LIGHT = `
 uniform float uAmbI, uSunI, uMoonI;
 uniform vec3 uSunDir, uSunCol;
@@ -1604,7 +1532,6 @@ void main() {
     const SKY_VS = `
 varying vec3 vDir;
 void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-    // the game's atmosphere dome, plus its sun and moon and the stars
     const SKY_FS = `
 uniform vec3 horizonColor, zenithColor, sunGlowColor, sunDirection;
 uniform float dayFactor, horizonDip, uFlat, uStars, uSunVis, uMoonVis;
@@ -1633,8 +1560,6 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-    // Day / night the way the game computes it: sun, moon and ambient light strength, light-level
-    // tints, sky dome and fog colors, from the world time, rain, thunder and dimension.
     const srgbLin = x => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
     const hexLin = v => [srgbLin(((v >> 16) & 255) / 255), srgbLin(((v >> 8) & 255) / 255), srgbLin((v & 255) / 255)];
     const SKYC = { sunset: [0xf0, 0x91, 0x5a], day: [0xad, 0xd8, 0xe6], night: [0x15, 0x1b, 0x54] };
@@ -1675,8 +1600,6 @@ void main() {
         };
     }
 
-    // The viewer has its own renderer, so it has to look up what you picked in Miniblox's graphics settings.
-    // Without this every replay looked (and ran) like Ultra.
     const FULL = { eye: 0.7, aa: true, scale: 1, sky: true, stars: true, classic: false, colored: true, dist: 10, minMs: 0 };
     const Gfx = {
         v: FULL, at: -1e9, set: null, slow: null,
@@ -1695,10 +1618,8 @@ void main() {
             return this.v;
         },
         fresh() { this.at = -1e9; return this.read(); },
-        // chunks around the camera: your own choice, or a bit more than what you play with
         chunks() { const g = this.read(); return S.graphics === 'auto' && !S.rdOwn ? clamp(g.dist + 2, 4, 10) : clamp(S.renderDistance | 0, 2, 32); },
         ratio() { return Math.min(2, window.devicePixelRatio || 1) * clamp(+S.previewScale || 1, 0.25, 1) * this.read().scale; },
-        // Miniblox keeps drawing behind the viewer. Four pictures a second are plenty there, its own ticks go on as usual
         rest(on) {
             let s = null; try { s = window.__YETI__.settings(); } catch (e) {}
             if (!s || typeof s.maxFramerateMinFrameMs !== 'function') return;
@@ -1707,9 +1628,6 @@ void main() {
         }
     };
 
-    // eye adaptation
-    // Miniblox runs an auto-exposure pass after the scene (High/Ultra graphics, "Eye Adaptation" slider).
-    // Same maths as the game: log-average luminance -> adapted over time -> exposure = target / adapted.
     const Post = {
         C: null, rt: null, lum: [], adapt: [], ai: 0, reset: true, dt: 1 / 60, quad: null, qs: null, qc: null, m: null, size: null,
         strength() {
@@ -1718,8 +1636,7 @@ void main() {
         init(C) {
             this.dispose();
             this.C = C;
-            if (!C.WebGLRenderTarget) return;   // older engine build: render without the exposure pass
-            // three.js constants (stable across releases): HalfFloatType, RGBAFormat, filters, clamp wrapping
+            if (!C.WebGLRenderTarget) return;
             const HALF = 1016, RGBA = 1023, LINEAR = 1006, NEAREST = 1003, CLAMP = 1001;
             const base = { type: HALF, format: RGBA, depthBuffer: false, stencilBuffer: false, wrapS: CLAMP, wrapT: CLAMP };
             const lin = Object.assign({ minFilter: LINEAR, magFilter: LINEAR }, base);
@@ -1743,18 +1660,17 @@ void main() {
                     '  float target = 0.4 * mix(0.2, 1.0, daylight); float e = clamp(target / a, 0.6, 4.0); e = mix(1.0, e, strength);\n' +
                     '  gl_FragColor = vec4(c.rgb * e, c.a); }')
             };
-            const g = new C.BufferGeometry();   // one triangle that covers the screen
+            const g = new C.BufferGeometry();
             g.setAttribute('position', new C.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
             g.setAttribute('uv', new C.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
             this.quad = new C.Mesh(g, this.m.lum);
             this.quad.frustumCulled = false;
             this.qs = new C.Scene(); this.qs.add(this.quad);
-            this.qc = new C.PerspectiveCamera();   // the pass shaders ignore the camera
-            const tx = new C.Texture(); this.size = new tx.offset.constructor(); tx.dispose();   // a Vector2
+            this.qc = new C.PerspectiveCamera();
+            const tx = new C.Texture(); this.size = new tx.offset.constructor(); tx.dispose();
             this.reset = true;
         },
         pass(r, mat, target) { this.quad.material = mat; r.setRenderTarget(target); r.render(this.qs, this.qc); },
-        // draws scene through the exposure pass; returns false when the pass is off so the caller renders directly
         render(r, scene, camera, daylight) {
             const str = this.strength();
             if (!str || !this.rt) { this.reset = true; return false; }
@@ -1787,28 +1703,24 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // atlas + items
-    // the texture packs saved in Miniblox (built-in, Miniblox's own and the ones on your account)
     const Packs = {
         mgr: null, cached: [],
         async manager() {
             if (this.mgr) return this.mgr;
             const Y = window.__YETI__;
-            try { this.mgr = await Y.part(v => typeof v === 'object' && typeof v.listPacks === 'function'); } catch (e) { /* the game isn't there yet */ }
+            try { this.mgr = await Y.part(v => typeof v === 'object' && typeof v.listPacks === 'function'); } catch (e) {}
             return this.mgr;
         },
         async list() {
             const m = await this.manager(); if (!m) return this.cached;
-            // packs saved on your account load when the game signs you in; ask once if none are listed yet
             if (!this.userAsked && m.userUuid && typeof m.refreshUserPacks === 'function') {
                 this.userAsked = true;
                 let has = false; try { has = m.listPacks().some(p => p.source === 'user'); } catch (e) {}
-                if (!has) { try { await Promise.race([m.refreshUserPacks(m.userUuid), new Promise(r => setTimeout(r, 4000))]); } catch (e) { /* offline */ } }
+                if (!has) { try { await Promise.race([m.refreshUserPacks(m.userUuid), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} }
             }
-            try { this.cached = m.listPacks().map(p => ({ id: p.id, name: p.name || p.id, src: p.source, url: p.source === 'builtin' ? (p.atlasImage || '') : (p.atlasUrl || '') })).filter(p => p.url); } catch (e) { /* keep the old list */ }
+            try { this.cached = m.listPacks().map(p => ({ id: p.id, name: p.name || p.id, src: p.source, url: p.source === 'builtin' ? (p.atlasImage || '') : (p.atlasUrl || '') })).filter(p => p.url); } catch (e) {}
             return this.cached;
         },
-        // a pack's own armor texture for a material ('diamond', 'gold', ...) and layer, or ''
         armorUrl(id, matl, layer) {
             const m = this.mgr; if (!m || !id || !matl) return '';
             try { const p = m.getPack(id), o = p && (p.ytArmor || m.armorOverridesForPack(p)).get(matl); return (o && (layer === 2 ? o.layer2 : o.layer1)) || ''; } catch (e) { return ''; }
@@ -1823,7 +1735,7 @@ void main() {
             this.img = img;
             const t = new C.Texture(img);
             t.magFilter = 1003; t.minFilter = 1003; t.generateMipmaps = false;
-            try {   // copy the sampling setup of the game's own atlas texture when it is available
+            try {
                 const cm = Bridge.game && Bridge.game.chunkRenderManager;
                 if (cm && cm.meshes) for (const v of cm.meshes.values()) {
                     const m = v && v.opaque && v.opaque.material && v.opaque.material.map;
@@ -1834,17 +1746,15 @@ void main() {
             this.flipY = t.flipY;
             this.tex = t; this.ctx = null; this.version++;
             await this.loadFrames();
-            if (!this.baseW) {   // frame coordinates are in the default pack's size; high-res packs are a multiple of it
+            if (!this.baseW) {
                 let mx = 0, my = 0;
                 if (this.frames) for (const k in this.frames) { const f = this.frames[k].frame || this.frames[k]; mx = Math.max(mx, (f.x || 0) + (f.w || 0)); my = Math.max(my, (f.y || 0) + (f.h || 0)); }
                 const pow = v => { let p = 256; while (p < v) p *= 2; return p; };
                 this.baseW = mx ? pow(mx) : 1024; this.baseH = my ? pow(my) : this.baseW;
             }
             Packs.list().catch(() => {});
-            // a slow or missing pack doesn't hold the replay up, it goes on once it's there
             if (S.pack) await Promise.race([this.setPack(S.pack).catch(e => WARN('texture pack', e)), sleep(6000)]);
         },
-        // where each texture sits in the big picture
         async loadFrames() {
             if (this.frames) return;
             try {
@@ -1852,7 +1762,6 @@ void main() {
                 if (u) { const ns = await importModule(new URL(u, location.origin).href); for (const v of Object.values(ns)) if (v && v.frames) { this.frames = v.frames; break; } }
             } catch (e) { WARN('spritesheet frames', e); }
         },
-        // the other way round: [name, x, y] of the texture at this pixel
         nameAt(px, py) {
             if (!this.frames) return null;
             if (!this.cells) {
@@ -1861,7 +1770,6 @@ void main() {
             }
             return this.cells.get((px >> 4) + ',' + (py >> 4)) || null;
         },
-        // swap the replay's block/item texture to one of Miniblox's saved packs ('' = whatever the game uses)
         async setPack(id) {
             if (!this.tex) return false;
             let img = null;
@@ -1874,11 +1782,9 @@ void main() {
             if (!img || !this.tex) return false;
             this.img = img; this.ctx = null; this.version++;
             this.tex.image = img; this.tex.needsUpdate = true;
-            // armor follows the pack as well: rebuild it on the next frame
-            try { for (const m of Actors.armorMats.values()) m.dispose(); Actors.armorMats.clear(); for (const a of Actors.items.values()) a.armorKey = null; Viewer.idle = 0; } catch (e) { /* viewer closed */ }
+            try { for (const m of Actors.armorMats.values()) m.dispose(); Actors.armorMats.clear(); for (const a of Actors.items.values()) a.armorKey = null; Viewer.idle = 0; } catch (e) {}
             return true;
         },
-        // RGBA pixels of one sprite at the pack's own resolution (for 3D held items)
         pixels(name) {
             const r = this.rect(name);
             if (!r || !this.img || !this.img.width) return null;
@@ -1904,7 +1810,6 @@ void main() {
         }
     };
 
-    // geometry
     function makeGeo(C, pos, uv, nrm, idx) {
         const g = new C.BufferGeometry();
         g.setAttribute('position', new C.BufferAttribute(pos instanceof Float32Array ? pos : new Float32Array(pos), 3));
@@ -1913,12 +1818,11 @@ void main() {
         if (idx) g.setIndex(new C.BufferAttribute(idx instanceof Uint32Array || idx instanceof Uint16Array ? idx : new Uint32Array(idx), 1));
         return g;
     }
-    // Minecraft box UV: texture origin (u,v), size w×h×d in texture pixels; texW = 64-scale width; inflate in pixels
     function boxGeo(C, x0, y0, z0, w, h, d, u, v, texW, texH, inflate, mirror) {
         const P = [], U = [], N = [], I = [];
         const i = inflate || 0, X0 = x0 - i, X1 = x0 + w + i, Y0 = y0 - i, Y1 = y0 + h + i, Z0 = z0 - i, Z1 = z0 + d + i;
         const S = 1 / 16;
-        const face = (a, b, c, e, n, uv0, uv1) => {   // quad corners a(top-left) b(top-right) c(bottom-right) e(bottom-left), uv rect in px
+        const face = (a, b, c, e, n, uv0, uv1) => {
             const base = P.length / 3;
             for (const p of [a, b, c, e]) P.push(p[0] * S, p[1] * S, p[2] * S);
             let [ua, va] = uv0, [ub, vb] = uv1;
@@ -1927,30 +1831,27 @@ void main() {
             for (let k = 0; k < 4; k++) N.push(n[0], n[1], n[2]);
             I.push(base, base + 3, base + 1, base + 1, base + 3, base + 2);
         };
-        // model faces -Z; +X is the character's right
-        face([X1, Y1, Z0], [X0, Y1, Z0], [X0, Y0, Z0], [X1, Y0, Z0], [0, 0, -1], [u + d, v + d], [u + d + w, v + d + h]);                 // front
-        face([X0, Y1, Z1], [X1, Y1, Z1], [X1, Y0, Z1], [X0, Y0, Z1], [0, 0, 1], [u + 2 * d + w, v + d], [u + 2 * d + 2 * w, v + d + h]);   // back
-        face([X1, Y1, Z1], [X1, Y1, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [1, 0, 0], [u, v + d], [u + d, v + d + h]);                           // right side
-        face([X0, Y1, Z0], [X0, Y1, Z1], [X0, Y0, Z1], [X0, Y0, Z0], [-1, 0, 0], [u + d + w, v + d], [u + 2 * d + w, v + d + h]);           // left side
-        face([X1, Y1, Z1], [X0, Y1, Z1], [X0, Y1, Z0], [X1, Y1, Z0], [0, 1, 0], [u + d, v], [u + d + w, v + d]);                           // top
-        face([X1, Y0, Z0], [X0, Y0, Z0], [X0, Y0, Z1], [X1, Y0, Z1], [0, -1, 0], [u + d + w, v], [u + d + 2 * w, v + d]);                   // bottom
+        face([X1, Y1, Z0], [X0, Y1, Z0], [X0, Y0, Z0], [X1, Y0, Z0], [0, 0, -1], [u + d, v + d], [u + d + w, v + d + h]);
+        face([X0, Y1, Z1], [X1, Y1, Z1], [X1, Y0, Z1], [X0, Y0, Z1], [0, 0, 1], [u + 2 * d + w, v + d], [u + 2 * d + 2 * w, v + d + h]);
+        face([X1, Y1, Z1], [X1, Y1, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [1, 0, 0], [u, v + d], [u + d, v + d + h]);
+        face([X0, Y1, Z0], [X0, Y1, Z1], [X0, Y0, Z1], [X0, Y0, Z0], [-1, 0, 0], [u + d + w, v + d], [u + 2 * d + w, v + d + h]);
+        face([X1, Y1, Z1], [X0, Y1, Z1], [X0, Y1, Z0], [X1, Y1, Z0], [0, 1, 0], [u + d, v], [u + d + w, v + d]);
+        face([X1, Y0, Z0], [X0, Y0, Z0], [X0, Y0, Z1], [X1, Y0, Z1], [0, -1, 0], [u + d + w, v], [u + d + 2 * w, v + d]);
         return makeGeo(C, P, U, N, I);
     }
-    function quadGeo(C, w, h, r) {     // centred vertical quad facing +Z (both sides drawn by material)
+    function quadGeo(C, w, h, r) {
         const x = w / 2, y = h / 2;
         return makeGeo(C, [-x, -y, 0, x, -y, 0, x, y, 0, -x, y, 0], [r.u0, r.v0, r.u1, r.v0, r.u1, r.v1, r.u0, r.v1], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2, 0, 2, 3]);
     }
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // a 1×1×1 cube with one sprite on every side (blocks in hand / on the ground)
     function cubeGeo(C, r) {
         const g = boxGeo(C, -8, -8, -8, 16, 16, 16, 0, 0, 1, 1, 0), uv = g.attributes.uv;
         for (let i = 0; i < uv.count; i += 4) { uv.setXY(i, r.u0, r.v1); uv.setXY(i + 1, r.u1, r.v1); uv.setXY(i + 2, r.u1, r.v0); uv.setXY(i + 3, r.u0, r.v0); }
         g.userData.shared = true;
         return g;
     }
-    // Minecraft-style item model: the sprite one pixel thick, with an edge face for every outline pixel
     function extrudeGeo(C, r, pix) {
         const P = [], U = [], N = [], I = [];
         const quad = (a, b, c, d, nm, ua, va, ub, vb) => {
@@ -1980,7 +1881,6 @@ void main() {
         g.userData.shared = true;
         return g;
     }
-    // 'diamond_chestplate' -> 'diamond', the name Miniblox's armor textures use
     function armorMaterial(name) {
         const mm = String(name || '').replace(/^.*:/, '').match(/^(leather|chainmail|iron|golden|gold|diamond|netherite|turtle)_/);
         return mm ? (mm[1] === 'golden' ? 'gold' : mm[1]) : '';
@@ -1996,7 +1896,6 @@ void main() {
         return [0.82, 0.82, 0.84];
     }
 
-    // world view
     const WorldView = {
         R: null, C: null, group: null, loaded: new Map(), mats: null, lastT: -1, lastScan: 0, lastCC: '', meshUploads: 0,
         init(R, C, scene) {
@@ -2036,7 +1935,6 @@ void main() {
         markDirty(x, z, prio) { const L = this.loaded.get(ck(x, z)); if (L) Mesher.request(x, z, prio); },
         markAround(x, z, prio) { this.markDirty(x, z, prio); this.markDirty(x + 1, z); this.markDirty(x - 1, z); this.markDirty(x, z + 1); this.markDirty(x, z - 1); },
         sendFull(k, L, st) { Mesher.loadChunk(buildChunkData(this.R, k, st)); L.si = st.si; L.a = st.a; L.b = st.b; L.e = st.e; },
-        // keep chunks around the camera loaded in the mesher at the state of time t
         sync(t, cx, cz, budget) {
             const R = this.R; if (!R) return;
             const rd = Gfx.chunks();
@@ -2057,7 +1955,6 @@ void main() {
                 want.sort((a, b) => a[0] - b[0]);
                 this.pending = want;
             }
-            // load new chunks (nearest first)
             while (this.pending && this.pending.length && work < budget) {
                 const [, k, x, z] = this.pending.shift();
                 if (this.loaded.has(k)) continue;
@@ -2067,13 +1964,12 @@ void main() {
                 this.markAround(x, z, 0);
                 work += 2;
             }
-            // time changed -> bring every loaded chunk to time t
             if (t !== this.lastT) {
                 for (const [k, L] of this.loaded) {
                     if (L.si < 0) continue;
                     const st = chunkStateKey(R, k, t);
                     if (st.si === L.si && st.a === L.a && st.b === L.b && st.e === L.e) continue;
-                    if (work >= budget * 4) { this.lastT = -1; break; }      // finish next frame
+                    if (work >= budget * 4) { this.lastT = -1; break; }
                     if (st.si === L.si && st.a === L.a && st.e === L.e && !st.e && st.b > L.b && st.b - L.b <= 48) {
                         let edge = false;
                         for (let j = L.b; j < st.b; j++) {
@@ -2135,11 +2031,9 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // actors
     const Actors = {
         C: null, R: null, group: null, items: new Map(), skinTex: new Map(), modelCache: new Map(), tmp: new Array(F).fill(0),
         hidden: new Set(), nameScale: 1, itemGeo: new Map(), armorMats: new Map(),
-        // one set of light + fog uniforms shared by every entity material
         U: {
             uAmbI: { value: 2 }, uSunI: { value: 1 }, uMoonI: { value: 0 }, uSunDir: { value: [0, 1, 0] }, uSunCol: { value: [1, 1, 0.456] }, uTint: { value: [1, 1, 1] },
             uFogNear: { value: 100 }, uFogFar: { value: 160 }, uFogColor: { value: [0.7, 0.8, 1] }
@@ -2189,8 +2083,8 @@ void main() {
             if (key === '__default' || !this.R.skins[key]) {
                 const cv = document.createElement('canvas'); cv.width = cv.height = 64;
                 const c = cv.getContext('2d');
-                c.fillStyle = '#6b4a2f'; c.fillRect(0, 0, 64, 16);           // hair/head
-                c.fillStyle = '#c99a75'; c.fillRect(8, 8, 8, 8);             // face
+                c.fillStyle = '#6b4a2f'; c.fillRect(0, 0, 64, 16);
+                c.fillStyle = '#c99a75'; c.fillRect(8, 8, 8, 8);
                 c.fillStyle = '#2b2b2b'; c.fillRect(9, 12, 2, 1); c.fillRect(13, 12, 2, 1);
                 c.fillStyle = '#2f8fb8'; c.fillRect(16, 16, 24, 16); c.fillRect(32, 48, 16, 16); c.fillRect(40, 16, 16, 16);
                 c.fillStyle = '#c99a75'; c.fillRect(44, 20, 4, 12); c.fillRect(36, 52, 4, 12);
@@ -2208,7 +2102,7 @@ void main() {
         },
         nameSprite(text, color) {
             const C = this.C;
-            text = window.__YETI__ ? window.__YETI__.mask(String(text)) : text;   // streamer mode
+            text = window.__YETI__ ? window.__YETI__.mask(String(text)) : text;
             if (!C.Sprite || !C.SpriteMaterial || !C.CanvasTexture) return null;
             const cv = document.createElement('canvas'), c = cv.getContext('2d');
             const fs = 32; c.font = 'bold ' + fs + 'px Minecraft, "Miniblox", monospace';
@@ -2231,7 +2125,7 @@ void main() {
             const pivot = (x, y, z, parent) => { const g = new C.Group(); g.position.set(x / 16, y / 16, z / 16); (parent || upper).add(g); return g; };
             const part = (g, geo, m) => { const mesh = new C.Mesh(geo, m); g.add(mesh); return mesh; };
             const aw = slim ? 3 : 4;
-            const head = pivot(0, 24, 0); head.rotation.order = 'YXZ';   // turn, then look up/down
+            const head = pivot(0, 24, 0); head.rotation.order = 'YXZ';
             part(head, boxGeo(C, -4, 0, -4, 8, 8, 8, 0, 0, 64, 64, 0), base);
             part(head, boxGeo(C, -4, 0, -4, 8, 8, 8, 32, 0, 64, 64, 0.5), over);
             const torso = pivot(0, 24, 0);
@@ -2249,7 +2143,6 @@ void main() {
             const lLeg = pivot(-1.9, 12, 0, root);
             part(lLeg, boxGeo(C, -2, -12, -2, 4, 12, 4, 16, 48, 64, 64, 0), base);
             part(lLeg, boxGeo(C, -2, -12, -2, 4, 12, 4, 0, 48, 64, 64, 0.25), over);
-            // held item: a flat sprite in the right hand
             const hand = new C.Group(); hand.position.set(0.5 / 16, -10 / 16, -1 / 16); rArm.add(hand);
             root.scale.set(sc, sc, sc);
             return { root, upper, head, torso, rArm, lArm, rLeg, lLeg, hand, mats: [base, over], heldName: null, heldMesh: null, armorKey: null, armor: [] };
@@ -2276,7 +2169,6 @@ void main() {
                         g.computeVertexNormals();
                         const m = this.mat(tex, { alphaTest: 0.1, side: p.side || 0, color: p.c });
                         if (p.uvx && tex) {
-                            // bake texture repeat/offset into the uvs (our shader samples raw uv)
                             const uv = g.attributes.uv;
                             if (uv) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * p.uvx[0] + p.uvx[2], uv.getY(i) * p.uvx[1] + p.uvx[3]);
                         }
@@ -2284,7 +2176,7 @@ void main() {
                         const mesh = new C.Mesh(g, m);
                         mesh.matrixAutoUpdate = false; mesh.matrix.fromArray(p.m); mesh.matrixWorldNeedsUpdate = true;
                         root.add(mesh);
-                    } catch (e) { /* skip broken part */ }
+                    } catch (e) {}
                 }
             }
             if (!root.children.length) {
@@ -2306,7 +2198,7 @@ void main() {
             const spin = new C.Group(); root.add(spin);
             if (r) {
                 const fmt2 = !!(this.R.meta && this.R.meta.fmt >= 2);
-                if (fmt2 ? String(info.tex || '')[0] === '#' : r.px <= 16) {   // block -> small cube
+                if (fmt2 ? String(info.tex || '')[0] === '#' : r.px <= 16) {
                     const g = boxGeo(C, -2, 0, -2, 4, 4, 4, 0, 0, 1, 1, 0);
                     const uv = g.attributes.uv;
                     for (let i = 0; i < uv.count; i += 4) {
@@ -2354,7 +2246,7 @@ void main() {
         setHeld(a, name) {
             if (a.heldName === name && a.heldVer === Atlas.version) return;
             a.heldName = name; a.heldVer = Atlas.version;
-            if (a.heldMesh) { a.hand.remove(a.heldMesh); a.heldMesh = null; }   // geometry is cached and shared
+            if (a.heldMesh) { a.hand.remove(a.heldMesh); a.heldMesh = null; }
             name = Icons.resolve(name);
             const r = name && Atlas.rect(name);
             if (!r) return;
@@ -2366,7 +2258,6 @@ void main() {
         },
         armorMat(key, name, slot) {
             const layer = slot === 2 ? 2 : 1;
-            // a pack picked in the editor wins, then what the game drew while recording, then the game's pack
             const picked = S.pack ? Packs.armorUrl(S.pack, armorMaterial(name), layer) : '';
             const id = picked ? 'p:' + picked : key && this.R.skins[key] ? key : 'f:' + name + ':' + layer;
             let m = this.armorMats.get(id);
@@ -2380,8 +2271,6 @@ void main() {
             }
             return m;
         },
-        /** Miniblox's own armor texture for a piece (used when a recording has none): the 64x32 layer drawn
-         *  at the top of a 64x64 canvas, like the game's armor textures; leather gets its default brown */
         armorFile(name, layer, url) {
             const matl = armorMaterial(name);
             if (!matl) return null;
@@ -2393,7 +2282,6 @@ void main() {
             const base = '/textures/models/armor/' + matl + '_layer_' + layer;
             Promise.all([load(url || base + '.png'), matl === 'leather' && !url ? load(base + '_overlay.png') : null]).then(([im, ov]) => {
                 if (!im || !im.width) return;
-                // keep the pack's own resolution (a 32x pack is 128 wide); the texture's UVs don't care about size
                 const W = Math.min(512, Math.max(64, im.width));
                 if (cv.width !== W) { cv.width = cv.height = W; t.dispose(); }
                 const c = cv.getContext('2d'), hh = Math.min(W, W * im.height / im.width);
@@ -2406,7 +2294,7 @@ void main() {
                     if (ov && ov.width) c.drawImage(ov, 0, 0, W, Math.min(W, W * ov.height / ov.width));
                 }
                 t.needsUpdate = true;
-                try { Viewer.idle = 0; } catch (e) { /* not open */ }
+                try { Viewer.idle = 0; } catch (e) {}
             });
             return t;
         },
@@ -2431,7 +2319,6 @@ void main() {
             if (names[2]) { add(2, a.torso, -4, -12, -2, 8, 12, 4, 16, 16, 0.5); add(2, a.rLeg, -2, -12, -2, 4, 12, 4, 0, 16, 0.5); add(2, a.lLeg, -2, -12, -2, 4, 12, 4, 0, 16, 0.5, true); }
             if (names[3]) { add(3, a.rLeg, -2, -12, -2, 4, 12, 4, 0, 16, 1); add(3, a.lLeg, -2, -12, -2, 4, 12, 4, 0, 16, 1, true); }
         },
-        // pose every entity for time t; camEnt = entity id being viewed in first person (hidden)
         update(t, camEnt, camPos) {
             const R = this.R, s = this.tmp, alive = new Set();
             for (const [id, E] of R.ents) {
@@ -2468,7 +2355,6 @@ void main() {
             a.rArm.rotation.set(-sw * 0.9, 0, 0.05); a.lArm.rotation.set(sw * 0.9, 0, -0.05);
             const idle = Math.sin(t / 1000 * 1.3) * 0.04;
             a.rArm.rotation.z += idle; a.lArm.rotation.z -= idle;
-            // punch: 250 ms swings for as long as the punching flag is set. A swing that began always finishes
             if (s[7] & FL.PUNCH && s.hit >= 0) a.hitAt = s.hit;
             const since = a.hitAt === undefined ? 1e9 : t - a.hitAt;
             if (s[7] & FL.PUNCH || (since >= 0 && since < 250)) {
@@ -2479,8 +2365,6 @@ void main() {
             } else a.upper.rotation.y = 0;
             if (s[7] & FL.USING) { a.rArm.rotation.x = Math.max(a.rArm.rotation.x, 0.9); a.rArm.rotation.y = -0.3; }
             a.head.rotation.set(clamp(s[5], -1.5, 1.5), wrapPi(head - body), 0);
-            // sneaking like MC 1.8: torso leans from the neck, everything above the hips drops 3px, legs move back.
-            // It takes a tenth of a second to get there
             const step = Math.abs(t - (a.poseT === undefined ? t - 1000 : a.poseT)) / 100; a.poseT = t;
             const c = a.crouch = clamp((a.crouch || 0) + (sneak ? step : -step), 0, 1);
             a.upper.position.y = -3 / 16 * c; a.head.position.y = (24 - c) / 16; a.torso.rotation.x = -0.5 * c;
@@ -2503,10 +2387,6 @@ void main() {
         return [0.6, 0.6, 0.65];
     }
 
-    // keyframes
-    // cam:   {id, t, x, y, z, yaw, pitch, roll, fov, ease: 'smooth' | 'linear' | 'hold'}
-    // tod:   {id, t, v}  time of day in ticks (may run past 24000 for time-lapses)
-    // speed: {id, t, v}  playback-speed multiplier (slow motion / fast forward)
     const CAM_CH = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'fov'];
     const ANGLE_CH = { yaw: 1, roll: 1 };
     const Tracks = {
@@ -2525,7 +2405,7 @@ void main() {
             o.players = o.players && typeof o.players === 'object' && !Array.isArray(o.players) ? o.players : {};
             return o;
         },
-        seg(list, t) {   // index i with list[i].t <= t < list[i+1].t
+        seg(list, t) {
             let lo = 0, hi = list.length - 1;
             while (hi - lo > 1) { const m = (lo + hi) >> 1; if (list[m].t <= t) lo = m; else hi = m; }
             return lo;
@@ -2544,7 +2424,6 @@ void main() {
                 const ang = ANGLE_CH[ch];
                 const a = A[ch], b = ang ? a + wrapPi(B[ch] - A[ch]) : B[ch];
                 if (A.ease === 'linear') { out[ch] = lerp(a, b, u); continue; }
-                // cubic Hermite, Catmull-Rom tangents over real time; zero tangent at the path ends
                 const p = P ? (ang ? a - wrapPi(A[ch] - P[ch]) : P[ch]) : null;
                 const q = N ? (ang ? b + wrapPi(N[ch] - B[ch]) : N[ch]) : null;
                 const m0 = P && P.ease !== 'hold' ? (b - p) / Math.max(1e-6, B.t - P.t) : 0;
@@ -2571,7 +2450,6 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // sky + path
     function makeSky(C) {
         const s = 50, P = [], I = [];
         for (let i = 0; i < 8; i++) P.push(i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s);
@@ -2631,7 +2509,6 @@ void main() {
         dispose(scene) { if (this.obj) { scene && scene.remove(this.obj); this.obj.geometry.dispose(); this.obj.material.dispose(); this.obj = null; } this.sig = ''; }
     };
 
-    // particles, drawn the way the game does it: flat pictures that face the camera, and small blocks for bits of a block
     const Particles = {
         group: null, flat: null, bits: null, tex: null, rects: new Map(), shapes: new Map(),
         init(R, C, scene) {
@@ -2704,7 +2581,7 @@ void main() {
                 }
                 const q = this.rects.get(d[A + 5]); if (!q || !fl || nf + 4 > fl.max) continue;
                 const P = fl.a.position.array, O = fl.a.aOff.array, UV = fl.a.uv.array, C = fl.a.aCol.array, r = tint(0), g = tint(1), bl = tint(2), al = tint(3), h = size / 2;
-                for (let v = 0; v < 4; v++) {   // top left, top right, bottom left, bottom right
+                for (let v = 0; v < 4; v++) {
                     const n = nf + v, right = v & 1, low = v >> 1;
                     P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z; O[n * 2] = right ? h : -h; O[n * 2 + 1] = low ? -h : h;
                     UV[n * 2] = q[0] + right * q[2]; UV[n * 2 + 1] = q[1] + low * q[2];
@@ -2725,7 +2602,6 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // viewer
     const Viewer = {
         open: false, loading: false, R: null, C: null, renderer: null, scene: null, camera: null, sky: null,
         t: 0, playing: false, rate: 1, mode: 'free', follow: null, third: false,
@@ -2766,7 +2642,7 @@ void main() {
             const cv = UI.viewer.canvas;
             const r = this.renderer = new C.WebGLRenderer({ canvas: cv, antialias: Gfx.fresh().aa, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
             Gfx.rest(true);
-            try { r.outputColorSpace = 'srgb-linear'; } catch (e) { /* older three */ }
+            try { r.outputColorSpace = 'srgb-linear'; } catch (e) {}
             r.setPixelRatio(Gfx.ratio());
             this.scene = new C.Scene();
             this.camera = new C.PerspectiveCamera(70, 1, 0.05, 3000);
@@ -2779,7 +2655,7 @@ void main() {
             this.kf = Tracks.norm(R.meta.kf);
             this.undoStack = []; this.redoStack = []; this.sel = null; this.kfVer++;
             this.t = 0; this.playing = false; this.rate = 1; this.mode = 'free'; this.follow = null; this.third = false;
-            {   // entities appear a tick or two after the recording starts: open on the first frame that has them
+            {
                 let first = Infinity;
                 for (const E of R.ents.values()) if (E.iv && E.iv.length) first = Math.min(first, E.iv[0][0]);
                 if (first > 0 && first < 3000) this.t = first;
@@ -2839,7 +2715,6 @@ void main() {
             this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
         },
 
-        // time
         get end() { return this.R ? this.R.duration : 0; },
         speedAt(t) { return clamp(Tracks.evalScalar(this.kf.speed, t, 1), 0.01, 20); },
         seek(t) { this.t = clamp(t, 0, this.end); },
@@ -2849,7 +2724,6 @@ void main() {
         },
         step(ms) { this.playing = false; this.seek(this.t + ms); },
 
-        // camera
         setMode(mode, follow) {
             if (mode === 'follow') {
                 if (this.mode === 'follow' && this.follow === follow) this.third = !this.third;
@@ -2885,7 +2759,6 @@ void main() {
                 }
                 return;
             }
-            // free fly: W/S along the view, A/D strafe, Space/Shift up/down
             const locked = document.pointerLockElement === UI.viewer.canvas, K = this.keys;
             let mx = 0, my = 0, mz = 0;
             if (locked) {
@@ -2912,7 +2785,7 @@ void main() {
             }
             if (this.mode !== 'free' && this.mode !== 'walk') this.toFree();
             const c = this.cam, cr = Math.cos(c.roll), sr = Math.sin(c.roll);
-            const ax = dx * cr + dy * sr * inv, ay = dy * cr * inv - dx * sr;   // mouse follows a rolled camera
+            const ax = dx * cr + dy * sr * inv, ay = dy * cr * inv - dx * sr;
             c.yaw = wrapPi(c.yaw - ax * k); c.pitch = clamp(c.pitch - ay * k, -1.5707, 1.5707);
         },
         applyCamera(cam) {
@@ -2923,16 +2796,14 @@ void main() {
             k.updateMatrixWorld();
         },
 
-        // environment
         applyEnv(t, budget) {
             const R = this.R, wt = worldTimeAt(R, t);
             const tod = this.kf.tod.length && !this.kf.off.tod ? Tracks.evalScalar(this.kf.tod, t, wt.tod) : wt.tod;
             const p = skyParams(tod, wt.rain, wt.thunder, R.meta.dim, this.cam.y), G = Gfx.read();
             if (!G.colored) { p.skyTint = [1, 1, 1]; p.blockTint = [1, 1, 1, p.blockTint[3]]; }
-            if (G.classic) p.ambient = 1;   // no light levels, everything is as bright as outside
+            if (G.classic) p.ambient = 1;
             if (!G.sky) p.flat = true;
             if (!G.stars) p.stars = 0;
-            // the game's fog: starts two chunks inside the render distance, ends two chunks past it
             const rd = Gfx.chunks(), far = (rd + 2) * 16, near = Math.max(16, (rd - 2) * 16);
             const fog = p.hor;
             this.env = { tod, rain: wt.rain }; this.light = p;
@@ -2957,8 +2828,8 @@ void main() {
         },
         frame(ts) {
             if (!this.open || this.exporting) return;
-            const n = ts || now();   // the browser's own frame time is steadier than the clock
-            if (n - this.last < Gfx.read().minMs - 1) return;   // your FPS cap counts here too
+            const n = ts || now();
+            if (n - this.last < Gfx.read().minMs - 1) return;
             const dt = clamp((n - this.last) / 1000, 0, 0.1);
             this.last = n; Post.dt = dt;
             this.fpsS += dt; this.fpsN = (this.fpsN || 0) + 1;
@@ -2973,7 +2844,6 @@ void main() {
             this.applyCamera();
             this.applyEnv(this.t, this.playing ? 14 : 40);
             Flash.frame();
-            // draw only while something changes (plus a short tail for exposure to settle)
             const c = this.camera, q = c.quaternion, p = c.position;
             const sig = this.t + '|' + p.x + '|' + p.y + '|' + p.z + '|' + q.x + '|' + q.y + '|' + q.z + '|' + q.w + '|' + c.fov + '|' + WorldView.meshUploads + '|' + Atlas.version + '|' + this.keys.size;
             if (sig !== this.lastSig || this.playing) { this.lastSig = sig; this.idle = 0; }
@@ -2981,7 +2851,6 @@ void main() {
             UI.viewer.tick();
         },
 
-        // keyframes
         edit(fn) {
             this.undoStack.push(JSON.stringify(this.kf));
             if (this.undoStack.length > 200) this.undoStack.shift();
@@ -3070,7 +2939,6 @@ void main() {
             this.renderer.domElement.toBlob(b => { if (b) { download(b, fileSafe(this.R.meta.name) + ' ' + fmtTime(this.t).replace(/:/g, '-') + '.png'); UI.toast('Screenshot saved'); } }, 'image/png');
         },
 
-        // input
         onKey(e, down) {
             const code = e.code;
             if (!down) { this.keys.delete(code); return; }
@@ -3129,8 +2997,6 @@ void main() {
         }
     };
 
-    // icons
-    // 11×11 pixel icons, drawn as crisp SVG so they sit next to Miniblox's own pixel art.
     const ICONS = {
         play: ['...........', '...#.......', '...##......', '...###.....', '...####....', '...#####...', '...####....', '...###.....', '...##......', '...#.......', '...........'],
         pause: ['...........', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '..##...##..', '...........'],
@@ -3174,7 +3040,6 @@ void main() {
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // styles, same look as the Yeti menu and Miniblox's settings
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 #mbr-ui,#mbr-viewer{--f:"Miniblox-Regular","Miniblox",ui-monospace,monospace;--ft:"Miniblox","Miniblox-Regular",ui-monospace,monospace;--panel:rgba(15,16,26,.82);--hud:rgba(15,16,26,.72);--line:rgba(255,255,255,.28);--line2:rgba(255,255,255,.14);--teal:#14b8a6;--tealbg:rgba(20,184,166,.32);--yel:#fde047;--green:rgba(39,103,73,.88);--greenh:rgba(50,130,92,.95);--red:rgba(150,32,32,.85);--redh:rgba(185,45,45,.95);--dim:rgba(255,255,255,.62);--blue:#3b5bdb}
@@ -3353,7 +3218,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // ui
     const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     function parseTime(s) {
         s = String(s).trim();
@@ -3386,7 +3250,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         im.src = R.skins[key];
         return '';
     }
-    // small JPEG of a canvas for the library cards; null if the canvas is blank or unreadable
     function thumbOf(src) {
         try {
             const w = src.width, hh = src.height;
@@ -3446,8 +3309,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 el.querySelector('.x').textContent = Recorder.chunks.size + ' chunks, ' + fmtBytes(Recorder.meta ? Recorder.meta.bytes : 0);
             }
         },
-        // "Replays" joins Miniblox's own bottom navigation (Home, Settings, Social ...) in the menu.
-        // If that bar can't be found, a button in the same style sits just above where it would be.
         nav: {
             el: null,
             find() {
@@ -3455,15 +3316,15 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 const byText = t => btns.find(b => b.textContent.trim() === t);
                 const a = byText('Settings'), b = byText('Home') || byText('Planets');
                 if (!a || !b) return null;
-                let wa = a, wb = b;    // each button sits in its own tooltip wrapper
+                let wa = a, wb = b;
                 for (let i = 0; i < 3 && wa.parentElement && wa.parentElement !== wb.parentElement; i++) { wa = wa.parentElement; wb = wb.parentElement; }
                 if (!wa.parentElement || wa.parentElement !== wb.parentElement || wa === wb) return null;
-                let after = byText('Planets');   // sits right after Planets in both the bottom bar and the sidebar
+                let after = byText('Planets');
                 while (after && after.parentElement && after.parentElement !== wa.parentElement) after = after.parentElement;
                 return { box: wa.parentElement, tpl: wa, after: after && after.parentElement === wa.parentElement ? after : null };
             },
             update() {
-                const show = !Viewer.open && !Viewer.loading && !Bridge.inWorld() && !!Bridge.find() && !document.documentElement.classList.contains('ytm');   // YetiClient's own menu has the button already
+                const show = !Viewer.open && !Viewer.loading && !Bridge.inWorld() && !!Bridge.find() && !document.documentElement.classList.contains('ytm');
                 const fb = UI.root && UI.root.querySelector('.mb-navbtn');
                 if (!show) { if (this.el) this.el.style.display = 'none'; if (fb) fb.style.display = 'none'; return; }
                 if (!this.el || !this.el.isConnected) {
@@ -3488,16 +3349,15 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     }
                 }
                 if (this.el) { this.el.style.display = ''; if (fb) fb.style.display = 'none'; }
-                else if (fb) fb.style.display = [...document.querySelectorAll('#react button')].some(b => b.offsetParent && b.textContent.trim() === 'Settings') ? 'flex' : 'none';   // not on loading screens
+                else if (fb) fb.style.display = [...document.querySelectorAll('#react button')].some(b => b.offsetParent && b.textContent.trim() === 'Settings') ? 'flex' : 'none';
             }
         },
 
-        // library
         library: {
             open: false, el: null,
             show() {
                 if (Viewer.open || Viewer.loading || !UI.ensure()) return;
-                Mesher.warm(180000).catch(() => {});   // start loading the mesher now, so opening a replay is quick
+                Mesher.warm(180000).catch(() => {});
                 if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
                 if (!this.el) {
                     this.el = h(`<div class="mb-back"><div class="mb-panel mb-modal">
@@ -3584,7 +3444,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             }
         },
 
-        // settings
         settings: {
             el: null, binding: null,
             show() {
@@ -3645,7 +3504,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 const k = this.binding;
                 if (/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(e.code)) return;
                 this.binding = null;
-                S[k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e); saveSettings();   // Esc takes the key off
+                S[k] = ['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e); saveSettings();
                 this.show();
             },
             hide() { if (this.el) { this.el.remove(); this.el = null; } this.binding = null; }
@@ -3653,7 +3512,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
         // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-        // viewer
         viewer: {
             el: null, canvas: null, tlc: null, hidden: false, v0: 0, v1: 1000, drag: null, chatKey: '', lastSlow: 0, players: [], hover: null, tab: 'key', loadStart: 0, thumbAt: 0,
             mount() {
@@ -3797,7 +3655,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 </div></div>`);
             },
 
-            // panels
             refresh() {
                 if (!this.el || !Viewer.R) return;
                 const V = Viewer, R = V.R, q = s => this.el.querySelector(s);
@@ -3968,7 +3825,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 }
             },
 
-            // per frame
             setHint(icon, label, text, keyTxt) {
                 const hn = this.el.querySelector('.mb-hint'), sig = icon + '|' + label + '|' + text + '|' + keyTxt;
                 if (hn.dataset.sig === sig) return;
@@ -3984,7 +3840,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 const V = Viewer, R = V.R;
                 const L = this.loadDone ? null : this.el.querySelector('.mb-load');
                 if (!L) this.loadDone = true;
-                if (L) {   // the loading screen stays up until the terrain around the camera has meshed
+                if (L) {
                     const st = WorldView.stats(), queued = WorldView.pending ? WorldView.pending.length : 0, need = Math.min(st.loaded + queued, 25);
                     this.progress(0.95 + 0.05 * (need ? Math.min(1, st.meshed / need) : 0), 'Building terrain ' + st.meshed + ' / ' + (st.loaded + queued) + ' chunks');
                     if ((need && !queued && st.meshed >= need) || now() - this.loadStart > 10000 || !R.chunkSnaps.size) { L.remove(); this.thumbAt = now() + 900; }
@@ -4028,8 +3884,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 box.innerHTML = chat.slice(start, end).map(c => `<div>${esc(c[1])}</div>`).join('');
             },
 
-            // timeline
-            // Flashback-style: track headers on the left, ruler on top, keyframe lanes, a zoom bar underneath.
             G: 136, RH: 22, ZH: 14,
             TRACKS: [['cam', 'Camera', '#14b8a6'], ['tod', 'Time of day', '#fde047'], ['speed', 'Speed', '#4ade80']],
             tlPos(e) { const r = this.tlc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; },
@@ -4051,8 +3905,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 c.fillStyle = col;
                 ICONS[name].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + i * s, y + j * s, s, s); });
             },
-            /** the lanes, ruler and keyframes are drawn once into a buffer and only redrawn when they change;
-             *  each frame copies the buffer and adds the playhead (or does nothing while paused) */
             drawTimeline() {
                 const cv = this.tlc, V = Viewer;
                 const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
@@ -4087,7 +3939,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 c.clearRect(0, 0, W, H);
                 const G = this.G, RH = this.RH, ZH = this.ZH, rh = this.rowH(H), X = t => this.tx(t, W), end = V.end, kf = V.kf;
                 c.font = '10.2px "Miniblox-Regular", monospace'; c.textBaseline = 'middle';
-                // lanes and track headers
                 this.TRACKS.forEach(([tr, label, col], i) => {
                     const y = RH + i * rh, off = tr === 'cam' ? V.mode !== 'path' : kf.off[tr];
                     c.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.065)'; c.fillRect(G, y, W - G, rh);
@@ -4097,12 +3948,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     this.pix(c, off ? 'eyeoff' : 'eye', G - 25, Math.round(y + rh / 2 - 8), 1.5, off ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.85)');
                 });
                 c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(G - 2, 0, 2, H - ZH);
-                // ruler
                 const span = this.v1 - this.v0, pxms = (W - G - 10) / Math.max(1, span);
                 const steps = [50, 100, 250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 1200000];
                 const step = steps.find(s => s * pxms >= 80) || steps[steps.length - 1], minor = step / 5;
                 c.save(); c.beginPath(); c.rect(G, 0, W - G, H - ZH); c.clip();
-                // outside the recording
                 c.fillStyle = 'rgba(0,0,0,.42)';
                 if (X(0) > G) c.fillRect(G, RH, X(0) - G, H - RH - ZH);
                 if (X(end) < W) c.fillRect(X(end), RH, W - X(end), H - RH - ZH);
@@ -4113,10 +3962,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 }
                 c.fillStyle = 'rgba(255,255,255,.62)';
                 for (let t = Math.max(0, Math.ceil(this.v0 / step) * step); t <= this.v1; t += step) c.fillText(fmtTime(t, step < 1000), X(t) + 4, 10);
-                // chat ticks on the ruler
                 c.fillStyle = 'rgba(255,255,255,.45)';
                 for (const m of V.R.chat) { if (m[0] < this.v0 || m[0] > this.v1) continue; c.fillRect(Math.round(X(m[0])), RH - 3, 2, 3); }
-                // in / out
                 if (kf.inT != null || kf.outT != null) {
                     c.fillStyle = 'rgba(0,0,0,.38)';
                     if (kf.inT != null) c.fillRect(G, RH, Math.max(0, X(kf.inT) - G), H - RH - ZH);
@@ -4124,7 +3971,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     c.fillStyle = '#14b8a6';
                     for (const [t, d] of [[kf.inT, 1], [kf.outT, -1]]) if (t != null) { const x = Math.round(X(t)); c.fillRect(x - 1, RH, 2, H - RH - ZH); c.fillRect(d > 0 ? x : x - 7, RH, 7, 2); c.fillRect(d > 0 ? x : x - 7, H - ZH - 2, 7, 2); }
                 }
-                // keyframes
                 const sel = V.sel;
                 this.TRACKS.forEach(([tr, , col], i) => {
                     const list = kf[tr], y = Math.round(RH + i * rh + rh / 2), off = tr !== 'cam' && kf.off[tr];
@@ -4145,7 +3991,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     c.globalAlpha = 1;
                 });
                 c.restore();
-                // zoom bar
                 const zy = H - ZH, zw = W - G - 10, total = Math.max(1, end);
                 c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, zy, W, ZH);
                 c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(G, zy + 3, zw, ZH - 6);
@@ -4221,7 +4066,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 this.clampView();
             },
 
-            // export dialog
             openExport() {
                 if (!this.el || Viewer.exporting) return;
                 const old = this.el.querySelector('.mb-dlg.export'); if (old) { old.remove(); return; }
@@ -4261,7 +4105,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // files
     const Library = { refresh() { UI.library.refresh(); } };
     const Files = {
         async exportReplay(id) {
@@ -4296,9 +4139,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
-    // webm
-    // Minimal WebM (Matroska) writer for one video track: EBML header, Segment with SeekHead,
-    // Info, Tracks, one Cluster per keyframe, Cues. Elements are kept as lists of byte arrays.
     const EB = {
         num(v, len) { const b = new Uint8Array(len); for (let i = len - 1; i >= 0; i--) { b[i] = v % 256; v = Math.floor(v / 256); } return b; },
         id(id) { return EB.num(id, id > 0xFFFFFF ? 4 : id > 0xFFFF ? 3 : id > 0xFF ? 2 : 1); },
@@ -4357,7 +4197,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     }
 
-    // exporter
     const VP9 = ['vp09.00.40.08', 'vp09.00.41.08', 'vp09.00.50.08', 'vp09.00.51.08', 'vp09.00.31.08', 'vp09.00.10.08'];
     const Exporter = {
         cancel: false, busy: false,
@@ -4397,7 +4236,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             for (const c of (o.codec === 'vp8' ? ['vp8', ...VP9] : [...VP9, 'vp8'])) {
                 for (const hw of ['prefer-hardware', 'no-preference']) {
                     const test = Object.assign({ codec: c, hardwareAcceleration: hw }, base);
-                    try { const r = await VideoEncoder.isConfigSupported(test); if (r && r.supported) { cfg = test; break; } } catch (e) { /* try next */ }
+                    try { const r = await VideoEncoder.isConfigSupported(test); if (r && r.supported) { cfg = test; break; } } catch (e) {}
                 }
                 if (cfg) break;
             }
@@ -4457,7 +4296,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 V.resize(); V.last = now();
             }
         },
-        // keep syncing until every chunk around the camera is meshed for time t
         async settle(t, timeout) {
             const V = Viewer, st = now();
             for (;;) {
@@ -4471,7 +4309,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // input
     const Input = {
         install() {
             window.addEventListener('keydown', e => this.key(e, true), true);
@@ -4487,7 +4324,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             const ours = !!(tgt && tgt.closest && (tgt.closest('#mbr-viewer') || tgt.closest('#mbr-ui')));
             const field = ours && /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName) && !['checkbox', 'range', 'button'].includes(tgt.type);
             if (Viewer.open || Viewer.loading) {
-                // the replay owns the keyboard: nothing reaches the game underneath
                 e.stopImmediatePropagation();
                 if (field) { if (down && (e.code === 'Escape' || (e.code === 'Enter' && tgt.tagName === 'INPUT'))) tgt.blur(); return; }
                 if (['Tab', 'Space', 'F1', 'F2', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Backspace'].includes(e.code) || ((e.ctrlKey || e.metaKey) && ['KeyZ', 'KeyY', 'KeyE', 'KeyS', 'KeyW'].includes(e.code))) e.preventDefault();
@@ -4505,7 +4341,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
-    // heartbeat
     const Heartbeat = {
         joinWorld: null, joinAt: 0, autoWorld: null, clipWorld: null, clipAt: 0,
         clip() {
@@ -4529,7 +4364,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             if (now() - this.joinAt > 3000) { this.autoWorld = w; Recorder.start(); }
         }
     };
-    // recordings left "recording" by a closed tab keep what was saved; they are marked partial
     async function recover() {
         try {
             let held = new Set();
@@ -4543,12 +4377,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         } catch (e) { WARN('recover', e); }
     }
 
-    // flashback
-    // Walk around inside a replay, build and break blocks, edit players, look through inventories and
-    // film a player's own view with their hand, hotbar and health on screen.
     const nice = s => String(s || '').replace(/^#/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-    // Miniblox's own block list (names, and which blocks you can walk through)
     const Blocks = {
         reg: null, loading: null, solidM: new Map(), nameM: new Map(), texM: new Map(),
         load() {
@@ -4588,7 +4418,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return v;
         },
         idOf(name) { try { const b = this.reg && this.reg[name]; return b && b.defaultState ? b.defaultState.id : null; } catch (e) { return null; } },
-        // atlas sprite for a block: '#name' draws as a cube, a plain name flat (torches, flowers)
         icon(id) {
             if (!id) return null;
             let t = this.texM.get(id);
@@ -4596,7 +4425,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 t = null;
                 const s = this.state(id), b = s && s.block, n = this.name(id);
                 let flat = null;
-                try { if (b && typeof b.getItemTexture === 'function') flat = b.getItemTexture(); } catch (e) { /* needs arguments */ }
+                try { if (b && typeof b.getItemTexture === 'function') flat = b.getItemTexture(); } catch (e) {}
                 if (flat && Atlas.rect(flat)) t = String(flat);
                 else if (n) {
                     const base = n.replace(/_(slab|stairs|wall|fence_gate|fence|pressure_plate|button|carpet)$/, '');
@@ -4610,7 +4439,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         label(id) { return nice(this.name(id)) || ('Block ' + id); }
     };
 
-    // the replay world as blocks at the playhead (recorded chunks, block changes and your edits)
     const Voxels = {
         cache: new Map(),
         chunk(k) {
@@ -4645,7 +4473,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // block edits, saved with the replay's keyframes so undo, redo and saving all work the same way
     const Edits = {
         byChunk: new Map(), ver: 1, sig: '',
         rebuild(force) {
@@ -4658,7 +4485,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             for (const e of list) { const k = ck(e.x >> 4, e.z >> 4); touched.add(k); let a = this.byChunk.get(k); if (!a) this.byChunk.set(k, a = []); a.push(e); }
             for (const a of this.byChunk.values()) a.sort((p, q) => (p.t || 0) - (q.t || 0));
             Voxels.clear();
-            for (const k of touched) { const L = WorldView.loaded.get(k); if (L) L.e = NaN; }   // NaN never matches: rebuilt next frame
+            for (const k of touched) { const L = WorldView.loaded.get(k); if (L) L.e = NaN; }
             WorldView.lastT = -1;
             Viewer.idle = 0;
         },
@@ -4696,7 +4523,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         count() { return ((Viewer.kf && Viewer.kf.edits) || []).length; }
     };
 
-    // first block hit along a ray (fluids are looked through)
     function raycast(ox, oy, oz, dx, dy, dz, maxD) {
         let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
         const sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
@@ -4716,7 +4542,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         return null;
     }
 
-    // walking around inside the replay: gravity, jumping, step-up, sneaking, flying
     const Walk = {
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: false, fly: false, lastSpace: 0,
         enter(V) {
@@ -4752,7 +4577,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 this.vy = Math.max(this.vy - 32 * dt, -78);
                 if (up && this.ground) { this.vy = 8.9; this.ground = false; }
             }
-            // move in small steps so nothing is skipped through at speed
             const dx = this.vx * dt, dy = this.vy * dt, dz = this.vz * dt;
             const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) / 0.2));
             let landed = false;
@@ -4764,11 +4588,9 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     const d = (ax === 'x' ? dx : dz) / n; if (!d) continue;
                     const nx = ax === 'x' ? this.x + d : this.x, nz = ax === 'z' ? this.z + d : this.z;
                     if (!this.hits(nx, this.y, nz, hgt)) {
-                        // sneaking keeps you on the edge of a block, like the game
                         if (sneak && this.ground && !this.hits(nx, this.y - 0.6, nz, 0.5)) { if (ax === 'x') this.vx = 0; else this.vz = 0; continue; }
                         this.x = nx; this.z = nz; continue;
                     }
-                    // step up onto slabs, stairs and single blocks while walking
                     const top = Math.floor(this.y) + 1;
                     if (!this.fly && this.ground && top - this.y <= 0.6 + 1e-6 && !this.hits(nx, top, nz, hgt) && !this.hits(this.x, top, this.z, hgt)) { this.y = top; this.x = nx; this.z = nz; }
                     else if (ax === 'x') this.vx = 0; else this.vz = 0;
@@ -4780,10 +4602,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         }
     };
 
-    // item icons drawn from the replay's texture atlas (blocks as small 3D cubes, like the game's inventory)
     const Icons = {
         cache: new Map(), ver: -1, face: null, names: new Map(),
-        // the atlas has no sprite called 'tnt' or 'furnace': use the side texture the game draws instead
         resolve(name) {
             if (!name) return null;
             if (Atlas.rect(name)) return name;
@@ -4820,13 +4640,12 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             if (!s) return false;
             c.save(); c.imageSmoothingEnabled = false;
             if (!block) { c.drawImage(s.im, s.sx, s.sy, s.sw, s.sh, x, y, size, size); c.restore(); return true; }
-            // three shaded faces of a cube
             const f = this.face || (this.face = document.createElement('canvas'));
             const q = size / 4, hs = size / 2, cx = x + hs;
             const faces = [
-                [0, [hs / s.sw, q / s.sw, -hs / s.sh, q / s.sh, cx, y + size * 0.02]],                // top
-                [0.28, [hs / s.sw, q / s.sw, 0, hs / s.sh, x + size * 0.0, y + q + size * 0.02]],      // left
-                [0.45, [hs / s.sw, -q / s.sw, 0, hs / s.sh, cx, y + 2 * q + size * 0.02]]              // right
+                [0, [hs / s.sw, q / s.sw, -hs / s.sh, q / s.sh, cx, y + size * 0.02]],
+                [0.28, [hs / s.sw, q / s.sw, 0, hs / s.sh, x + size * 0.0, y + q + size * 0.02]],
+                [0.45, [hs / s.sw, -q / s.sw, 0, hs / s.sh, cx, y + 2 * q + size * 0.02]]
             ];
             for (const [shade, m] of faces) {
                 f.width = s.sw; f.height = s.sh;
@@ -4843,7 +4662,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // inventory record at time t ({ s: selected slot, slots: [[slot, texture, count, damage, maxDamage, name, enchanted]], h, f, l, x })
     function invAt(E, t) {
         const L = E && E.inv; if (!L || !L.length) return null;
         let lo = 0, hi = L.length - 1;
@@ -4853,7 +4671,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
     }
     const durColor = f => 'hsl(' + Math.round(120 * f) + ',100%,45%)';
 
-    // 9x9 pixel icons for the first-person health and food bars
     const HUD_PIX = {
         heart: ['.kk...kk.', 'krrkkrrrk', 'krwrrrrrk', 'krrrrrrrk', '.krrrrrk.', '..krrrk..', '...krk...', '....k....', '.........'],
         food: ['.....kkk.', '....kbbbk', '...kbbwbk', '..kbbbbbk', '.kbbbbbk.', 'kwkkbbk..', 'kwk.kk...', '.k.......', '.........']
@@ -4864,7 +4681,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         build: false, slot: 0, invId: null, invKey: '', target: null, box: null, fp: null, hud: null, exportHud: null,
         sm: { yaw: 0, pitch: 0, t: -1e9 }, tmp: new Array(F).fill(0), cssOn: false, palette: null,
 
-        // lifecycle
         init() {
             this.build = false; this.invId = null; this.invKey = ''; this.target = null; this.box = null; this.fp = null; this.hud = null;
             this.sm.t = -1e9; this.palette = null; this.defBar = null; this.exportHud = null; this.invEl = null; this.barEl = null; this.invRef = undefined; this.barKey = '';
@@ -4914,7 +4730,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             document.head.appendChild(st);
         },
 
-        // names and player edits
         pe(id) { const p = Viewer.kf && Viewer.kf.players; return (p && p[id]) || null; },
         nameOf(id, fallback) { const p = this.pe(id); return p && p.name ? p.name : fallback; },
         tagOn(id) { const p = this.pe(id); return !(p && p.tag === false); },
@@ -4939,7 +4754,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         },
         toggleHide(id) { const p = this.pe(id); this.setPlayer(id, 'hide', !(p && p.hide)); },
 
-        // camera
         povLook(c, yaw, pitch, dt, t) {
             const k = clamp(+S.fbSmooth || 0, 0, 0.95), sm = this.sm;
             if (!k || Math.abs(t - sm.t) > 400 || !dt) { sm.yaw = yaw; sm.pitch = pitch; }
@@ -4977,11 +4791,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return cams ? 'path' : 'current';
         },
 
-        // input
         hotbar() {
             const hb = Array.isArray(S.fbHotbar) && S.fbHotbar.length === 9 ? S.fbHotbar : null;
             if (hb) return hb;
-            if (!this.defBar && Blocks.reg && Viewer.R) {   // until you pick your own: the blocks this world is mostly made of
+            if (!this.defBar && Blocks.reg && Viewer.R) {
                 const pal = this.paletteIds(), want = ['stone', 'grass_block', 'dirt', 'oak_planks', 'cobblestone', 'glass', 'oak_log', 'sand', 'glowstone'].map(n => Blocks.idOf(n)).filter(Boolean);
                 const out = pal.filter(id => Blocks.isSolid(id)).slice(0, 5);
                 for (const id of want) if (out.length < 9 && !out.includes(id)) out.push(id);
@@ -5016,7 +4829,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 else if (e.button === 2) {
                     const id = this.hotbar()[this.slot];
                     if (!id) { UI.viewer.flash('Empty slot, middle click a block to pick it'); return; }
-                    if (Viewer.mode === 'walk') {   // never place a block inside yourself
+                    if (Viewer.mode === 'walk') {
                         const w = 0.3, W = Walk;
                         if (T.px + 1 > W.x - w && T.px < W.x + w && T.pz + 1 > W.z - w && T.pz < W.z + w && T.py + 1 > W.y && T.py < W.y + 1.8) return;
                     }
@@ -5029,7 +4842,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             return raycast(c.x, c.y, c.z, -Math.sin(c.yaw) * cp, Math.sin(c.pitch), -Math.cos(c.yaw) * cp, Viewer.mode === 'walk' ? 5 : 48);
         },
 
-        // per frame
         frame() {
             const V = Viewer, C = V.C;
             const T = this.build && document.pointerLockElement === UI.viewer.canvas ? this.pickTarget() : null;
@@ -5136,7 +4948,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             const u = Math.max(1, Math.floor(Math.min(w / 320, h / 240)));
             const bw = 182 * u, bx = Math.round((w - bw) / 2), by = h - 22 * u - 2 * u;
             const slots = new Map(inv.slots.map(sl => [sl[0], sl]));
-            // hotbar
             for (let i = 0; i < 9; i++) {
                 const x = bx + i * 20 * u + u, y = by + u;
                 c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, y, 20 * u, 20 * u);
@@ -5149,7 +4960,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 c.fillStyle = '#ffffff';
                 c.fillRect(sx, by, 22 * u, u); c.fillRect(sx, by + 21 * u, 22 * u, u); c.fillRect(sx, by, u, 22 * u); c.fillRect(sx + 21 * u, by, u, 22 * u);
             }
-            // experience
             if (inv.l != null) {
                 const xy = by - 6 * u;
                 c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(bx, xy, bw, 5 * u);
@@ -5161,7 +4971,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     c.fillStyle = '#80ff20'; c.fillText(String(inv.l), tx, ty);
                 }
             }
-            // health (left) and food (right), 10 icons each
             const iy = by - 6 * u - 10 * u;
             if (inv.h != null) {
                 const hp = clamp(num(inv.h, 20), 0, 40), mh = clamp(num(inv.mh, 20), 2, 40);
@@ -5178,7 +4987,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 }
             }
         },
-        pix(c, name, x, y, u, fill) {   // fill: 0 empty, 1 half, 2 full
+        pix(c, name, x, y, u, fill) {
             const P = HUD_PIX[name];
             for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) {
                 const ch = P[j][i]; if (ch === '.') continue;
@@ -5203,11 +5012,9 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
             }
         },
 
-        // panels
         tick() {
             const V = Viewer, el = UI.viewer.el;
             if (!el || !V.R) return;
-            // inventory / player panel follows the playhead (records are shared objects, so a reference check is enough)
             if (this.invId != null) {
                 const E = V.R.ents.get(this.invId), inv = invAt(E, V.t);
                 if (!this.invEl || !this.invEl.isConnected || inv !== this.invRef || this.invShown !== this.invId || this.invKv !== V.kfVer || this.invAv !== Atlas.version) {
@@ -5215,7 +5022,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     this.renderInv(E, inv);
                 }
             } else if (this.invEl) { this.invEl.remove(); this.invEl = null; this.invShown = null; }
-            // build hotbar
             if (this.build) {
                 const hb = this.hotbar(), key = hb.join(',') + '|' + this.slot + '|' + Atlas.version;
                 if (!this.barEl || !this.barEl.isConnected || this.barKey !== key) {
@@ -5269,7 +5075,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 <div class="mb-btns"><button class="mb-btn" data-act="fb-follow" data-id="${id}">${ico('user', 'm')}Spectate</button><button class="mb-btn" data-act="fb-pov" data-id="${id}">${ico('film', 'm')}Film their view</button></div>`;
             const html = `<div class="mb-dhead mb-h">${ico('bag')}<span>${esc(name)}</span><span class="mb-sp"></span><button class="mb-btn sq" data-act="fb-inv-close" title="Close">${ico('close')}</button></div><div class="fb-body mb-scroll">${body}</div>`;
             const active = document.activeElement;
-            if (panel && active && panel.contains(active) && active.tagName === 'INPUT' && active.type !== 'checkbox') { this.invRef = undefined; return; }   // don't rebuild under the cursor
+            if (panel && active && panel.contains(active) && active.tagName === 'INPUT' && active.type !== 'checkbox') { this.invRef = undefined; return; }
             if (!panel) { panel = this.invEl = document.createElement('div'); panel.className = 'mb-panel fb-inv'; el.appendChild(panel); }
             const sc = panel.querySelector('.fb-body'), top = sc ? sc.scrollTop : 0;
             panel.innerHTML = html;
@@ -5334,7 +5140,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // init
     window.__MBREPLAY__ = {
         version: VERSION,
         status() {
@@ -5355,7 +5160,6 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         open: id => Viewer.openReplay(id),
         _: { Recorder, ClipRec, Packs, Viewer, WorldView, Actors, Mesher, Tracks, Atlas, DB, Bridge, Three, UI, Exporter, Post, loadReplay, Flash, Walk, Edits, Voxels, Blocks, Icons, FxRec, Particles }
     };
-    // false while YetiClient has Replay switched off
     function enabled() { const Y = window.__YETI__; return !Y || !Y.mods.get('replay') || Y.mods.isOn('replay'); }
     (function registerWithYeti() {
         const Y = window.__YETI__;

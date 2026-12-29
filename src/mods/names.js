@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Readable names. After "/colors black" nobody can read a name, so black text is drawn white. In chat the name
-// gets a black underline, so you can still tell it's meant to be black.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -17,19 +15,18 @@
 [data-yt-dark]{color:#fff!important;-webkit-text-fill-color:#fff!important;background-image:none!important;filter:none!important}
 [data-yt-dark=name]{text-decoration:underline 2px #000!important;text-underline-offset:3px}
 ::highlight(yt-dark){text-decoration:underline 2px #000}`;
-    // Colors are codes in the text, like \black\ or \#101010\. The game keeps that text in the `data` attribute.
     const CODE = /\\[^\\]*(?:black|#(?:[0-2][0-9a-f]){3}|rgb\((?:\s*[0-4]?\d\s*,?){3}\))[^\\]*\\/i;
     const NAME = /^\s*<?[A-Za-z0-9_.]{1,32}>?\s*[:>»]?\s*$/, SAID = /^\s*<?([A-Za-z0-9_.]{1,32})>?\s*[:>»]/;
     const rgb = s => { const m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[, /]+([\d.]+))?/.exec(s || ''); return m && m[4] !== '0' ? [+m[1], +m[2], +m[3]] : null; };
     const dark = c => !!c && Math.max(c[0], c[1], c[2]) < 48;
 
-    const seen = new WeakMap();   // span -> what it looked like when it was checked
+    const seen = new WeakMap();
     const marks = window.Highlight && CSS.highlights;
-    const inline = new Map();     // span -> the part of it that is the name
+    const inline = new Map();
     function isDark(sp) {
         sp.removeAttribute('data-yt-dark');
         const cs = getComputedStyle(sp);
-        return dark(rgb(cs.color) || rgb(cs.backgroundImage));   // shiny names are see-through with a colored background
+        return dark(rgb(cs.color) || rgb(cs.backgroundImage));
     }
     function check(sp) {
         const raw = sp.getAttribute('data');
@@ -41,10 +38,10 @@
         let kind = '1';
         if (sp.closest('[data-chat-ui]')) {
             let before = ''; for (let x = sp.previousSibling; x; x = x.previousSibling) before = x.textContent + before;
-            const start = !/[:>»]/.test(before.replace(/\[[^\]]*\]|\d?\d:\d\d(:\d\d)?/g, ''));   // ranks and times may come first
+            const start = !/[:>»]/.test(before.replace(/\[[^\]]*\]|\d?\d:\d\d(:\d\d)?/g, ''));
             const said = SAID.exec(text);
             if (start && NAME.test(text)) kind = 'name';
-            else if (start && said && sp.firstChild && sp.firstChild.nodeType === 3) {   // "Name: hello" in one piece, only the name gets the line
+            else if (start && said && sp.firstChild && sp.firstChild.nodeType === 3) {
                 const r = new Range(), at = said[0].indexOf(said[1]);
                 r.setStart(sp.firstChild, at); r.setEnd(sp.firstChild, at + said[1].length); inline.set(sp, r);
             }
@@ -65,7 +62,6 @@
         inline.clear(); lines();
     }
 
-    // new chat lines are fixed as they come in, everything else four times a second
     let chat = null, timer = 0;
     const watch = new MutationObserver(() => { try { for (const sp of chat.querySelectorAll('span[data]')) check(sp); lines(); } catch (e) {} });
     function tick() {

@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Reports and suggestions. They go to the Yeti server and only Venin reads them, in the Control Panel.
-// After sending one there is a short break before the next, the server keeps to that as well.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -14,11 +12,9 @@
     const { esc, h } = Y, { post, allowed, locked, repaint, noAnswer, here } = Y.hub;
     const G = () => Y.game();
 
-    // when the next one can go out: { idea: time, report: time }
     const left = kind => Math.max(0, ((Y.data('cool') || {})[kind] || 0) - Date.now());
     const hold = (kind, ms) => Y.data('cool', Object.assign({}, Y.data('cool'), { [kind]: Date.now() + Math.min(86400000, Math.max(0, +ms || 0)) }));
     const time = ms => { const s = Math.ceil(ms / 1000), hr = Math.floor(s / 3600); return hr ? `${hr} h ${Math.ceil(s % 3600 / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-    // a send button that counts down while there's a break
     function sender(ui, label, kind, onClick) {
         const row = ui.buttonsRow('', '', [{ label, kind: 'go', onClick: async () => {
             if (left(kind) || row.busy) return;
@@ -29,7 +25,6 @@
         const t = setInterval(() => { if (b.isConnected) show(); else clearInterval(t); }, 1000);
         return row;
     }
-    // the same answers for all three
     async function send(path, body, kind, thanks) {
         const n = Y.online.name(); if (!/^[A-Za-z0-9_.]{1,32}$/.test(n)) { Y.toast('Join a world first, so it knows your name'); return null; }
         try {
@@ -45,11 +40,10 @@
     const box = (F, id, max, rows, place) => { const t = h(`<textarea class="yt-in" maxlength="${max}" placeholder="${esc(place || '')}" style="width:360px;height:${rows * 20 + 16}px;padding:7px 9px;white-space:pre-wrap;resize:vertical"></textarea>`); t.value = F[id]; t.oninput = () => { F[id] = t.value; }; return t; };
     const tall = r => { r.style.cssText = 'align-items:flex-start;padding-top:8px;padding-bottom:8px'; return r; };
 
-    // reports
     const WHY = [['voice', 'Rude or hateful in voice chat'], ['fake', 'Pretends to be somebody else'], ['name', 'Offensive name'], ['spam', 'Spams emotes or kits'], ['cheat', 'Cheats with YetiClient'], ['other', 'Something else']];
     const P = { who: '', why: 'voice', note: '' }, B = { mod: '', text: '', info: true };
     let tab = 'player';
-    const around = () => { const out = []; try { const me = G().player.id; for (const [id, d] of G().playerList.playerDataMap) { const n = +id !== me && d && Y.strip(d.name || d.username).replace(/\s+/g, ' ').trim(); if (n && /^[A-Za-z0-9_.]{1,32}$/.test(n)) out.push(n); } } catch (e) { /* menu */ } return [...new Set(out)].sort((a, b) => a.localeCompare(b)); };
+    const around = () => { const out = []; try { const me = G().player.id; for (const [id, d] of G().playerList.playerDataMap) { const n = +id !== me && d && Y.online.nameOf(d, G().world.entities.get(+id)); if (n && /^[A-Za-z0-9_.]{1,32}$/.test(n)) out.push(n); } } catch (e) {} return [...new Set(out)].sort((a, b) => a.localeCompare(b)); };
     function player(el, ui) {
         const s = ui.section('', 'For trouble in the online parts of YetiClient, like voice chat. Cheating or bad chat messages go to Miniblox: press Esc in a world, then Report Player.');
         const list = around();
@@ -100,7 +94,6 @@
     Y.cmd.add('report', a => { P.who = a[0] || ''; tab = 'player'; Y.menu.open('report'); }, 'report <name> - report a player to Venin');
     Y.cmd.add('bug', () => { tab = 'bug'; Y.menu.open('report'); }, 'bug - report something that is broken');
 
-    // suggestions
     const I = { title: '', text: '' }, STATE = { read: ['Venin read it', '#c4ccd6'], planned: ['Planned', '#ffd24a'], done: ['It\'s in YetiClient', '#6fd08a'], no: ['Not planned', '#ff9b8a'] };
     let mine = null, asked = 0, state = '';
     async function load() {

@@ -5,17 +5,14 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Hats, built from boxes. Sizes are in skin pixels: the head is 8 wide, from -4 to 4, and its top is at y 8.
-// The face looks towards -z. Each side of a box gets its own patch of a small texture.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.hatData) return;
 
     const LIST = [];
-    const hat = (id, name, group, make, tint) => LIST.push({ id, name, group, make, tint });   // tint: its color, if you can change it
+    const hat = (id, name, group, make, tint) => LIST.push({ id, name, group, make, tint });
 
-    // building one hat
     const NAMES = ['front', 'right', 'left', 'back', 'top', 'bottom'];
     const toRgb = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
     function build(h) {
@@ -24,10 +21,9 @@
         const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
         const boxes = [], patches = [];
         const B = {
-            // paint is a color, or (side, x, y, width, height) => color or nothing
             box(x0, y0, z0, x1, y1, z1, paint, o) {
                 const b = { b: [x0 / 16, x1 / 16, y0 / 16, y1 / 16, z0 / 16, z1 / 16], r: {} };
-                if (o && (o.rx || o.ry || o.rz)) {   // turned around the point `at`
+                if (o && (o.rx || o.ry || o.rz)) {
                     const p = o.at || [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], q = turnBy(o.rx, o.ry, o.rz);
                     b.at = p.map(v => v / 16); b.q = q; b.b = [(x0 - p[0]) / 16, (x1 - p[0]) / 16, (y0 - p[1]) / 16, (y1 - p[1]) / 16, (z0 - p[2]) / 16, (z1 - p[2]) / 16];
                 }
@@ -46,16 +42,13 @@
                 }
                 boxes.push(b);
             },
-            // a band around the head, open at the top
             ring(y0, y1, g, t, paint) {
                 B.box(-g, y0, -g, g, y1, -g + t, paint); B.box(-g, y0, g - t, g, y1, g, paint);
                 B.box(-g, y0, -g + t, -g + t, y1, g - t, paint, { skip: ['front', 'back'] }); B.box(g - t, y0, -g + t, g, y1, g - t, paint, { skip: ['front', 'back'] });
             },
-            // a flat round brim
             brim(y, r, t, paint) { B.box(-r, y, -r + 1.5, r, y + t, r - 1.5, paint); B.box(-r + 1.5, y + 0.03, -r, r - 1.5, y + t - 0.03, r, paint); }
         };
         h.make(B, h.color || h.tint);
-        // pack the patches in rows
         patches.sort((a, b) => b.h - a.h);
         const W = 128; let x = 0, y = 0, row = 0;
         for (const p of patches) { if (x + p.w > W) { x = 0; y += row; row = 0; } p.x = x; p.y = y; x += p.w; row = Math.max(row, p.h); }
@@ -74,14 +67,12 @@
         return [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz];
     }
 
-    // painting helpers
     const stripes = (a, b, n) => (s, x, y) => (x + y) % (n * 2) < n ? a : b;
     const upright = (a, b, n) => (s, x) => x % (n * 2) < n ? a : b;
     const spots = (base, dot, list) => (s, x, y) => list.some(([a, b]) => a === x && b === y) ? dot : base;
     const rows = (map, art, other) => (s, x, y) => { const r = art[s]; if (!r) return other; const ch = r[Math.min(r.length - 1, y)][x]; return ch === undefined ? other : ch === '.' ? null : map[ch] || other; };
     const seeded = (list, n) => { const v = [...list].map((c, i) => c.charCodeAt(1) + i * 7); return (s, x, y) => list[(x * 7 + y * 13 + (x * y * 5) + v[0] + s.length * n) % list.length]; };
 
-    // everyday hats
     hat('tophat', 'Top Hat', 'Everyday', b => { const k = '#23212b'; b.brim(7.5, 6.5, 0.8, k); b.box(-4, 8.2, -4, 4, 15, 4, k); b.box(-4.15, 8.3, -4.15, 4.15, 10, 4.15, '#a62b33'); });
     hat('bowler', 'Bowler', 'Everyday', b => { const k = '#3a2c25'; b.brim(7.4, 5.9, 0.8, k); b.box(-4.2, 8.2, -4.2, 4.2, 11.4, 4.2, k); b.box(-3.2, 11.4, -3.2, 3.2, 12.4, 3.2, k); b.box(-4.35, 8.2, -4.35, 4.35, 9.3, 4.35, '#1c1613'); });
     hat('cap', 'Baseball Cap', 'Everyday', b => { const r = '#c13b38'; b.box(-4.6, 6.6, -4.6, 4.6, 9.4, 4.6, (s, x, y, w) => s === 'front' && x > 2 && x < w - 3 && y < 2 ? '#f3efe6' : r); b.box(-4, 6.5, -9, 4, 7.2, -4.5, '#9d2d2c'); b.box(-0.6, 9.4, -0.6, 0.6, 9.9, 0.6, '#9d2d2c'); });
@@ -116,7 +107,6 @@
     hat('bandana', 'Bandana', 'Everyday', b => { b.box(-4.6, 6.2, -4.6, 4.6, 9, 4.6, (s, x, y) => (x * 3 + y * 5) % 11 === 0 ? '#f3efe6' : '#b9312f'); b.box(-1.2, 6.2, 4.6, 1.2, 7.8, 5.8, '#962625'); b.box(-2.4, 3.4, 4.9, -0.6, 6.8, 5.4, '#b9312f', { rz: -14 }); b.box(0.6, 3, 4.9, 2.2, 6.8, 5.4, '#b9312f', { rz: 12 }); });
     hat('headphones', 'Headphones', 'Everyday', b => { b.box(-4.9, 8.6, -0.9, 4.9, 9.6, 0.9, '#2a2b31'); b.box(-5.3, 5, -0.8, -4.7, 9.4, 0.8, '#2a2b31'); b.box(4.7, 5, -0.8, 5.3, 9.4, 0.8, '#2a2b31'); b.box(-6, 1.8, -2, -4.6, 5.8, 2, '#d24b3e'); b.box(4.6, 1.8, -2, 6, 5.8, 2, '#d24b3e'); b.box(-6.3, 2.6, -1.2, -6, 5, 1.2, '#35363d'); b.box(6, 2.6, -1.2, 6.3, 5, 1.2, '#35363d'); });
 
-    // costumes
     hat('ev-h-crown', 'Crown', 'Events', b => {
         const g = '#f0bf35'; b.ring(7, 8.8, 4.8, 0.8, (s, x, y, w) => y === 1 && s === 'front' && x === (w >> 1) ? '#d3363c' : g);
         for (const [x, z] of [[-4.8, -4.8], [3.4, -4.8], [-4.8, 3.4], [3.4, 3.4]]) b.box(x, 8.8, z, x + 1.4, 11.2, z + 1.4, g);
@@ -140,6 +130,39 @@
     hat('knight', 'Knight Helmet', 'Costume', b => { const i = '#9aa1ab'; b.box(-4.7, -0.3, -4.7, 4.7, 9.4, 4.7, (s, x, y, w) => s === 'front' && ((y === 4 && x > 1 && x < w - 2) || (y > 5 && y < 9 && (x === (w >> 1) - 1 || x === (w >> 1) + 1))) ? '#23262c' : s === 'bottom' ? null : y === 0 ? '#b8bec7' : i); b.box(-0.7, 9.4, -3, 0.7, 12.4, 5.6, '#b5313a'); b.box(-0.7, 6, 5, 0.7, 11, 6.6, '#962631'); });
     hat('ev-h-samurai', 'Samurai Helmet', 'Events', b => { const k = '#2a2f3d'; b.box(-4.7, 6.4, -4.7, 4.7, 9.6, 4.7, upright('#2a2f3d', '#363d4f', 2)); b.box(-3.4, 9.6, -3.4, 3.4, 10.5, 3.4, k); b.box(-5.8, 3.6, -1.6, -4.6, 7.2, 5.8, stripes('#a5282d', '#7d1e23', 1)); b.box(4.6, 3.6, -1.6, 5.8, 7.2, 5.8, stripes('#a5282d', '#7d1e23', 1)); b.box(-5.8, 3.6, 4.6, 5.8, 7.2, 5.8, stripes('#a5282d', '#7d1e23', 1)); b.box(-4, 6, -6.2, 4, 6.7, -4.6, k); b.box(-4.6, 8, -5.4, -3.2, 13.4, -4.8, '#e5b93c', { rz: 22 }); b.box(3.2, 8, -5.4, 4.6, 13.4, -4.8, '#e5b93c', { rz: -22 }); b.box(-1.2, 7.4, -5.5, 1.2, 9.4, -4.8, '#e5b93c'); });
     hat('archer', 'Archer Hat', 'Costume', b => { const g = '#3f7a39'; b.box(-4.6, 7, -4.6, 4.6, 9.4, 4.6, g); b.box(-3.4, 9.4, -2.6, 3.4, 10.8, 4.6, g); b.box(-3.4, 6.8, -8, 3.4, 7.6, -4.4, '#2f5f2b'); b.box(-5, 6.8, -4.6, -4.4, 8.4, 5, '#2f5f2b'); b.box(4.4, 6.8, -4.6, 5, 8.4, 5, '#2f5f2b'); b.box(4.8, 8, 0, 5.4, 13, 1.6, '#c8372d', { rx: -28 }); });
+    hat('spartan', 'Spartan Helmet', 'Combat', b => {
+        const g = '#b5832f', k = '#241a10', r = seeded(['#a3262a', '#b83034', '#8d1f24'], 6);
+        b.box(-4.7, -0.2, -4.7, 4.7, 9.3, 4.7, (s, x, y, w, h) => s === 'bottom' ? null : s !== 'front' ? (y === h - 1 && s !== 'top' ? '#8f6522' : g) : y > 3 && y < 6 && x > 0 && x < w - 1 && x !== w >> 1 ? k : y >= 6 && Math.abs(x - (w - 1) / 2) < 1.5 ? null : y === 3 ? '#d3a04a' : g);
+        b.box(-0.7, 9.3, -4.4, 0.7, 10, 5, '#8f6522'); b.box(-0.6, 10, -5, 0.6, 13, 5.6, r); b.box(-0.6, 3.4, 4.8, 0.6, 10, 7, r);
+    });
+    hat('gladiator', 'Gladiator Helmet', 'Combat', b => {
+        const g = '#8b9099', d = '#5f646d', y = '#c79a3c';
+        b.box(-4.7, 6.2, -4.7, 4.7, 9.5, 4.7, g); b.brim(5.7, 6.4, 0.7, d);
+        b.box(-4.7, 0, -5.1, 4.7, 5.7, -4.6, (s, x, yy, w, h) => yy === 0 || yy === h - 1 || x === 0 || x === w - 1 ? d : x % 2 ? g : null);
+        b.box(-4.9, 0, -4.6, -4.5, 5.7, 1, d); b.box(4.5, 0, -4.6, 4.9, 5.7, 1, d);
+        b.box(-0.7, 9.5, -5, 0.7, 11.6, 5, (s, x, yy) => yy === 0 ? '#a3262a' : y); b.box(-1, 7, -5.2, 1, 9, -4.7, y);
+    });
+    hat('crusader', 'Crusader Helmet', 'Combat', b => {
+        const i = '#c3c8cf', k = '#1d2026', y = '#d9ab3f';
+        b.box(-4.8, -0.6, -4.8, 4.8, 9.5, 4.8, (s, x, yy, w) => { const m = Math.abs(x - (w - 1) / 2) < 1; if (s !== 'front') return s === 'top' ? '#d3d7dd' : i; return yy === 4 ? m ? y : k : m ? y : yy === 5 && x > 0 && x < w - 1 ? y : yy > 6 && yy < 10 && x > w / 2 + 1 && (x + yy) % 2 ? k : i; });
+    });
+    hat('netherhelm', 'Horned Helmet', 'Combat', b => {
+        const m = seeded(['#3a3438', '#453e43', '#322c30'], 8), h = '#d9cdb4', e = '#ff8a2b';
+        b.box(-4.8, 3.6, -4.8, 4.8, 9.6, 4.8, (s, x, y, w, hh) => s === 'bottom' ? null : s === 'front' && y === hh - 1 && x > 1 && x < w - 2 ? e : m(s, x, y, w, hh));
+        b.box(-4.8, -0.2, -4.8, -2.8, 3.6, -3.8, m); b.box(2.8, -0.2, -4.8, 4.8, 3.6, -3.8, m);
+        for (const s of [-1, 1]) { const f = (a, c) => s < 0 ? [-c, -a] : [a, c]; let q = f(4.6, 6.8); b.box(q[0], 7, -3.4, q[1], 8.8, -1.6, h); q = f(5.6, 7); b.box(q[0], 8.8, -4.2, q[1], 11.4, -2.6, h); q = f(5.2, 6.2); b.box(q[0], 11.4, -5.4, q[1], 13, -3.8, '#f3ead6'); }
+    });
+    hat('swordhead', 'Sword Through Helmet', 'Combat', b => {
+        const i = '#9aa1ab'; b.box(-4.7, 5.8, -4.7, 4.7, 9.5, 4.7, (s, x, y) => s === 'top' || y ? i : '#b9bfc8');
+        const o = { rz: 24, at: [0, 9, 0] }; b.box(-0.9, 9, -0.3, 0.9, 14, 0.3, (s, x) => x ? '#3fc4bd' : '#8af0e6', o); b.box(-2.6, 14, -0.5, 2.6, 15, 0.5, '#237f7a', o); b.box(-0.5, 15, -0.4, 0.5, 17.6, 0.4, '#6b4427', o); b.box(-0.8, 17.6, -0.6, 0.8, 18.8, 0.6, '#237f7a', o);
+    });
+    hat('swords', 'Crossed Swords', 'Combat', b => {
+        for (const s of [-1, 1]) { const o = { rz: s * 45, at: [0, 13, s * 0.35] }, z = s * 0.35; b.box(-0.8, 11, z - 0.3, 0.8, 20, z + 0.3, (n, x) => x ? '#b9c0ca' : '#eef1f5', o); b.box(-2.2, 10.1, z - 0.4, 2.2, 11, z + 0.4, '#d9ab3f', o); b.box(-0.5, 7.6, z - 0.35, 0.5, 10.1, z + 0.35, '#6b4427', o); }
+    });
+    hat('pickhead', 'Pickaxe In Helmet', 'Combat', b => {
+        const y = '#c9782a'; b.box(-4.8, 6.4, -4.8, 4.8, 9.6, 4.8, y); b.box(-5.2, 6.2, -6, 5.2, 7, 5.2, '#a45f1e');
+        const o = { rz: -28, at: [0, 9.6, 0] }; b.box(-0.5, 9.4, -0.5, 0.5, 17, 0.5, '#7d5430', o); b.box(-4, 15.2, -0.6, 4, 16.6, 0.6, '#5fd6cd', o); b.box(-5.2, 14, -0.55, -3.6, 15.6, 0.55, '#3fa8a1', o); b.box(3.6, 14, -0.55, 5.2, 15.6, 0.55, '#3fa8a1', o);
+    });
     hat('jester', 'Jester Hat', 'Costume', b => {
         const p = '#7b3aa6', y = '#e7b92f'; b.box(-4.6, 7, -4.6, 0, 9.6, 4.6, p); b.box(0, 7, -4.6, 4.6, 9.6, 4.6, y);
         b.box(-8, 9, -1.4, -3.6, 11, 1.4, p, { rz: 28 }); b.box(3.6, 9, -1.4, 8, 11, 1.4, y, { rz: -28 }); b.box(-1.4, 9.6, -2.4, 1.4, 13, 0.4, (s, x, yy, w) => x < w / 2 ? p : y);
@@ -149,7 +172,6 @@
     hat('ev-h-unicorn', 'Unicorn Horn', 'Events', b => { const c = ['#f7b8d6', '#b9d7f7', '#fbe5a0', '#c9efc6']; [[1.5, 8, 9.6], [1.2, 9.6, 11.2], [0.9, 11.2, 12.8], [0.55, 12.8, 14.4]].forEach(([r, y0, y1], i) => b.box(-r, y0, -3.4 - r, r, y1, -3.4 + r, c[i], { rx: 14, at: [0, 8, -3.4] })); });
     hat('ev-h-astronaut', 'Space Helmet', 'Events', b => { b.box(-5.2, -0.6, -5.2, 5.2, 9.4, 5.2, (s, x, y, w, h) => s === 'front' && x > 0 && x < w - 1 && y > 1 && y < h - 1 ? (y === 2 || x === 1 ? '#f2b648' : (x + y) % 9 === 0 ? '#f7d38a' : null) : s === 'bottom' ? null : '#e9ecf0'); b.box(-6.2, 2.4, -1.4, -5.2, 5.4, 1.4, '#c8372d'); b.box(5.2, 2.4, -1.4, 6.2, 5.4, 1.4, '#c8372d'); b.box(4, 9.4, 2, 4.5, 12.6, 2.5, '#8a8f98'); });
 
-    // animals
     hat('bunny', 'Bunny Ears', 'Animals', b => { for (const s of [-1, 1]) { const x0 = s < 0 ? -3.4 : 1.2; b.box(x0, 8, -0.7, x0 + 2.2, 15.4, 0.5, (n, x, y, w, h) => n === 'front' && y > 0 && y < h - 1 && x === 1 ? '#f0a9b8' : '#f4f0ea', { rz: s * -7, at: [x0 + 1.1, 8, 0] }); } b.box(-4.7, 7.6, -0.6, 4.7, 8.5, 0.6, '#e3ddd3'); });
     const ears = (id, name, c, inner, tip) => hat(id, name, 'Animals', b => { for (const s of [-1, 1]) { const f = (a, d) => s < 0 ? [-d, -a] : [a, d]; let x = f(1.4, 4.6); b.box(x[0], 7.8, -1.6, x[1], 9.6, 0, (n, xx, y, w) => n === 'front' && xx > 0 && xx < w - 1 ? inner : c); x = f(2, 4.5); b.box(x[0], 9.6, -1.5, x[1], 10.9, -0.2, c); x = f(2.8, 4.4); b.box(x[0], 10.9, -1.4, x[1], 12, -0.4, tip || c); } });
     ears('catears', 'Cat Ears', '#2c2a30', '#e59aa8'); ears('foxears', 'Fox Ears', '#d9702a', '#f5e9da', '#2c2420'); ears('wolfears', 'Wolf Ears', '#8b9099', '#c9a9a4', '#5c6068');
@@ -164,7 +186,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // food
     hat('burger', 'Burger', 'Food', b => { b.box(-4.6, 8, -4.6, 4.6, 9.6, 4.6, '#c98a45'); b.box(-5, 9.6, -5, 5, 10.2, 5, seeded(['#6fae3d', '#86c24d', '#5b9a30'], 2)); b.box(-4.7, 10.2, -4.7, 4.7, 11.4, 4.7, '#6b3d23'); b.box(-4.9, 11.4, -4.9, 4.9, 11.9, 4.9, '#f0b429'); b.box(-4.6, 11.9, -4.6, 4.6, 13.6, 4.6, '#d6984f'); b.box(-3.7, 13.6, -3.7, 3.7, 14.8, 3.7, (s, x, y) => s === 'top' && (x * 3 + y * 5) % 7 === 0 ? '#f6e3bb' : '#d6984f'); });
     hat('donut', 'Donut', 'Food', b => { const p = (s, x, y) => s === 'bottom' ? '#d9a15c' : (x * 7 + y * 11) % 9 === 0 ? ['#ffe27a', '#7fd0f0', '#ffffff'][(x + y) % 3] : '#ee8fb4'; for (const [x0, z0, x1, z1] of [[-5, -5, 5, -2], [-5, 2, 5, 5], [-5, -2, -2, 2], [2, -2, 5, 2]]) { b.box(x0, 8.2, z0, x1, 9.6, z1, '#d9a15c'); b.box(x0 - 0.1, 9.6, z0 - 0.1, x1 + 0.1, 11, z1 + 0.1, p); } });
     hat('cake', 'Birthday Cake', 'Food', b => { b.box(-4.4, 8, -4.4, 4.4, 11.6, 4.4, (s, x, y) => y === 0 || (y === 1 && x % 3 === 1) ? '#fbf6ee' : y === 2 ? '#d9484f' : '#c98a5a'); b.box(-4.5, 11.4, -4.5, 4.5, 12, 4.5, '#fbf6ee'); [[-2.4, -2.4, '#e2574c'], [1.4, -2.4, '#4a90d9'], [-2.4, 1.4, '#f0b93a'], [1.4, 1.4, '#58b368']].forEach(([x, z, c]) => { b.box(x, 12, z, x + 1, 14.2, z + 1, c); b.box(x + 0.2, 14.2, z + 0.2, x + 0.8, 15.2, z + 0.8, '#ffc93c', { flat: true }); }); });
@@ -174,7 +195,6 @@
     hat('egg', 'Fried Egg', 'Food', b => { b.box(-5.6, 8, -4, 4.6, 8.7, 5, '#fbfaf5'); b.box(-4, 8.02, -5.6, 5.4, 8.65, 3.4, '#fbfaf5'); b.box(-2, 8.7, -2.4, 1.8, 10, 1.4, '#f5b32a'); });
     hat('pancakes', 'Pancakes', 'Food', b => { for (let i = 0; i < 4; i++) b.box(-4.6 + i % 2 * 0.4, 8 + i * 1.1, -4.5 + (i >> 1) * 0.3, 4.6 - i % 2 * 0.2, 9 + i * 1.1, 4.5, i % 2 ? '#d9a052' : '#c98d3f'); b.box(-3, 12.3, -5, 3, 12.8, 3, '#a8621d'); b.box(-2, 11, -5, -0.6, 12.6, -4.6, '#a8621d'); b.box(-1.2, 12.8, -1.2, 1.2, 13.8, 1.2, '#f7e08a'); });
 
-    // seasonal
     hat('santa', 'Santa Hat', 'Seasonal', b => { const r = '#c62f31', w = seeded(['#fbfbf8', '#eceae4', '#ffffff'], 3); b.box(-4.2, 7.6, -4.2, 4.2, 10.4, 4.2, r); b.ring(6.6, 8.6, 5.1, 1, w); b.box(-2.9, 10.2, -2.9, 3.7, 12.2, 2.9, r, { rz: -10 }); b.box(0, 11.4, -1.9, 5, 13.2, 1.9, r, { rz: -26 }); b.box(3.8, 8.8, -1.2, 5.8, 12, 1.2, r, { rz: -8 }); b.box(4, 7, -1.4, 6.8, 9.6, 1.4, w); });
     hat('elf', 'Elf Hat', 'Seasonal', b => { const g = '#2f8a43'; b.ring(6.8, 8.4, 5, 0.9, upright('#c8372d', '#f3efe6', 2)); b.box(-4.2, 7.8, -4.2, 4.2, 10.4, 4.2, g); b.box(-3, 10.4, -3, 3, 12.6, 3, g); b.box(-1.8, 12.4, -1.8, 1.8, 14.8, 1.8, g, { rx: -10 }); b.box(-0.9, 14.4, -0.4, 0.9, 16.4, 1.4, g, { rx: -24 }); b.box(-0.9, 15.8, 1, 0.9, 17.6, 2.8, '#f0c23c'); });
     hat('reindeer', 'Red Nose', 'Seasonal', b => { b.box(-1.1, 2.6, -6.2, 1.1, 4.8, -4.2, '#d8262c', { flat: true }); });
@@ -185,7 +205,6 @@
     hat('pumpkin', 'Pumpkin Lid', 'Seasonal', b => { b.box(-5, 7, -5, 5, 10, 5, upright('#e07f22', '#c96c17', 2)); b.box(-4, 10, -4, 4, 11, 4, upright('#e07f22', '#c96c17', 2)); b.box(-0.9, 11, -0.9, 0.9, 13.4, 0.9, '#5a7a35', { rz: 10 }); });
     hat('flowers', 'Flower Crown', 'Seasonal', b => { b.ring(7, 8, 4.7, 0.7, seeded(['#4c8a3f', '#5c9c4b', '#3e7534'], 4)); [[-4, -4.9, '#ef7ba6'], [-1, -5.2, '#f7d24a'], [2, -4.9, '#ffffff'], [-5.2, -1, '#9a7bdc'], [3.2, -1, '#ef7ba6'], [-4.8, 2.6, '#ffffff'], [-1, 3.4, '#ef7ba6'], [2.6, 3, '#f7d24a']].forEach(([x, z, c]) => { b.box(x, 7.2, z, x + 2, 9.2, z + 2, (s, xx, y) => s === 'top' ? c : c); b.box(x + 0.6, 9.2, z + 0.6, x + 1.4, 9.6, z + 1.4, '#f2b233'); }); });
 
-    // on the face
     const lens = (b, c, w) => { for (const x of [-3.7, 0.5]) b.box(x, 3.2, -5, x + 3.2, 5.4, -4.6, c); b.box(-0.6, 4.6, -5, 0.6, 5.2, -4.6, w); b.box(-4.7, 4.6, -4.9, -4.2, 5.3, 1.4, w); b.box(4.2, 4.6, -4.9, 4.7, 5.3, 1.4, w); b.box(-4.6, 4.7, -4.9, -3.6, 5.3, -4.6, w); b.box(3.6, 4.7, -4.9, 4.6, 5.3, -4.6, w); };
     hat('sunglasses', 'Sunglasses', 'Face', b => lens(b, (s, x, y) => s === 'front' && x === 0 && y === 0 ? '#5d6473' : '#1c1d23', '#1c1d23'));
     hat('roseglasses', 'Rose Glasses', 'Face', b => lens(b, (s, x, y) => s === 'front' && x === 0 && y === 0 ? '#ffd0dc' : '#ee7f9d', '#d9b24a'));
@@ -196,7 +215,6 @@
     hat('beard', 'Long Beard', 'Face', b => { const w = seeded(['#e9e7e1', '#dad7cf', '#f5f3ee'], 3); b.box(-4.7, -1, -5, 4.7, 2.6, -4.4, (s, x, y, ww) => s === 'front' && y === 1 && Math.abs(x - (ww - 1) / 2) < 1.5 ? '#9b5a4c' : w(s, x, y)); b.box(-3.4, -3.6, -5, 3.4, -1, -4.4, w); b.box(-1.8, -5.2, -5, 1.8, -3.6, -4.4, w); b.box(-4.8, 0, -4.6, -4.3, 5, -2, w); b.box(4.3, 0, -4.6, 4.8, 5, -2, w); });
     hat('scubamask', 'Diving Mask', 'Face', b => { b.box(-4, 2.6, -5.6, 4, 6.2, -4.5, (s, x, y, w, h) => s === 'front' && x > 0 && x < w - 1 && y > 0 && y < h - 1 ? (x + y === 3 ? '#d5f2fb' : '#7cc7e2') : '#e0a02c'); b.box(-4.65, 4, -4.6, 4.65, 5, 4.65, '#2a2d34', { skip: ['top', 'bottom', 'front'] }); b.box(4.6, 2, -2, 5.6, 11.6, -1, '#e0a02c'); });
 
-    // silly things
     hat('cone', 'Traffic Cone', 'Silly', b => { const o = '#ea6a1f'; b.box(-4.8, 8, -4.8, 4.8, 8.8, 4.8, o); b.box(-3, 8.8, -3, 3, 11, 3, o); b.box(-2.3, 11, -2.3, 2.3, 13, 2.3, '#f6f4ee'); b.box(-1.6, 13, -1.6, 1.6, 15, 1.6, o); b.box(-0.9, 15, -0.9, 0.9, 16.8, 0.9, o); });
     hat('bucket', 'Bucket', 'Silly', b => { const i = '#a3a9b2'; b.box(-4.9, 5, -4.9, 4.9, 6.2, 4.9, '#868c96'); b.box(-4.6, 6.2, -4.6, 4.6, 10.4, 4.6, i); b.box(-4, 10.4, -4, 4, 12.4, 4, i); b.box(-5.3, 4.2, -0.4, -4.9, 6, 0.4, '#5f646d'); b.box(4.9, 4.2, -0.4, 5.3, 6, 0.4, '#5f646d'); });
     hat('boxhead', 'Cardboard Box', 'Silly', b => { b.box(-5.2, -0.6, -5.2, 5.2, 9.6, 5.2, (s, x, y, w) => s === 'bottom' ? null : s === 'front' && y > 3 && y < 6 && ((x > 1 && x < 4) || (x > w - 5 && x < w - 2)) ? null : (s === 'top' || y < 2) && Math.abs(x - (w - 1) / 2) < 1 ? '#d9c08d' : '#b98d56'); b.box(-5.2, 9.4, -9, 5.2, 9.8, -5.2, '#a87d48', { rx: 24, at: [0, 9.6, -5.2] }); });
@@ -208,7 +226,6 @@
     hat('arrow', 'Arrow Through Head', 'Silly', b => { b.box(-9, 5.2, -0.35, 9, 5.9, 0.35, '#8a6440'); b.box(-10.4, 4.7, -0.7, -9, 6.4, 0.7, '#a3a9b2'); b.box(7.4, 4.4, -0.2, 9.8, 6.7, 0.2, '#e9e5da'); b.box(7.4, 5.4, -1.2, 9.8, 5.7, 1.2, '#e9e5da'); });
     hat('campfire', 'Campfire', 'Silly', b => { b.box(-4, 8, -2.6, 4, 9.2, -1.2, '#6b4427', { ry: 10 }); b.box(-4, 8, 1.2, 4, 9.2, 2.6, '#6b4427', { ry: -8 }); b.box(-2.4, 9.1, -4, -1.2, 10.2, 4, '#7c5130'); b.box(1.2, 9.1, -4, 2.4, 10.2, 4, '#7c5130'); b.box(-1.7, 10, -1.7, 1.7, 12, 1.7, '#ee7a1f', { flat: true }); b.box(-1.1, 12, -1.1, 1.1, 13.8, 1.1, '#f7a72a', { flat: true }); b.box(-0.6, 13.8, -0.6, 0.6, 15.2, 0.6, '#ffdf6b', { flat: true }); });
 
-    // blindfolds, in any color
     const shade = (c, k) => '#' + toRgb(c).map(v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))).toString(16).padStart(2, '0')).join('');
     const folds = c => { const a = shade(c, 0.1), b = shade(c, -0.16); return (s, x, y) => s === 'top' || s === 'bottom' ? b : (y + ((x * 5 + s.length) % 7 === 0 ? 1 : 0)) % 3 === 1 ? b : (x * 3 + y) % 11 === 0 ? a : c; };
     const band = (b, paint) => b.ring(1.8, 5, 4.7, 0.6, paint);
@@ -221,7 +238,6 @@
     hat('blindfold-torn', 'Torn Blindfold', 'Blindfolds', (b, c) => { const f = folds(c); band(b, (s, x, y, w, h) => s !== 'top' && s !== 'bottom' && ((y === 0 && (x * 7 + s.length) % 5 === 1) || (y === h - 1 && (x * 5 + s.length) % 4 === 2)) ? null : f(s, x, y)); knot(b, c); tail(b, -0.8, 2.4, c, -20, -6); tail(b, 0.9, 5.2, c, 13, -10); }, '#cdc5b2');
     hat('blindfold-stripe', 'Striped Blindfold', 'Blindfolds', (b, c) => { const l = shade(c, 0.72); band(b, (s, x, y) => s === 'top' || s === 'bottom' ? c : y % 2 ? l : c); knot(b, c); tail(b, -0.8, 4.4, c, -12, -8); tail(b, 0.9, 4.4, l, 12, -8); }, '#2d6cab');
 
-    // only from events, together with the ones above that say Events
     const gold = seeded(['#f0c040', '#e2ad2c', '#f7d35c'], 3);
     hat('ev-h-champion', 'Champion\'s Crown', 'Events', b => {
         b.ring(5.9, 7.5, 4.8, 0.9, (s, x, y) => (x * 5 + y * 3 + s.length) % 7 === 0 ? '#2b2a30' : '#f4f1ea');
@@ -234,7 +250,6 @@
     hat('ev-h-laurel', 'Laurel Wreath', 'Events', b => {
         const g = ['#e2ad2c', '#f2c746', '#cf9a22'];
         b.ring(6.6, 7.2, 4.6, 0.4, '#a8761c');
-        // two rows of leaves that point back from the forehead, with a gap in the middle
         for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
             const a = 0.42 + i * 0.44, x = s * Math.sin(a) * 5.1, z = -Math.cos(a) * 5.1, turn = -s * a * 180 / Math.PI;
             b.box(x - 1.1, 7, z - 0.25, x + 1.1, 8.3, z + 0.25, g[i % 3], { ry: turn, rz: s * 28, at: [x, 7, z] });
@@ -266,7 +281,6 @@
         b.box(-4, 6.5, -9, 4, 7.2, -4.5, '#f4f7ff'); b.box(-0.6, 9.4, -0.6, 0.6, 9.9, 0.6, '#f4f7ff');
     });
 
-    // 'blindfold-long-a3262d' is the Long Blindfold in that color. Ids go through the Yeti server as they are.
     const dyed = new Map();
     function find(id) {
         const d = LIST.find(x => x.id === id); if (d) return d;
@@ -278,5 +292,5 @@
         dyed.set(id, made);
         return made;
     }
-    Y.hatData = { list: LIST, find, build, groups: ['Everyday', 'Blindfolds', 'Costume', 'Animals', 'Food', 'Seasonal', 'Face', 'Silly', 'Events'] };
+    Y.hatData = { list: LIST, find, build, groups: ['Everyday', 'Blindfolds', 'Costume', 'Combat', 'Animals', 'Food', 'Seasonal', 'Face', 'Silly', 'Events'] };
 })();

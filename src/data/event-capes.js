@@ -5,8 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// The capes you can only get from an event. cosmetics.js draws them, the Yeti server knows who has which.
-// One letter is one pixel of the 10×16 outside. Ids start with ev-c- so the server can tell them from the free ones.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -15,9 +13,8 @@
     const art = (map, rows) => p => rows.forEach((r, y) => { for (let x = 0; x < 10; x++) p(x, y, map[r[x]]); });
     const over = (first, map, rows, top) => p => { first(p); rows.forEach((r, y) => { for (let x = 0; x < 10; x++) if (map[r[x]]) p(x, y + top, map[r[x]]); }); };
     const LIST = [];
-    const cape = (id, name, base, dark, paint, fine) => LIST.push({ id: 'ev-c-' + id, name, group: 'Events', base, dark, paint, px: fine || 1 });   // fine: 2 is 20×32
+    const cape = (id, name, base, dark, paint, fine) => LIST.push({ id: 'ev-c-' + id, name, group: 'Events', base, dark, paint, px: fine || 1 });
 
-    // for winning
     cape('champion', 'Champion', '#8f1f24', '#4d0f13', art({ g: '#d9a62e', G: '#f7d35c', W: '#fff2b8', s: '#a8761c', r: '#8f1f24', R: '#a3282d', d: '#741519' }, [
         'gsgsgsgsgs',
         'srrrrrrrrs',
@@ -36,7 +33,6 @@
         'srrrrrrrrs',
         'gsgsgsgsgs'
     ]));
-    // three places, one design: a medal on a ribbon with the number in it
     const DIGIT = { 1: ['.##.', '###.', '.##.', '.##.', '####'], 2: ['####', '..##', '####', '##..', '####'], 3: ['####', '..##', '.###', '..##', '####'] };
     const medal = (n, cloth, ribbon, light, metal, shade, ink) => p => {
         for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) p(x, y, x === 0 || x === 9 || y === 15 ? cloth[1] : cloth[0]);
@@ -93,7 +89,6 @@
         '..yy..yy..'
     ], 10));
 
-    // the Yeti from the logo on red
     cape('redyeti', 'Red Yeti', '#c2241b', '#84130e', p => {
         for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, x === 0 || x === 19 || y === 0 || y > 29 ? '#84130e' : '#c2241b');
         ['..########..', '.##########.', '##+##++##+##', '############', '#.##++++##.#', '#..######..#', '...######...', '...##..##...', '...##..##...', '..###..###..'].forEach((r, y) => {
@@ -101,7 +96,6 @@
         });
     }, 2);
 
-    // for being there
     cape('there', 'I Was There', '#e9f0fa', '#a9bdd6', over(p => {
         for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) p(x, y, (x * 7 + y * 11 + x * y) % 13 < 2 ? '#dbe5f3' : '#e9f0fa');
     }, { b: '#5f8fc4', d: '#4a76a8' }, [
@@ -139,5 +133,44 @@
         '.y...y.y..',
         '.yyy.yyy..'
     ], 0));
-    Y.eventCapes = LIST;
+    const TOOLS = {
+        sword: ['............ooo', '...........oLwo', '..........oLwmo', '.........oLwmo.', '........oLwmo..', '.......oLwmo...', '......oLwmo....', '.oo..oLwmo.....', '.ogooLwmo......', '..ogGwmo.......', '..oogGo........', '..oboggo.......', '.obBo.ogo......', 'ogBo...oo......', 'oGgo...........', '.oo............'],
+        pickaxe: ['.....ooooo.....', '....oLLwwwoo...', '.....oowwwwwo..', '.......owwoobo.', '........oobBwo.', '........obBowwo', '.......obBowwmo', '......obBo.owmo', '.....obBo..owmo', '....obBo...owmo', '...obBo....owmo', '..obBo......oo.', '.obBo..........', 'obBo...........', 'obo............', '.o.............'],
+        axe: ['.......oo......', '......oLwo.....', '.....oLwwwo....', '....oLwwwwoo...', '....owwwwobBo..', '.....oowobBwo..', '.......obBwwmo.', '......obBowwmo.', '.....obBo.omo..', '....obBo...o...', '...obBo........', '..obBo.........', '.obBo..........', 'obBo...........', 'obo............', '.o.............'],
+        mace: ['.........oooo..', '........oLLwwo.', '.......oLwwwwmo', '......oLwggwwmo', '......owwggwmmo', '......owwwwmmo.', '.......obmmmo..', '......obBooo...', '.....obBo......', '....obBo.......', '...obBo........', '..obBo.........', '.obBo..........', 'ogBo...........', 'oGgo...........', '.oo............'],
+        bow: ['......ooooo....', '.....obbbBBoo..', '......ooobBBbo.', '.....s...obBBBo', '....s.....oobBo', '....s.......obo', '...s.........oo', '...s........obo', '..s.........oBo', '..s........obBo', '.s.........oBo.', '.s........obBo.', 's.......oobBo..', 'os...ooobBBo...', '.oooobbBBoo....', '....ooooo......']
+    };
+    const METAL = { iron: { L: '#ffffff', w: '#d5dae2', m: '#98a1af' }, gem: { L: '#c9fff7', w: '#54dfd2', m: '#259c94' }, gold: { L: '#fff6b8', w: '#f7cf4a', m: '#bf8420' }, dark: { L: '#81767d', w: '#524950', m: '#332c32' }, blood: { L: '#ff9d8f', w: '#d8433c', m: '#8a1f22' } };
+    const BASE = { o: '#17151a', g: '#c08a2a', G: '#f2c84b', b: '#8d5f35', B: '#613d20', s: '#e9e4da' };
+    const CLOTHS = {
+        plain: (x, y, a, b) => (x * 7 + y * 11 + x * y) % 9 ? a : b,
+        halves: (x, y, a, b) => x + y * 0.62 < 20 ? a : b,
+        bands: (x, y, a, b) => x < 4 || x > 15 ? b : a,
+        rays: (x, y, a, b) => Math.floor((Math.atan2(y - 14.5, x - 9.5) + Math.PI) * 16 / (2 * Math.PI)) % 2 ? a : b,
+        checks: (x, y, a, b) => ((x >> 2) + (y >> 2)) % 2 ? a : b
+    };
+    const FIGHT = [];
+    const fight = (id, name, cloth, a, b, hem, draw) => FIGHT.push({
+        id, name, group: 'Combat', base: a, dark: hem[1], px: 2, paint(p) {
+            for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, y > 28 ? hem[y === 30 ? 1 : 0] : y < 2 ? hem[1] : CLOTHS[cloth](x, y, a, b));
+            for (const [tool, metal, left, top, turned] of draw) {
+                const c = { ...BASE, ...METAL[metal] };
+                TOOLS[tool].forEach((r, y) => { for (let x = 0; x < 15; x++) if (c[r[x]]) p(left + (turned ? 14 - x : x), top + y, c[r[x]]); });
+            }
+        }
+    });
+    const GOLD = ['#d9a62e', '#a8761c'], STEEL = ['#8b94a3', '#5c6472'];
+    fight('crossswords', 'Crossed Swords', 'plain', '#8f2228', '#9c2a30', GOLD, [['sword', 'iron', 2, 8, true], ['sword', 'iron', 3, 8]]);
+    fight('gemsword', 'Diamond Sword', 'rays', '#17394a', '#1c4659', ['#54dfd2', '#259c94'], [['sword', 'gem', 2, 7]]);
+    fight('goldsword', 'Golden Sword', 'halves', '#4a2a68', '#3b2054', GOLD, [['sword', 'gold', 2, 7]]);
+    fight('darksword', 'Dark Sword', 'rays', '#6b2219', '#7f2c1e', ['#d8622c', '#8a2f1c'], [['sword', 'dark', 2, 7]]);
+    fight('gempick', 'Diamond Pickaxe', 'checks', '#3d424b', '#444a54', ['#54dfd2', '#259c94'], [['pickaxe', 'gem', 2, 7]]);
+    fight('crosspicks', 'Crossed Pickaxes', 'bands', '#4b3a2c', '#3c2d21', ['#c9782a', '#8a4f1a'], [['pickaxe', 'iron', 1, 8, true], ['pickaxe', 'iron', 4, 8]]);
+    fight('swordpick', 'Sword And Pickaxe', 'halves', '#27517a', '#1f4263', STEEL, [['pickaxe', 'gold', 1, 8, true], ['sword', 'gem', 4, 8]]);
+    fight('battleaxe', 'Battle Axe', 'bands', '#2f4a35', '#253b2a', STEEL, [['axe', 'iron', 2, 7]]);
+    fight('mace', 'Mace', 'rays', '#3b3f57', '#454a65', ['#c3ccd8', '#8490a3'], [['mace', 'iron', 2, 7]]);
+    fight('bow', 'Archer', 'halves', '#3f6b3a', '#345a30', ['#8d5f35', '#613d20'], [['bow', 'iron', 2, 7]]);
+    fight('redblade', 'Red Blade', 'plain', '#1f1d24', '#26232c', ['#8a1f22', '#55100f'], [['sword', 'blood', 2, 7]]);
+
+    Y.eventCapes = LIST.concat(FIGHT);
 })();

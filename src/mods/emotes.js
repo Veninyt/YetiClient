@@ -18,7 +18,6 @@
     const P = () => { const g = G(); return g && g.player; };
     const byId = id => LIST.find(e => e.id === id);
     const GROUPS = [['dance', 'Dances'], ['chat', 'Talking'], ['rest', 'Resting'], ['move', 'Moves'], ['walk', 'Walks'], ['event', 'Events']];
-    // these are prizes now. An emote that starts with ev- has to be won first
     const MOVED = new Set(('breakdance power-moves helicopter handstand-kicks cossack hippo-ballet party-animal whirl conductor hero-pose teapot levitate-idle violin piano tai-chi power-burst ' +
         'flying-forward-super land-three-point two-hand-blast kata dual-wield-combo backflip-high rug-pull t-rex dragon ghost gorilla roadrunner flamingo').split(' '));
     for (const e of LIST) if (MOVED.has(e.id)) { e.id = 'ev-' + e.id; e.group = 'event'; }
@@ -26,7 +25,6 @@
     const mine = e => e.group !== 'event' || !!(Y.hub && Y.hub.has(e.id));
     const DEFAULTS = ['greeting', 'dance-simple', 'dab', 'clapping', 'backflip', 'sit-ground-idle', 'moonwalk', 'salute'];
 
-    // unpacking: every number is stored as the step from the frame before
     let ready = null;
     function unpack() {
         if (ready) return ready;
@@ -55,7 +53,6 @@
         for (let k = 0; k < W; k++) out[k] = v[a * W + k] + (v[b * W + k] - v[a * W + k]) * f;
         for (let q = 3; q < W; q += 4) { const l = Math.hypot(out[q], out[q + 1], out[q + 2], out[q + 3]) || 1; for (let k = 0; k < 4; k++) out[q + k] /= l; }
     }
-    // the pose at a time; a looping emote eases back into its first frame
     function sample(e, t, out) {
         const loop = e.stay || (e.loops || 1) > 1;
         if (loop) t %= e.dur; else t = Math.min(t, e.dur);
@@ -71,7 +68,6 @@
     }
     const length = e => e.stay ? Infinity : e.dur * (e.loops || 1) + (e.hold || 0);
 
-    // rotations as [x, y, z, w]
     const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
     const inv = q => [-q[0], -q[1], -q[2], q[3]];
     const turn = (q, x, y, z) => {
@@ -82,11 +78,9 @@
     const quat = (v, b) => [v[3 + b * 4], v[4 + b * 4], v[5 + b * 4], v[6 + b * 4]];
     const arr = q => [q.x, q.y, q.z, q.w];
 
-    // posing the player
-    // Miniblox's torso doesn't carry the arms, legs and head, so each part is moved to where the bent body puts it.
     const HIP = -0.8, TORSO = 0.35, SHOULDER = 0.3, NECK = 0.375;
     const E = { cur: null, last: null, start: 0, amt: 0, cam: false, model: null, input: null, cape: null, pos: null };
-    const OTHERS = new Map();   // the same for other players: model -> { cur, last, start, amt, t, cape, x, z, look }
+    const OTHERS = new Map();
     function place(bone, pos, q, r) {
         if (!bone) return;
         const p = bone.position;
@@ -96,7 +90,6 @@
         const x = c.x * (1 - r) + q[0] * s, y = c.y * (1 - r) + q[1] * s, z = c.z * (1 - r) + q[2] * s, w = c.w * (1 - r) + q[3] * s, l = Math.hypot(x, y, z, w) || 1;
         c.set(x / l, y / l, z / l, w / l);
     }
-    // the game sets most angles every frame; these are the ones it leaves alone
     function unwind(m, s) {
         for (const b of [m.leftElbowJoint, m.rightElbowJoint, m.leftKneeJoint, m.rightKneeJoint, m.leftHip, m.rightHip, m.headPivot]) if (b) { b.rotation.y = 0; b.rotation.z = 0; }
         for (const b of [m.leftShoulder, m.rightShoulder, m.torso]) if (b) b.rotation.y = 0;
@@ -118,7 +111,6 @@
         place(m.rightShoulder, plus(mid, turn(T, arm, SHOULDER, 0)), quat(v, 4), r); place(m.rightElbowJoint, null, quat(v, 5), r);
         place(m.leftHip, plus(root, turn(T, -0.125, 0, 0)), quat(v, 6), r); place(m.leftKneeJoint, null, quat(v, 7), r);
         place(m.rightHip, plus(root, turn(T, 0.125, 0, 0)), quat(v, 8), r); place(m.rightKneeJoint, null, quat(v, 9), r);
-        // the neck turns with the camera instead of the body
         const B = arr(m.body.quaternion), n = plus(mid, turn(T, 0, NECK, 0));
         place(m.neck, turn(B, n[0], n[1], n[2]), null, r);
         place(m.headPivot, null, mul(inv(arr(m.neck.quaternion)), mul(B, quat(v, 1))), r);
@@ -145,7 +137,6 @@
         const at = e.stay ? s.t : Math.min(s.t, e.dur * (e.loops || 1) - 0.001);
         pose(m, sample(e, at, tmp), s.amt, s);
     }
-    // other players: online.js has what they're doing, their model does the rest
     function over(s) { s.cur = null; if (s.look && s.look.at === s.start) s.look.e = ''; }
     function others() {
         const list = mod._on && Y.online && Y.online.shows('emotes') ? Y.online.around() : [];
@@ -164,7 +155,7 @@
         for (const [m, s] of OTHERS) {
             const at = m.entity && m.entity.pos;
             if (!here.has(m)) { s.cur = null; if (!Y.inWorld() || !m.parent) OTHERS.delete(m); }
-            else if (s.cur && at && Math.hypot(at.x - s.x, at.z - s.z) > 1.5) over(s);   // walked off, and the message about it got lost
+            else if (s.cur && at && Math.hypot(at.x - s.x, at.z - s.z) > 1.5) over(s);
         }
     }
     Y.on('others-emote', others); Y.on('others', others); Y.on('tick', others);
@@ -185,11 +176,10 @@
     function stop() {
         const p = P(), was = E.cur;
         E.cur = null;
-        if (was && Y.online && !(Date.now() - E.start >= length(was) * 1000)) Y.online.emote('');   // one that ended by itself has ended for everybody
+        if (was && Y.online && !(Date.now() - E.start >= length(was) * 1000)) Y.online.emote('');
         if (E.cam) { E.cam = false; try { if (p && p.perspective === 2) { p.perspective = 0; p.toggleCameraPerspective(); } } catch (e) {} }
     }
-    // Miniblox's movement keys, so an emote stops the moment you walk
-    (async () => { try { const ns = await Y.importModule(await Y.indexReady()); for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && 'jump' in v && 'sneak' in v && 'up' in v && 'left' in v) { E.input = v; break; } } catch (e) { /* distance does it */ } })();
+    (async () => { try { const ns = await Y.importModule(await Y.indexReady()); for (const v of Y.exportsOf(ns)) if (v && typeof v === 'object' && 'jump' in v && 'sneak' in v && 'up' in v && 'left' in v) { E.input = v; break; } } catch (e) {} })();
     Y.on('frame', () => {
         if (!E.cur) return;
         const p = P(), i = E.input;
@@ -203,7 +193,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // the most telling frame: where the body is furthest from standing still
     function still(e) {
         if (e.pic !== undefined) return e.pic;
         let best = -1;
@@ -214,18 +203,16 @@
         }
         return e.pic;
     }
-    // how much room the emote takes, so it fits its card and doesn't jump about
     function room(e) {
         if (e.box) return e.box;
         let x = 0.62, lo = -0.86, hi = 1.3;
         for (let i = 0; i < e.n; i += 3) {
             const o = i * W, T = [e.v[o + 3], e.v[o + 4], e.v[o + 5], e.v[o + 6]], top = turn(T, 0, 1.15, 0), leg = turn(T, 0, -0.8, 0), y = e.v[o + 1];
-            const side = Math.abs(e.v[o]) + Math.max(Math.abs(top[0]), Math.abs(top[2])) * 0.8;   // flips have the legs on top
+            const side = Math.abs(e.v[o]) + Math.max(Math.abs(top[0]), Math.abs(top[2])) * 0.8;
             x = Math.max(x, Math.min(1.15, side + 0.32)); hi = Math.max(hi, Math.min(2.6, y + Math.max(top[1], leg[1]) + 0.2)); lo = Math.min(lo, Math.max(-1.1, y + Math.min(leg[1] * 0.9, top[1]) - 0.1));
         }
         return e.box = [-x, x, lo, hi];
     }
-    // you, doing the emote; it moves while the mouse is over `host`
     const vbuf = new Float32Array(W);
     function picture(e, w, hh, host) {
         const wear = Y.cosmetics ? Y.cosmetics.outfit : () => ({});
@@ -237,7 +224,6 @@
         return cv;
     }
 
-    // the wheel: your eight first, then every group; scroll to move between them
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-wheel{position:fixed;inset:0;pointer-events:auto;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3)}
@@ -305,7 +291,6 @@
         (document.getElementById('yeti-root') || document.body).appendChild(wheel);
     }
 
-    // the page in the menu
     let tab = 'all', find = '', rare = '';
     const level = e => Y.rarity.of('emote', e.id, e.group);
     function render(el, ui) {

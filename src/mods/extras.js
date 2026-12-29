@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Anti AFK, Auto Respawn, Clear Chat, No Popups and the creative menu
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -15,7 +14,6 @@
     const G = () => Y.game();
     const P = () => { const g = G(); return g && g.player; };
 
-    // pieces of the game found by shape: the movement keys and the mouse-look controller
     const X = { input: null, look: null, tried: 0 };
     async function find() {
         if ((X.input && X.look) || Date.now() - X.tried < 4297) return;
@@ -33,13 +31,8 @@
     }
     Y.on('join', find);
 
-    // anti afk
-    // Miniblox drops you after five minutes without looking around. Jumping alone doesn't count, tried it on 2026-12-22.
-    // In a tab you can't see, browsers let timers run only once a minute, so the clock sits in a worker (those keep
-    // their pace) and pushes the game's own ticks along too.
     const BEAT = 250, KICK = 5;
     let lastInput = Date.now(), lastAct = 0, acting = false, side = 1, jump = null, clock = null, unlock = null;
-    // What the server gets to see of you. A mouse moving around in a menu isn't part of that, so it doesn't count.
     let seen = '';
     function look(p) {
         const i = p.currentInput || {}, now = [p.yaw, p.pitch, i.left, i.right, i.up, i.down, i.jump, i.sneak].join();
@@ -51,8 +44,7 @@
         side = -side;
         const d = side * (0.25 + Math.random() * 0.2);
         if (X.look && typeof X.look.yaw === 'number') X.look.yaw += d;
-        if (typeof p.yaw === 'number') p.yaw += d;   // the game copies it over once per frame, and a hidden tab has none
-        // jumping would end an emote and make you climb while flying
+        if (typeof p.yaw === 'number') p.yaw += d;
         if (afk.o.action !== 'look' && X.input && p.getHealth() > 0 && !p.emote && !p.ridingEntity && !(p.abilities && p.abilities.flying)) { X.input.jump = true; jump = { seq: p.inputSequenceNumber || 0, t: Date.now() }; }
     }
     function beat() {
@@ -60,7 +52,6 @@
         if (!p || !Y.inWorld()) { acting = false; letGo(); lastInput = Math.max(lastInput, Date.now() - 6e4); return; }
         try {
             if (document.hidden && typeof g.pumpFixedUpdates === 'function') g.pumpFixedUpdates();
-            // held until the server has had it at least twice
             if (jump && ((p.inputSequenceNumber || 0) - jump.seq >= 2 || Date.now() - jump.t > 2000)) letGo();
             look(p);
             acting = Date.now() - lastInput > Math.min(afk.o.after, KICK - 1) * 6e4;
@@ -77,7 +68,6 @@
             w.onmessage = beat; w.onerror = () => { w.terminate(); if (clock && clock.w === w) clock = plain(); };
             clock = { w, stop: () => w.terminate() };
         } catch (e) { clock = plain(); }
-        // Chrome doesn't freeze a background tab that holds a lock
         try { navigator.locks.request('yeti-antiafk', { mode: 'shared' }, () => new Promise(r => { unlock = r; if (!clock) r(); })).catch(() => {}); } catch (e) {}
     }
     function stop() { if (clock) clock.stop(); clock = null; if (unlock) unlock(); unlock = null; acting = false; letGo(); }
@@ -95,8 +85,6 @@
     });
     Y.hud.add({ id: 'antiafk', mod: 'antiafk', anchor: 'tc', order: 5, label: 'Anti AFK', render: () => acting && afk.o.show ? `<span style="display:flex;align-items:center;gap:6px">${Y.icon('zz', '#9fd3f5', 11)}Anti AFK</span>` : null });
 
-    // auto respawn
-    // Presses Miniblox's own Respawn button, so the game runs its normal respawn (and any ad it shows there).
     let deadSince = 0;
     function respawnButton() {
         for (const b of document.querySelectorAll('button')) {
@@ -126,8 +114,6 @@
     });
     setInterval(respawnStep, 250);
 
-    // clear chat
-    // Only empties the list on your screen, the way Miniblox does it between worlds. No message about it, that would be in your video
     const wipe = () => { const c = G() && G().chat; if (c && c.log && c.log.length) { if (c.clear) c.clear(); else c.log = []; } };
     Y.define({
         id: 'clearchat', name: 'Clear Chat', icon: 'chat', cat: 'utility', defaultOn: true,
@@ -136,10 +122,6 @@
         extraRows(into, ui) { into.appendChild(ui.buttonsRow('Clear it now', '', [{ label: 'Clear', icon: 'bin', onClick: wipe }])); }
     });
 
-    // creative menu
-    // Miniblox's item list (it calls it Blockopedia) squeezes into a fifth of the screen with a see-through
-    // background, and the HUD used to sit on top of it. This widens it, gives it inventory-style slots and adds
-    // category tabs. Clicking an item gives it to you in creative ("Cheat" on), as you would expect.
     const CCSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 html.yt-creative .yt-cpanel{max-width:none!important;width:clamp(260px,27vw,470px)!important;background:rgba(15,16,26,.86)!important;border-left:3px solid rgba(255,255,255,.28)!important;display:flex;flex-direction:column}
@@ -195,7 +177,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
         if (!open) return;
         const inp = document.getElementById('jei-search-input');
         if (!inp) return;
-        // the panel is the absolutely placed box that holds the search row and the grid
         let panel = inp.parentElement;
         for (let i = 0; i < 6 && panel && getComputedStyle(panel).position !== 'absolute'; i++) panel = panel.parentElement;
         if (!panel) return;
@@ -218,10 +199,8 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
             row.after(bar);
         }
         tagCells(grid);
-        // more items load as you scroll: sort them before they are drawn, so nothing flashes
         if (watching !== grid) { if (watcher) watcher.disconnect(); watching = grid; watcher = new MutationObserver(() => tagCells(grid)); watcher.observe(grid, { childList: true }); }
         paintBar(bar, grid);
-        // "Cheat" is what makes a click give you the item in creative
         if (cm.o.take) { try { const s = Y.settings(); if (g.info.gamemode.isCreative() && s && s.jeiCheatMode && !s.jeiCheatMode.value) s.jeiCheatMode.value = true; } catch (e) {} }
         tagged = panel;
     }
@@ -239,8 +218,6 @@ ${['blocks', 'redstone', 'tools', 'combat', 'food', 'misc'].map(c => `html.yt-cr
     });
     setInterval(() => { try { creativeStep(); } catch (e) {} }, 200);
 
-    // no popups
-    // Miniblox opens these two by itself: "Enter Fullscreen?" on every press of Ctrl and "Optimize FPS?" when it lags
     const POPS = { fullscreenSuggestion: 'full', optimizationSuggestion: 'fps' };
     const quiet = name => pops._on && POPS[name] && !pops.o[POPS[name]];
     const pops = Y.define({

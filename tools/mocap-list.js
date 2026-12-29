@@ -5,10 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Which CMU clips become emotes: [clip, id, name, group, options]
-//   loops: find the part that repeats best and play it this many times (min and max are its length in seconds)
-//   walk:  the player goes somewhere, so follow the way they face
-//   from, to: use exactly this part. Without any of these the still parts at both ends are cut off.
 module.exports = [
     ['60_05', 'salsa', 'Salsa', 'dance', { loops: 2 }],
     ['61_02', 'salsa-turns', 'Salsa Turns', 'dance', { loops: 2 }],
@@ -116,7 +112,6 @@ module.exports = [
     ['136_17', 'flamingo', 'Flamingo', 'walk', { loops: 4, walk: true, min: 1.6, max: 5 }],
     ['20_08', 'zombie-march', 'Zombie March', 'walk', { loops: 5, walk: true, min: 1.6, max: 5 }],
 
-    // only from events (community.js)
     ['55_02', 'ev-lambada', 'Lambada', 'event', { loops: 3 }],
     ['55_16', 'ev-panda', 'Panda', 'event', { loops: 2, walk: true, min: 1.6, max: 6 }],
     ['54_04', 'ev-pterosaur', 'Pterosaur', 'event', { loops: 2, walk: true, min: 1.6, max: 6 }],

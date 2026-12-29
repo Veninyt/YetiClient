@@ -5,27 +5,23 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Snow in the world and on the menus, icicles, and the ice / Christmas colors for the Yeti menu
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__snow) return;
     Y.__snow = true;
 
-    // pixel art
     const svgUrl = (w, hh, rects) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" shape-rendering="crispEdges">${rects}</svg>`) + '")';
-    // a lumpy drift of snow, 32 px wide, tiled along the top of a button or window
     const CAP = (() => {
         const hts = [3, 4, 4, 5, 5, 4, 3, 3, 4, 5, 6, 6, 5, 4, 3, 3, 3, 4, 4, 5, 4, 4, 3, 3, 4, 5, 5, 6, 5, 4, 4, 3];
         let r = '';
         hts.forEach((v, x) => {
             r += `<rect x="${x}" y="${7 - v}" width="1" height="${v}" fill="#f4f8ff"/>`;
-            r += `<rect x="${x}" y="6" width="1" height="1" fill="#c9dcf2"/>`;   // shade on the underside
+            r += `<rect x="${x}" y="6" width="1" height="1" fill="#c9dcf2"/>`;
             if (v >= 5 && x % 3 === 0) r += `<rect x="${x}" y="${7 - v}" width="1" height="1" fill="#ffffff"/>`;
         });
         return svgUrl(32, 7, r);
     })();
-    // icicles of different lengths, hanging from an edge; 40 px wide, 12 tall
     const ICE = (() => {
         let r = '<rect x="0" y="0" width="40" height="1" fill="#eaf4ff"/>';
         for (const [x, w, len] of [[1, 3, 8], [6, 2, 4], [10, 3, 11], [15, 2, 5], [19, 3, 7], [24, 2, 3], [28, 3, 10], [33, 2, 6], [37, 2, 4]]) {
@@ -37,7 +33,6 @@
         }
         return svgUrl(40, 12, r);
     })();
-    // a string of lights: wire plus bulbs in two sets that blink in turn
     const wire = c => svgUrl(48, 8, `<rect x="0" y="2" width="48" height="1" fill="${c}"/><rect x="11" y="1" width="2" height="1" fill="${c}"/><rect x="35" y="3" width="2" height="1" fill="${c}"/>`);
     const bulb = (x, c, hi) => `<rect x="${x}" y="3" width="2" height="1" fill="#2a2a2a"/><rect x="${x}" y="4" width="2" height="3" fill="${c}"/><rect x="${x}" y="4" width="1" height="1" fill="${hi}"/>`;
     const lights2 = (a, b) => svgUrl(48, 8, bulb(5, a[0], a[1]) + bulb(29, b[0], b[1]));
@@ -79,7 +74,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (st.textContent !== CSS) st.textContent = CSS;
     }
 
-    // snowfall on the menus
     let cv = null, ctx = null, flakes = [], raf = 0, lastT = 0, W = 0, H = 0, dpr = 1, pile = [], pileTo = [];
     const COL = 6, PILE_MAX = 15;
     function canvas() {
@@ -98,12 +92,11 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
         const n = Math.ceil(W / COL) + 1;
         pile = new Array(n).fill(0);
-        // the shape the drift grows towards: two slow waves plus a little noise
         pileTo = Array.from({ length: n }, (_, i) => PILE_MAX * (0.45 + 0.3 * Math.sin(i * 0.05) + 0.2 * Math.sin(i * 0.13 + 2) + Math.random() * 0.12));
     }
     window.addEventListener('resize', size);
     function spawn(f, top) {
-        const z = Math.random();   // 0 far ... 1 near
+        const z = Math.random();
         f.x = Math.random() * (W + 40) - 20;
         f.y = top ? -8 - Math.random() * 30 : Math.random() * H;
         f.s = z > 0.85 ? 5 : z > 0.5 ? 4 : z > 0.2 ? 3 : 2;
@@ -148,7 +141,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     function start() { if (raf || !canvas()) return; cv.style.display = ''; lastT = 0; raf = requestAnimationFrame(draw); }
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) { if (ctx) ctx.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; } pile.fill(0); }
 
-    // it snows over the menus: the main menu, the Game Menu and the Yeti menu
     const onMenu = () => !Y.inWorld() || (Y.pause && Y.pause.isOpen());
     function menuSnow() {
         if (!mod._on || document.hidden || !mod.o.menus) return false;
@@ -157,9 +149,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // snow in the world
-    // Miniblox already draws falling snow in cold biomes when it rains, stopping at roofs. This makes every column
-    // near you a snowy one, using that same effect, so it falls outside and not through your ceiling.
     let weatherOf = null;
     const worldSnow = () => !!(mod && mod._on && mod.o.world);
     function topOf(chunk, x, z, pos) {
@@ -170,21 +159,18 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
         return 0;
     }
-    // Better flakes. They sit on the same sheets Miniblox draws its snow on, so it's still one draw call. To keep it
-    // cheap the drifting is worked out per corner, and a pixel only looks at the picture once ("Detailed") or twice.
     const FLAKES = [
         [1, ['#']], [1, ['##', '##']],
         [2, ['.#.', '###', '.#.']], [2, ['#.#', '.#.', '#.#']], [2, ['.##.', '####', '####', '.##.']],
         [3, ['..#..', '#.#.#', '.###.', '#.#.#', '..#..']], [3, ['#..#..#', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '#..#..#']], [3, ['...#...', '.#.#.#.', '..###..', '###.###', '..###..', '.#.#.#.', '...#...']]
     ];
-    const SHEET_W = 64, SHEET_H = 256;   // one block wide, four blocks tall
+    const SHEET_W = 64, SHEET_H = 256;
     function flakeSheet() {
         let seed = 7;
         const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
         const cv = document.createElement('canvas'); cv.width = SHEET_W; cv.height = SHEET_H;
         const c = cv.getContext('2d'), img = c.createImageData(SHEET_W, SHEET_H), d = img.data;
         for (let i = 3; i < d.length; i += 4) d[i] = 255;
-        // red: all sizes together. green: small ones. blue: big ones, they get their own speed with "Very detailed"
         for (const [ch, sizes] of [[0, [[3, 4], [2, 14], [1, 34]]], [1, [[2, 16], [1, 40]]], [2, [[3, 7]]]]) {
             const taken = [];
             for (const [size, n] of sizes) {
@@ -202,7 +188,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         c.putImageData(img, 0, 0);
         return cv;
     }
-    // the time only goes in through fract() of things that are the same for a whole sheet, so nothing jumps inside one
     const FLAKE_VS = `
   attribute float phase;
   uniform float uTime;
@@ -233,7 +218,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     gl_FragColor = vec4(uTint, min(1.0, s * uOpacity * 1.3));
   }
 `;
-    let better = null;   // { layer, plain, more, most }
+    let better = null;
     function swapFlakes(w) {
         const l = w.snow, kind = worldSnow() && mod.o.detail !== 'normal' ? mod.o.detail : 'plain';
         if (better && better.layer !== l) better = null;
@@ -241,7 +226,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             if (kind === 'plain') return;
             const plain = l.mesh.material, map = plain.uniforms.map.value;
             const tex = new map.constructor(flakeSheet());
-            tex.wrapS = tex.wrapT = 1000; tex.magFilter = 1003; tex.minFilter = 1004;   // repeat, and always one look at one pixel
+            tex.wrapS = tex.wrapT = 1000; tex.magFilter = 1003; tex.minFilter = 1004;
             tex.needsUpdate = true;
             const make = defines => new plain.constructor({ defines, uniforms: Object.assign({}, plain.uniforms, { map: { value: tex } }),
                 vertexShader: FLAKE_VS, fragmentShader: FLAKE_FS, transparent: true, depthWrite: false, side: plain.side });
@@ -261,7 +246,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         w.computeColumn = function (world, x, z, y, tick, key) {
             const d = comp.apply(this, arguments);
             if (d && worldSnow() && d.kind !== 2) {
-                try { this.scratch.setInt(x, y, z); d.surface = topOf(world.getChunk(this.scratch), x, z, this.scratch); d.kind = 2; } catch (e) { /* leave it dry */ }
+                try { this.scratch.setInt(x, y, z); d.surface = topOf(world.getChunk(this.scratch), x, z, this.scratch); d.kind = 2; } catch (e) {}
             }
             return d;
         };
@@ -281,7 +266,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                     this.rain.mesh.visible = false;
                     this.snow.mesh.visible = this.snow.vertCount > 0;
                     this.snow.uniforms.uTime.value = now / 1000;
-                    // darker at night, like Miniblox does it when it really snows
                     const sun = this.gameScene.sun && this.gameScene.sun.sunIntensity, day = sun ? 0.18 + 0.82 * Math.max(0, Math.min(1, sun.value)) : 1;
                     this.snow.uniforms.uTint.value.setScalar(0.55 + 0.45 * day);
                 }
@@ -291,17 +275,15 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         w.__ytSnow = true;
     }
 
-    // snow and ice on things
-    const marks = new Map();   // element -> {cls: [...]}
+    const marks = new Map();
     function setMark(el, cls) {
         const want = cls.filter(Boolean), had = marks.get(el);
-        if (had && had.join() === want.join() && el.classList.contains(want[0])) return;   // React drops our classes when it restyles a button
+        if (had && had.join() === want.join() && el.classList.contains(want[0])) return;
         if (had) el.classList.remove(...had);
         el.classList.add(...want);
         marks.set(el, want);
     }
     function clearMark(el) { const c = marks.get(el); if (c) { el.classList.remove(...c); el.style.removeProperty('--yt-cb'); if (el.dataset.ytPos) { el.style.position = ''; delete el.dataset.ytPos; } } marks.delete(el); }
-    // adds the drift, unless the element already uses ::before; makes room for it to sit on the top edge
     function cap(el, size) {
         if (!marks.has(el)) {
             const cs = getComputedStyle(el);
@@ -309,13 +291,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             if (cs.position === 'static') { el.style.position = 'relative'; el.dataset.ytPos = '1'; }
             el.style.setProperty('--yt-cb', cs.borderTopWidth || '0px');
             el.__ytClip = cs.overflow !== 'visible' || cs.clipPath !== 'none';
-            el.__ytIce = !el.__ytClip && getComputedStyle(el, '::after').content === 'none';   // asked once, before ours is there
+            el.__ytIce = !el.__ytClip && getComputedStyle(el, '::after').content === 'none';
         }
         setMark(el, ['yt-cap', el.__ytClip ? 'yt-cap-in' : '', size === 's' ? 'yt-cap-s' : size === 'l' ? 'yt-cap-l' : '', size === 'l' && el.__ytIce ? 'yt-icy' : '']);
         return true;
     }
     const big = (b, w, hh) => { const r = b.getBoundingClientRect(); return r.width >= w && r.height >= hh && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
-    // Miniblox's cards and panels on the main menu: boxes with a border. Checked once per element, since the page is big.
     const boxy = new WeakMap();
     function isPanel(e) {
         let v = boxy.get(e);
@@ -332,20 +313,17 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (!mod._on || !mod.o.caps) return out;
         for (const b of document.querySelectorAll('[data-yeti-nav],[data-yeti-esc]')) out.set(b, '');
         const inYeti = e => e.closest('#yeti-root,#yeti-hud,.ytm-root');
-        // Miniblox windows get a deep drift and icicles; the small buttons inside them stay clean
         const windows = [...document.querySelectorAll('.chakra-modal__content,.chakra-dialog__content')].filter(e => big(e, 200, 100) && !inYeti(e));
         for (const w of windows) out.set(w, 'l');
         const inWindow = e => windows.some(w => w.contains(e));
         let dead = false; try { dead = Y.inWorld() && !!Y.game().info.showDeathScreen; } catch (e) {}
         if (onMenu() || dead) {
-            // main menu, Game Menu and the death screen: every proper button
             for (const b of document.querySelectorAll('button,a.chakra-button')) if (big(b, 80, 26) && b.textContent.trim() && !inWindow(b) && !inYeti(b)) out.set(b, '');
-            for (const e of document.querySelectorAll('.ytm-tile .im')) if (big(e, 100, 50)) out.set(e, '');   // our own main menu: the pictures
+            for (const e of document.querySelectorAll('.ytm-tile .im')) if (big(e, 100, 50)) out.set(e, '');
             if (!Y.inWorld()) for (const e of menuPanels()) if (!inWindow(e) && !inYeti(e)) out.set(e, '');
         } else if (Y.inWorld()) {
             const bar = document.querySelector('[data-bottom-hud] .hotbar') || document.querySelector('[data-hotbar]') || hotbar();
             if (bar) out.set(bar, 's');
-            // an open inventory or chest
             let open = false; try { open = Y.game().info.menus.isOpen('inventory'); } catch (e) {}
             if (open) { const w = [...document.querySelectorAll('div')].find(e => e.offsetWidth >= 300 && e.offsetWidth < innerWidth * 0.9 && e.offsetHeight >= 200 && isPanel(e) && !inYeti(e) && !e.closest('.yt-cpanel') && big(e, 300, 200) && getComputedStyle(e).visibility === 'visible'); if (w) out.set(w, 'l'); }
         }
@@ -353,7 +331,6 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         return out;
     }
     let bar = null;
-    // Miniblox's hotbar: the row of 9 equal slots along the bottom of the screen
     function hotbar() {
         if (bar && bar.isConnected && bar.offsetWidth) return bar;
         bar = null;
@@ -409,7 +386,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             { id: 'lights', label: 'Fairy lights on the Yeti menu', type: 'bool', def: true },
             { id: 'hat', label: 'Santa hat on the Yeti', type: 'bool', def: true }
         ],
-        enable() { addCss(); queueMicrotask(apply); },   // Y.define calls this before `mod` is assigned
+        enable() { addCss(); queueMicrotask(apply); },
         disable() { apply(); },
         onOption() { apply(); }
     });

@@ -5,7 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// YouTube Music through YouTube's own player, and Spotify with your own account.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -15,8 +14,6 @@
     const M = Y.music;
     const script = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = () => rej(new Error(src + ' did not load')); document.head.appendChild(s); });
 
-    // youtube music
-    // YouTube wants its video on screen while it plays, so minimized it's still there as a little picture in the bar
     const yt = { player: null, box: null, playing: false, at: 0, len: 0, name: '', by: '', id: '', list: '', small: false, mini: false, loading: null };
     function parseTube(s) {
         let u; try { u = new URL(String(s || '').trim()); } catch (e) { return null; }
@@ -94,7 +91,6 @@
         b.classList.toggle('small', yt.small && !yt.mini); b.classList.toggle('mini', yt.mini);
         b.querySelector('[data-a=size]').textContent = yt.small ? 'Bigger' : 'Smaller'; b.querySelector('[data-a=mini]').textContent = yt.mini ? 'Open' : 'Minimize';
         tubeTitle();
-        // when you moved it, it keeps the side of the screen it's on
         if (b.style.left) {
             const r = b.getBoundingClientRect(), x = was.left + was.width / 2 > innerWidth / 2 ? was.right - r.width : was.left, y = was.top + was.height / 2 > innerHeight / 2 ? was.bottom - r.height : was.top;
             b.style.left = clamp(x, 0, Math.max(0, innerWidth - r.width)) + 'px'; b.style.top = clamp(y, 0, Math.max(0, innerHeight - r.height)) + 'px';
@@ -113,7 +109,7 @@
             yt.name = d.title; yt.by = String(d.author || '').replace(/ - Topic$/, ''); yt.id = d.video_id || yt.id; tubeTitle();
             const all = songs(), it = all.find(x => x.url === yt.url);
             if (it && !it.name) { it.name = (yt.list && !yt.first ? '' : d.title).slice(0, 90) || d.title.slice(0, 90); Y.data('youtube', all); M.repage(); }
-        } catch (e) { /* not ready */ }
+        } catch (e) {}
     }
     const TUBE_ERR = { 100: 'That video is gone or private', 101: 'Its owner only allows it on YouTube itself', 150: 'Its owner only allows it on YouTube itself' };
     function tubeState(e) {
@@ -161,10 +157,7 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // your spotify account
-    // Spotify only lets an app play whole songs for up to 5 people its owner put on a list. So there is no YetiClient app:
-    // everybody makes their own one, which is free, and pastes its Client ID here. Nothing of this goes to the Yeti server.
-    const BACK = 'https://miniblox.io/robots.txt', KEY = 'yeti.spotify';   // an empty page, so signing in doesn't load the game twice
+    const BACK = 'https://miniblox.io/robots.txt', KEY = 'yeti.spotify';
     const SCOPE = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private user-library-read';
     const keep = v => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) {} return v; };
     const me = { t: (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })(), who: null, sdk: null, dev: '', st: null, stAt: 0, found: null, lists: null, waiting: null, q: '', open: null, run: null };
@@ -187,10 +180,9 @@
     async function api(path, method, body, tries) {
         const r = await fetch('https://api.spotify.com/v1' + path, { method: method || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + await access() }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
         if (r.status === 204 || r.status === 202) return null;
-        const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* some answers are plain text */ }
+        const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
         if (r.ok) return j;
         const full = r.status === 429 && /QUOTA_EXCEEDED/.test(t);
-        // long playlists take a lot of requests, so wait when Spotify asks for it
         if (r.status === 429 && !method && !full && (tries || 0) < 4) {
             const secs = +r.headers.get('Retry-After') || 2 ** ((tries || 0) + 1);
             if (secs <= 30) { await wait(secs * 1000); return api(path, method, body, (tries || 0) + 1); }
@@ -202,7 +194,6 @@
     async function signIn(id) {
         id = String(id || '').trim(); if (!/^[0-9a-f]{32}$/i.test(id)) { Y.toast('A Client ID is 32 letters and numbers long'); return; }
         const v = b64(crypto.getRandomValues(new Uint8Array(48))), state = 'yeti' + b64(crypto.getRandomValues(new Uint8Array(12)));
-        // open the window right away, browsers block it when you wait
         const w = window.open('about:blank', 'yeti-spotify', 'width=480,height=720'); if (!w) { Y.toast('Allow pop-ups for Miniblox, then try again'); return; }
         const c = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
         me.waiting = { v, state, id }; Y.data('spotifyApp', id);
@@ -216,7 +207,6 @@
         M.repage();
     };
     function signOut() { try { if (me.sdk) me.sdk.disconnect(); } catch (e) {} Object.assign(me, { t: keep(null), who: null, sdk: null, dev: '', st: null, found: null, lists: null, open: null, run: null }); accountPart.asked = false; M.left('account'); M.repage(); }
-    // this browser tab shows up as a speaker in Spotify
     let starting = null;
     function start() {
         if (me.dev) return Promise.resolve();
@@ -265,7 +255,6 @@
         me.lists = [{ liked: true, name: 'Liked Songs', by: '' }, ...all.map(p => ({ ctx: p.uri, id: p.id, name: p.name, by: p.owner && p.owner.display_name || '', art: pic(p), total: (p.items || p.tracks || {}).total }))];
     }
 
-    // the songs in a playlist, loaded while you scroll. A search needs all of them
     const FIELDS = 'next,total,items(is_local,item(uri,name,type,duration_ms,artists(name),album(images),show(name),images))';
     const count = n => n + (n === 1 ? ' song' : ' songs');
     const time = s => { s = Math.round(s || 0); const m = Math.floor(s / 60); return (m > 59 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
@@ -277,7 +266,7 @@
                 const r = await api(l.liked ? '/me/tracks?limit=50&offset=' + l.from : `/playlists/${encodeURIComponent(l.id)}/items?` + new URLSearchParams({ limit: 100, offset: l.from, additional_types: 'track,episode', fields: FIELDS }));
                 if (!r || !Array.isArray(r.items)) throw Object.assign(new Error('no songs'), { status: 403 });
                 r.items.forEach((i, n) => {
-                    const t = i && (i.item || i.track); if (!t || !t.uri) return;   // taken off Spotify
+                    const t = i && (i.item || i.track); if (!t || !t.uri) return;
                     l.songs.push({ uri: t.uri, at: l.from + n, name: t.name || 'Unknown', by: (t.artists || []).map(a => a.name).filter(Boolean).join(', ') || t.show && t.show.name || '', art: pic(t.album || t), len: t.duration_ms / 1000, local: !!i.is_local || /^spotify:local:/.test(t.uri) });
                 });
                 l.from += r.items.length; if (r.total != null) l.total = r.total;
@@ -292,13 +281,12 @@
     }
     const uris = t => t ? [t.uri, t.linked_from && t.linked_from.uri].filter(Boolean) : [];
     const current = st => uris(st && st.track_window && st.track_window.current_track);
-    // Liked Songs isn't a playlist Spotify can start by itself. It gets 100 songs at a time, and the next 100 after the last one
     const moreIn = r => r.to < r.l.songs.length || !r.l.done;
     const inRun = st => !!me.run && current(st).some(u => me.run.uris.includes(u));
     const atLast = st => inRun(st) && (st.shuffle ? !(st.track_window.next_tracks || []).length : current(st).includes(me.run.uris[me.run.uris.length - 1]));
     function ranOut(old, s) {
         if (!me.run || !s || !old || old.paused || !atLast(old)) return false;
-        if (/^spotify:(playlist|album|artist):/.test(s.context && s.context.uri || '')) { me.run = null; return false; }   // you started something else
+        if (/^spotify:(playlist|album|artist):/.test(s.context && s.context.uri || '')) { me.run = null; return false; }
         return s.paused ? s.position === 0 : !inRun(s);
     }
     function runOn() { const r = me.run; me.run = null; if (r && moreIn(r)) playFrom(r.l, r.to); }
@@ -306,7 +294,6 @@
         const x = l.songs[i];
         if (!l.liked) {
             if (!x) return;
-            // by its link, so it's still the right song when the playlist changed. The same song twice needs its number
             return put({ context_uri: l.ctx, offset: l.songs.findIndex(y => y.uri === x.uri) < i ? { position: x.at } : { uri: x.uri } });
         }
         try { while (!l.done && l.songs.length < i + 50) await more(l); } catch (e) { if (!l.songs[i]) return say(e); }
@@ -324,7 +311,6 @@
         if (x.ctx || x.liked) return openList(x);
         const i = me.found.indexOf(x); put({ uris: me.found.slice(i).concat(me.found.slice(0, i)).map(t => t.uri) });
     };
-    // the song that's playing
     function mark() {
         const l = me.open; if (!l || !l.box) return;
         const now = current(me.st); for (const r of l.box.children) r.classList.toggle('cur', now.includes(r.dataset.uri));
@@ -345,7 +331,6 @@
         l.foot.textContent = l.err || (!l.done && (q || !l.songs.length) ? l.songs.length ? `Searching, ${l.songs.length} of ${l.total}` : 'Loading' : l.shown ? '' : q ? 'Nothing found' : 'No songs in here');
         if (l.err && !l.shut) { const b = h('<button type="button" class="yt-btn">Try again</button>'); b.onclick = () => { l.err = ''; draw(l); fill(l); }; l.foot.appendChild(b); }
     }
-    // goes on until the list is full or, when you search, until every song was looked at
     async function fill(l) {
         if (l.filling) return; l.filling = true;
         try {
@@ -362,7 +347,6 @@
         return r;
     };
 
-    // the page
     const input = (hint, button, go) => {
         const r = h(`<div style="display:flex;gap:6.8px"><input class="yt-in" type="text" placeholder="${esc(hint)}" style="flex:1"><button type="button" class="yt-btn go">${esc(button)}</button></div>`), i = r.querySelector('input');
         r.querySelector('button').onclick = () => go(i.value); i.addEventListener('keydown', e => { if (e.key === 'Enter') go(i.value); });

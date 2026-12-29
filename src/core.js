@@ -5,14 +5,11 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// YetiClient core: settings, mods, keybinds, menu, HUD and chat commands.
-// The client and the single-mod extensions all ship it. Whichever loads first puts it on window.__YETI__ and the rest add their mods to that.
 (function () {
     'use strict';
     const BUNDLE = (typeof YETI_BUNDLE === 'object' && YETI_BUNDLE) || { id: 'client', name: 'YetiClient' };
-    if (window.__YETI__) { try { window.__YETI__.addBundle(BUNDLE); } catch (e) { /* older core */ } return; }
+    if (window.__YETI__) { try { window.__YETI__.addBundle(BUNDLE); } catch (e) {} return; }
 
-    // Signing in to Spotify comes back here, to a page without the game on it. Hand the answer to the tab that asked and close.
     if (location.pathname === '/robots.txt' && /[?&]state=yeti/.test(location.search)) {
         const q = new URLSearchParams(location.search), line = new BroadcastChannel('yeti-spotify');
         line.postMessage({ state: q.get('state'), code: q.get('code'), error: q.get('error') });
@@ -21,10 +18,9 @@
         return;
     }
 
-    const VERSION = '1.18.1', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
+    const VERSION = '1.19.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
-    // the last things that went wrong, for a bug report. They stay on this page until somebody sends one
     const troubles = [];
     function trouble(text) {
         text = String(text).replace(/\s+/g, ' ').slice(0, 160);
@@ -36,14 +32,19 @@
     const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const CSS_OK = (p, v) => { try { return window.CSS.supports(p, v); } catch (e) { return false; } };
-    // Miniblox writes colours as \red\, \bold\, \reset\ and so on. People also write \bold\red\ or \red=gold\
     const DARK = { gold: '#ffaa00', dark_red: '#aa0000', dark_green: '#00aa00', dark_blue: '#0000aa', dark_aqua: '#00aaaa', dark_purple: '#aa00aa', dark_gray: '#555555', light_purple: '#ff55ff' };
     const isStyle = t => t === t.toLowerCase() && (/^(|bold|italic|underline|glow|shiny|reset|[biu])$/.test(t) || t.split('=').every(c => DARK[c] || CSS_OK('color', c)));
-    // the text when every piece between two backslashes is a style, null when there's more to it
     const allStyles = s => { const p = s.split('\\'); return p.length > 2 && p.slice(1, -1).every(isStyle) ? p[0] + p[p.length - 1] : null; };
+    const bareText = s => String(s || '').replace(/§./g, '').split('\\').filter((t, i, p) => p.length < 3 || !isStyle(i < p.length - 1 ? t.toLowerCase() : t)).join('');
     function strip(s) {
         s = String(s == null ? '' : s).replace(/§./g, ''); const t = s.replace(/\\[^\\]*\\/g, '');
         return (t.includes('\\') && allStyles(s) || t).trim();
+    }
+    function who(raw, real) {
+        const s = strip(raw).replace(/\s+/g, ' ');
+        if (real && s.toLowerCase().split(' ').includes(String(real).toLowerCase())) return real;
+        const bare = s.replace(/^(?:[[(<{][^\])>}]*[\])>}]\s*)+/, '') || s;
+        return bare.split(' ').filter(w => /^[\w.]{2,32}$/.test(w)).pop() || bare;
     }
     function fmt(s, plain) {
         let out = '', col = '', bold = false, it = false, un = false;
@@ -63,7 +64,6 @@
     const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
 
-    // store
     const SKEY = 'yeti.v1';
     const Store = {
         d: null, timer: 0, last: '',
@@ -73,7 +73,6 @@
             for (const k of ['on', 'opt', 'keys', 'hud', 'data']) if (!this.d[k] || typeof this.d[k] !== 'object') this.d[k] = {};
             return this.d;
         },
-        // Miniblox is open in another tab too and that one saved something. Whatever wasn't changed here comes from there
         join(saved) {
             let was, now; try { was = JSON.parse(this.last); now = JSON.parse(saved); } catch (e) { return; }
             for (const k of ['on', 'opt', 'keys', 'hud', 'data']) {
@@ -98,7 +97,6 @@
     };
     Store.load();
 
-    // bridge
     const Bridge = {
         game: null, next: 0,
         find() {
@@ -122,7 +120,7 @@
         inWorld() {
             const g = this.find(); if (!g) return false;
             try {
-                if (typeof g.inGame === 'function' && !g.inGame()) return false;   // the old world object stays around after leaving
+                if (typeof g.inGame === 'function' && !g.inGame()) return false;
                 const w = g.world, p = g.player;
                 return !!(w && p && p.pos && w.chunkProvider && typeof w.chunkProvider.loadedChunks === 'function' && w.entities && g.serverInfo && (g.serverInfo.serverId || g.serverInfo.serverName));
             } catch (e) { return false; }
@@ -132,11 +130,9 @@
             const a = document.activeElement;
             return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable));
         },
-        // in a world, mouse captured, nothing typed into, the moment gameplay keys should act
         playing() { return this.inWorld() && !this.typing() && !!document.pointerLockElement && !Menu.isOpen(); }
     };
 
-    // game modules
     const _imports = new Map();
     function importModule(url) {
         const abs = new URL(url, location.origin).href;
@@ -145,8 +141,6 @@
         _imports.set(abs, p); p.catch(() => _imports.delete(abs));
         return p;
     }
-    // What a game file exports. Leaves out the few things from its page library that claim to have whatever you ask
-    // them for, "then" included: awaiting one of those never ends.
     function exportsOf(ns) {
         return Object.values(ns).filter(v => { try { return v != null && v.yetiAsks === undefined; } catch (e) { return false; } });
     }
@@ -158,8 +152,6 @@
             return null;
         },
         indexUrl() { return this.url(/\/assets\/(index-[\w-]+\.js)/); },
-        /** the game's main script URL, once it is on the page. An installed extension starts before the game's
-         *  scripts exist, so everything that needs the game waits here instead of failing once and giving up. */
         indexReady() {
             const u = this.indexUrl(); if (u) return Promise.resolve(u);
             if (this._idxWait) return this._idxWait;
@@ -181,7 +173,7 @@
                 const u = await this.indexReady();
                 let t = '';
                 if (u) try { t = await (await fetch(u)).text(); } catch (e) { WARN('bundle fetch', e); }
-                if (t) this.idxText = t;   // never cache an empty answer
+                if (t) this.idxText = t;
                 this._srcP = null;
                 return t;
             })();
@@ -193,8 +185,6 @@
             if (!u) { const m = (await this.src()).match(re); if (m) u = '/assets/' + m[1]; }
             return u;
         },
-        // Something the game exports, found by what it looks like. Its files get new names in updates, so names don't help.
-        // Only looks in the main script and what that loads itself, those are running already.
         async part(test) {
             const main = await this.indexReady(); if (!main) return null;
             const urls = [...(await this.src()).slice(0, 60000).matchAll(/(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)].map(m => '/assets/' + m[1]).filter(u => !/\/(three|gamedata|rolldown|preload)/.test(u));
@@ -208,17 +198,15 @@
     let _settings = null, _settingsP = null, _threeP = null;
     let _skins = null;
     const Game = {
-        // Miniblox's skin and cape textures: .skins[id].atlasMat.map, .capes[id]. Null until the game has started.
         async findSkins() {
             const ns = await importModule(await Assets.indexReady());
             for (const v of exportsOf(ns)) { try { if (v && v.skinManager && v.skinManager.skins) { _skins = v.skinManager; return; } } catch (e) {} }
         },
-        // the game's static settings class: every option has .value / .onChange / .reset
         settingsReady() {
             if (_settingsP) return _settingsP;
             _settingsP = (async () => {
                 for (let i = 0; i < 60 && !_settings; i++) {
-                    try { _settings = await Assets.part(v => v.showHitboxes && typeof v.showHitboxes === 'object' && 'value' in v.showHitboxes); } catch (e) { /* not loaded yet */ }
+                    try { _settings = await Assets.part(v => v.showHitboxes && typeof v.showHitboxes === 'object' && 'value' in v.showHitboxes); } catch (e) {}
                     if (!_settings) await new Promise(r => setTimeout(r, 2111));
                 }
                 return _settings;
@@ -251,11 +239,6 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // item icons
-    // The game's own icon pipeline, the same one every inventory slot uses (<GuiItemStack>):
-    //   describe(stack) -> { kind: 'canvas' | 'image' | 'atlas', backgroundImage, backgroundSize, backgroundPosition }
-    //   draw(ctx, 0, 0, stack, size, false) paints 3D blocks for the 'canvas' kind.
-    // Icons follow the active texture pack. html() returns a ready <span> (cached), or '' until the pipeline is found.
     const Items = {
         state: 'idle', describe: null, draw: null, ItemStack: null, cache: new Map(), tried: 0, redone: 0,
         importMap(src) {
@@ -277,7 +260,6 @@
                 for (const k in names) { const v = names[k] && ns[names[k]]; if (typeof v === 'function') this[k] = v; }
                 if (!this.describe || !this.draw) throw new Error('icon renderer not found ' + JSON.stringify(names));
                 this.registry = exportsOf(ns).find(v => { try { return typeof v === 'function' && typeof v.getItemByName === 'function' && v.nameToItem; } catch (e) { return false; } }) || null;
-                // the game counts this up whenever its texture sheet changes, also when the first one has loaded
                 this.packs = exportsOf(ns).find(v => { try { return v && typeof v === 'object' && typeof v.importResourcePack === 'function' && 'epoch' in v; } catch (e) { return false; } }) || null;
                 this.epoch = this.packs ? this.packs.epoch : 0;
                 this.state = 'ready';
@@ -288,25 +270,22 @@
             let sub = 0; try { if (st.getHasSubtypes && st.getHasSubtypes()) sub = st.itemDamage || 0; } catch (e) {}
             let pack = ''; try { pack = _settings && _settings.texturePack ? _settings.texturePack.value : ''; } catch (e) {}
             let glint = ''; try { glint = st.isItemEnchanted && st.isItemEnchanted() ? 'e' : ''; } catch (e) {}
-            let own = ''; try { own = Object.hasOwn(st.item, 'getTextureName') ? st.getTextureName() : ''; } catch (e) {}   // looks different by name (editor.js)
+            let own = ''; try { own = Object.hasOwn(st.item, 'getTextureName') ? st.getTextureName() : ''; } catch (e) {}
             return st.item.name + ':' + sub + ':' + px + ':' + pack + glint + own;
         },
         check() {
             if (this.state !== 'ready' || !this.packs || this.packs.epoch === this.epoch) return;
             this.epoch = this.packs.epoch; this.cache.clear(); Events.emit('items');
         },
-        // Blocks come from one small 3D renderer the whole game shares. Asked too early it hands out an empty picture, and the
-        // game remembers that one. Then its drawings get thrown away and made again.
         empty(c, s) { const d = c.getImageData(0, 0, s, s).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; },
         redo() {
             if (this.redoing || this.redone >= 4) return;
             this.redoing = setTimeout(() => {
                 this.redoing = 0; this.redone++; this.cache.clear();
-                try { this.packs.invalidateCaches(); this.epoch = this.packs.epoch; } catch (e) { /* no texture packs here */ }
+                try { this.packs.invalidateCaches(); this.epoch = this.packs.epoch; } catch (e) {}
                 Events.emit('items');
             }, 1500 * (this.redone + 1));
         },
-        // CSS background for a stack's icon, or null
         style(st, px) {
             if (!st || !st.item) return null;
             if (this.state !== 'ready') { this.load(); return null; }
@@ -327,13 +306,10 @@
             this.cache.set(k, css);
             return css;
         },
-        // same, by item name ('diamond_sword')
         named(name, px) {
             if (this.state !== 'ready') { this.load(); return ''; }
             try { const it = this.registry.getItemByName(name); return it ? this.html(new this.ItemStack(it), px) : ''; } catch (e) { return ''; }
         },
-        // a texture that isn't an item, like fire. An animated one shows its first picture. It sits in the same big picture
-        // as the flat items, 64 squares wide, so one of those tells where that picture is
         texture(name, px) {
             const f = window.spriteMap && window.spriteMap.get && window.spriteMap.get(name);
             if (this.state !== 'ready') { this.load(); return ''; }
@@ -344,14 +320,12 @@
                 return `<span class="yt-ic" style="${`width:${px}px;height:${px}px;background-image:${T.backgroundImage};background-size:${T.backgroundSize};background-position:${f.x / 63 * 100}% ${f.y / 63 * 100}%`.replace(/"/g, "'")}"></span>`;
             } catch (e) { return ''; }
         },
-        // an inline icon <span> for a stack (empty string until icons are available)
         html(st, px = 18, extra = '') {
             const css = this.style(st, px);
             return css ? `<span class="yt-ic" style="width:${px}px;height:${px}px;${css}${extra ? ';' + extra : ''}"></span>` : '';
         }
     };
 
-    // events
     const listeners = {};
     const Events = {
         on(ev, fn) { (listeners[ev] || (listeners[ev] = [])).push(fn); return () => this.off(ev, fn); },
@@ -359,7 +333,6 @@
         emit(ev, a, b) { const l = listeners[ev]; if (!l) return; for (const fn of l.slice()) { try { fn(a, b); } catch (e) { WARN(ev + ' handler', e); } } }
     };
 
-    // keys
     const MODS = ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'];
     function keyId(e) {
         const code = e.code || '';
@@ -374,8 +347,6 @@
         PageUp: 'Pg Up', PageDown: 'Pg Dn', CapsLock: 'Caps Lock', Mouse3: 'Middle Click', Mouse4: 'Mouse 4', Mouse5: 'Mouse 5' };
     const keyLabel = id => !id ? 'None' : String(id).split('+').map(p => KEY_NAMES[p] || p.replace(/^Numpad/, 'Num ')).join(' + ');
 
-    // Miniblox's own controls (its Settings -> Controls), so a Yeti key that would also open the shop or the emote
-    // wheel shows up red. Miniblox maps key codes to action names and keeps changes in localStorage "keybinds".
     const GAME_ACTIONS = { w: 'Move', a: 'Move', s: 'Move', d: 'Move', up: 'Move', down: 'Move', left: 'Move', right: 'Move', space: 'Jump', shift: 'Sprint',
         alt: 'Sneak', e: 'Inventory', q: 'Drop item', f: 'Swap offhand', p: 'Release the mouse', m: 'Messages', x: 'Zoom', b: 'Shop', v: 'Emotes', g: 'Guide',
         r: 'Recipes', u: 'Uses', n: 'Next game', enter: 'Chat', slash: 'Commands', tab: 'Player list', esc: 'Pause menu', f1: 'Hide HUD', f2: 'Screenshot',
@@ -386,7 +357,6 @@
     const gameDefault = code => GAME_SPECIAL[code] || (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : /^F\d{1,2}$/.test(code) ? code.toLowerCase() : null);
     const GameKeys = {
         _raw: undefined, _map: null,
-        // key code -> Miniblox action, the way Miniblox builds it (saved binds, then defaults whose action is still free)
         map() {
             let raw = null; try { raw = localStorage.getItem('keybinds'); } catch (e) {}
             if (raw === this._raw && this._map) return this._map;
@@ -405,19 +375,17 @@
             } };
             return this._map;
         },
-        // the Miniblox action a Yeti key id would also trigger, or null
         clash(id) {
             const last = String(id || '').split('+').pop(); if (!last || /^Mouse/.test(last)) return null;
             const code = /^[A-Z]$/.test(last) ? 'Key' + last : /^\d$/.test(last) ? 'Digit' + last : last;
             const a = this.map().get(code);
             return a && GAME_ACTIONS[a] ? GAME_ACTIONS[a] : null;
         },
-        // key codes Miniblox uses for an action (e.g. 'alt' = sneak -> KeyC, AltLeft)
         codes(action) { return this.map().codes(action); }
     };
     const Keys = {
-        binding: null, first: [],   // first: for two keys at once, they get to look before everybody else
-        all() {   // [{mod, act, def, full}]
+        binding: null, first: [],
+        all() {
             const out = [];
             for (const m of Mods.list()) for (const act in m.keys) out.push({ mod: m, act, def: m.keys[act], full: m.id + '.' + act });
             return out;
@@ -441,9 +409,7 @@
             if (!(mine && mine.def.shared)) { const g = GameKeys.clash(id); if (g) out.push('Miniblox (' + g + ')'); }
             return out;
         },
-        // wakes: also works while the mod is off, to turn it on with
         live: (m, d) => !!(Mods.isOn(m) || m.always || d.wakes),
-        // Shift is sprint and Alt is sneak in Miniblox, so a plain key still has to work while you hold them
         plain: id => id.replace(/\b(Shift|Alt)\+/g, ''),
         hit(e, bind) {
             const id = keyId(e);
@@ -460,12 +426,12 @@
                 for (const act in m.keys) {
                     const d = m.keys[act];
                     if (!this.live(m, d)) continue;
-                    if (d.get || d.set || !(d.down || d.up)) continue;   // mods that read their own keys
+                    if (d.get || d.set || !(d.down || d.up)) continue;
                     const b = this.get(m, act); if (!b) continue;
                     const match = down ? b === id : (b.split('+').pop() === id.split('+').pop());
                     if (!match) continue;
                     const ctx = d.ctx || 'play';
-                    if (!down) { if (!d.up) continue; }   // letting go always counts, or a held key gets stuck
+                    if (!down) { if (!d.up) continue; }
                     else if (ctx === 'play' && !Bridge.playing()) continue;
                     else if (ctx === 'world' && (!Bridge.inWorld() || Bridge.typing())) continue;
                     else if (ctx === 'any' && Bridge.typing()) continue;
@@ -485,7 +451,7 @@
                     if (MODS.includes(e.code) && this.binding.waitMod !== e.code) { this.binding.waitMod = e.code; return; }
                     e.preventDefault(); e.stopImmediatePropagation();
                     const b = this.binding; this.binding = null;
-                    b.done(['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e));   // Esc takes the key off
+                    b.done(['Escape', 'Backspace', 'Delete'].includes(e.code) ? '' : keyId(e));
                     return;
                 }
                 for (const f of this.first) if (f(e, down)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -493,7 +459,7 @@
             };
             window.addEventListener('keydown', e => onKey(e, true), true);
             window.addEventListener('keyup', e => {
-                if (this.binding && this.binding.waitMod === e.code) {   // a lone modifier (e.g. Right Shift) as the bind
+                if (this.binding && this.binding.waitMod === e.code) {
                     e.preventDefault(); e.stopImmediatePropagation();
                     const b = this.binding; this.binding = null; b.done(e.code); return;
                 }
@@ -501,21 +467,19 @@
             }, true);
             const mouse = (e, down) => {
                 if (e.button < 1 || e.button > 4 || e.button === 2) return;
-                const id = 'Mouse' + (e.button + 2 === 3 ? 3 : e.button + 1);   // 1 -> Mouse3 (middle), 3 -> Mouse4, 4 -> Mouse5
+                const id = 'Mouse' + (e.button + 2 === 3 ? 3 : e.button + 1);
                 if (this.binding) { if (down) { e.preventDefault(); e.stopImmediatePropagation(); const b = this.binding; this.binding = null; b.done(id); } return; }
                 this.dispatch(e, down, id);
             };
             window.addEventListener('mousedown', e => mouse(e, true), true);
             window.addEventListener('mouseup', e => mouse(e, false), true);
         },
-        // null means nothing was picked, '' means no key
         capture(done) { this.cancel(); this.binding = { done, waitMod: null }; },
         cancel() { const b = this.binding; this.binding = null; if (b) b.done(null); }
     };
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // mods
     const mods = new Map();
     const CATS = [
         { id: 'hud', label: 'HUD', icon: 'hud' },
@@ -565,8 +529,6 @@
         }
     };
 
-    // icons
-    // 12x12 icons. # is the color, + a darker one, r R w are red, dark red and white
     const ART = {
         yetiXmas: ['.........ww.', '.......rrww.', '....rrrrR...', '..rrrrrrrr..', '.wwwwwwwwww.', '.##########.', '##+##++##+##', '############', '#.##++++##.#', '#..######..#', '...######...', '...##..##...', '...##..##...', '..###..###..'],
         yeti: ['..########..', '.##########.', '##+##++##+##', '############', '#.##++++##.#', '#..######..#', '...######...', '...##..##...', '...##..##...', '..###..###..'],
@@ -647,9 +609,9 @@
         bulb: ['..#####..', '.#.....#.', '#..+.+..#', '#...+...#', '#...+...#', '.#..+..#.', '..#...#..', '..#####..', '...###...'],
         grid: ['###.###.###', '###.###.###', '###.###.###', '...........', '###.###.###', '###.###.###', '###.###.###', '...........', '###.###.###', '###.###.###']
     };
-    const iconAlias = {};   // e.g. the snow theme sets yeti -> yetiXmas
+    const iconAlias = {};
     const FIXED = { r: '#d33b35', R: '#9c2722', w: '#f4f7ff' };
-    const drawn = new Map();   // name -> the paths, so each picture is only worked out once
+    const drawn = new Map();
     function pxIcon(name, color, size) {
         const key = ART[iconAlias[name] || name] ? iconAlias[name] || name : 'info';
         let d = drawn.get(key);
@@ -663,7 +625,6 @@
         return `<svg class="yt-ico" viewBox="0 0 ${d.w} ${d.h}" width="${s}" height="${Math.round(s * d.h / d.w)}" fill="${color || 'currentColor'}" shape-rendering="crispEdges" style="flex:none">${d.svg}</svg>`;
     }
 
-    // css
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 #yeti-root{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font-family:'Miniblox-Regular',sans-serif;color:#fff;letter-spacing:1.088px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
@@ -775,7 +736,7 @@ select.yt-in option{background:#14151f;color:#fff}
 #yeti-hud{position:fixed;inset:0;contain:strict;pointer-events:none;z-index:900;font-family:'Miniblox-Regular',sans-serif;color:#fff;letter-spacing:1px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #yeti-hud.edit{pointer-events:auto;z-index:2147482000;background:rgba(0,0,0,.25)}
 .yt-hc{position:absolute;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
-.yt-hc.tl{left:var(--yt-left,8px);top:8px}
+.yt-hc.tl{left:8px;top:8px}
 #yeti-hud.tab .yt-hc.tc,#yeti-hud.tab.narrow .yt-hc.tl{visibility:hidden}
 .yt-hc.tr{right:8px;top:var(--yt-top,8px);align-items:flex-end}
 .yt-hc.bl{left:8px;bottom:var(--yt-bot,90px);flex-direction:column-reverse}
@@ -809,7 +770,6 @@ select.yt-in option{background:#14151f;color:#fff}
     }
     const swallow = el => { for (const t of ['keydown', 'keyup', 'keypress', 'wheel', 'mousedown', 'mouseup', 'click', 'contextmenu', 'pointerdown', 'pointerup', 'dblclick']) el.addEventListener(t, e => { if (t.startsWith('key') && Keys.binding) return; e.stopPropagation(); }); };
 
-    // a small card with buttons, for one-time questions; shown only while the mouse is free so it can be clicked
     function offer(o) {
         if (!ensureRoot()) return null;
         const el = h(`<div class="yt-offer" data-offer="${esc(o.id || '')}"><div class="yt-ot"><b>${esc(o.title || '')}</b>${esc(o.text || '')}</div><div class="yt-ob"></div></div>`);
@@ -828,7 +788,6 @@ select.yt-in option{background:#14151f;color:#fff}
         const t = h(`<div class="yt-toast">${esc(text)}</div>`);
         if (ms) t.style.animationDuration = ms + 'ms';
         root.appendChild(t);
-        // the newest one is at the bottom, older ones move up
         let up = 120;
         for (const [i, o] of [...root.querySelectorAll('.yt-toast')].reverse().entries()) {
             if (i > 3 || (o !== t && o.textContent === t.textContent)) { o.remove(); continue; }
@@ -839,7 +798,6 @@ select.yt-in option{background:#14151f;color:#fff}
 
     const hasOptions = m => !!(m.page || m.firstRows || m.extraRows || (m.options || []).some(o => !o.hidden) || Object.keys(m.keys || {}).length);
 
-    // ui kit
     const UI = {
         icon: pxIcon,
         section(title, desc) {
@@ -896,7 +854,6 @@ select.yt-in option{background:#14151f;color:#fff}
                 Keys.capture(v => { if (v !== null) set(v); paint(); });
                 b.textContent = 'Press a key'; b.classList.add('wait'); w.classList.remove('none');
             });
-            // while it waits for a key the x is the same as pressing Esc
             x.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); Keys.binding = null; set(''); paint(); });
             w.paint = paint; paint();
             return w;
@@ -928,7 +885,6 @@ select.yt-in option{background:#14151f;color:#fff}
             }
             return r;
         },
-        // editable string list (items, sounds, players, particles ...)
         listEditor(o) {
             const box = h(`<div class="yt-row" style="flex-direction:column;align-items:stretch;padding:8px 12px"><div style="display:flex;gap:8px;align-items:center">${this.label(o.label, o.desc)}<input class="yt-in" type="text" style="width:220px" list=""><button class="yt-btn" type="button">Add</button></div><div class="yt-list"></div></div>`);
             const inp = box.querySelector('input'), list = box.querySelector('.yt-list');
@@ -955,7 +911,6 @@ select.yt-in option{background:#14151f;color:#fff}
             paint();
             return box;
         },
-        // rows for one mod's options + keys
         optionRows(m, into, only) {
             if (m.firstRows && !only) { try { m.firstRows(into, UI); } catch (e) { WARN(m.id + ' rows', e); } }
             for (const o of m.options || []) {
@@ -977,7 +932,6 @@ select.yt-in option{background:#14151f;color:#fff}
             }
             if (m.extraRows && !only) { try { m.extraRows(into, UI); } catch (e) { WARN(m.id + ' rows', e); } }
         },
-        // a mod as one row: options button and switch
         modRow(m, into) {
             const r = h(`<div class="yt-row" data-mod="${esc(m.id)}">${this.label(m.name, m.desc)}</div>`);
             if (hasOptions(m)) {
@@ -993,8 +947,7 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // menu
-    const pages = [];   // {id, label, icon, color, order, render(el, ui), show?()}
+    const pages = [];
     const Menu = {
         el: null, page: null, mod: null, cat: 'all', q: '', box: null,
         isOpen() { return !!(this.el && this.el.style.display !== 'none'); },
@@ -1059,7 +1012,6 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
-    // mod tile, laid out like the mod menus of the usual Minecraft clients: icon, name, on/off bar
     function tile(m) {
         const t = h(`<div class="yt-tile" data-mod="${esc(m.id)}" title="${esc(m.desc || '')}"><div class="ic"></div><div class="nm">${esc(m.name)}</div>${hasOptions(m) && !m.always ? `<span class="yt-tg">${pxIcon('gear', '#fff', 11)}</span>` : ''}<button type="button"></button></div>`);
         t.querySelector('.ic').innerHTML = (m.texture && Items.texture(m.texture, 34)) || (m.item && Items.named(m.item, 34)) || pxIcon(m.icon || CATS.find(c => c.id === catOf(m)).icon, '#dfe6ee', 28);
@@ -1074,7 +1026,6 @@ select.yt-in option{background:#14151f;color:#fff}
         paint();
         return t;
     }
-    // finds pages, mods and single settings by what they are called
     function searchPage(el) {
         const q = Menu.q.trim().toLowerCase(), has = t => !!t && t.toLowerCase().includes(q);
         const a = UI.section(''), found = [];
@@ -1169,8 +1120,7 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // game settings-modal tabs
-    const tabs = [];   // {id, label, icon, color, render(el)}
+    const tabs = [];
     const SettingsTabs = {
         active: null, panel: null, body: null, quietUntil: 0,
         add(t) { if (!tabs.some(x => x.id === t.id)) tabs.push(t); },
@@ -1242,8 +1192,7 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
-    // main-menu buttons
-    const navBtns = [];   // {id, label, icon, color, onClick, order}
+    const navBtns = [];
     const Nav = {
         items: navBtns,
         add(b) { if (!navBtns.some(x => x.id === b.id)) { navBtns.push(b); navBtns.sort((x, y) => (x.order || 50) - (y.order || 50)); } },
@@ -1262,7 +1211,7 @@ select.yt-in option{background:#14151f;color:#fff}
         update() {
             const show = !Bridge.inWorld() && !!Bridge.find();
             for (const b of navBtns) {
-                if (b.own) continue;   // puts itself in the menu
+                if (b.own) continue;
                 const want = show && (!b.show || b.show());
                 if (!want) { if (b.el) b.el.style.display = 'none'; continue; }
                 if (!b.el || !b.el.isConnected) {
@@ -1280,7 +1229,6 @@ select.yt-in option{background:#14151f;color:#fff}
                     if (label) label.textContent = b.label;
                     el.title = b.title || b.label;
                     el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); b.onClick(); }, true);
-                    // after Planets, then after any Yeti / Replays buttons already placed
                     let anchor = f.after;
                     if (b.underNews) { let n = [...document.querySelectorAll('#react button')].find(x => x.offsetParent && x.textContent.trim() === 'News'); while (n && n.parentElement && n.parentElement !== f.box) n = n.parentElement; if (n && n.parentElement === f.box) anchor = n; }
                     if (anchor) { while (anchor.nextElementSibling && (anchor.nextElementSibling.hasAttribute('data-yeti-nav') || anchor.nextElementSibling.hasAttribute('data-mbr'))) anchor = anchor.nextElementSibling; anchor.after(el); }
@@ -1292,12 +1240,8 @@ select.yt-in option{background:#14151f;color:#fff}
         }
     };
 
-    // esc menu: yeti button
-    // Miniblox keeps its Game Menu mounted and hides it with visibility, so a button put inside it shows and
-    // hides together with it. It goes at the right end of the bottom-right row (Report Player, Copy Invite),
-    // cloned from one of those so it looks the same; without that row, in the menu's bottom-right corner.
     const Pause = {
-        el: null, ov: null,   // ov: the Game Menu's own fixed layer
+        el: null, ov: null,
         isOpen() { try { return !!(this.el && this.el.isConnected && getComputedStyle(this.el).visibility === 'visible'); } catch (e) { return false; } },
         dress(el, label) {
             for (const a of [...el.attributes]) if (a.name === 'id' || a.name.startsWith('data-') || a.name.startsWith('aria-')) el.removeAttribute(a.name);
@@ -1325,7 +1269,6 @@ select.yt-in option{background:#14151f;color:#fff}
             this.ov = ov;
             const H = ov.getBoundingClientRect().height || innerHeight;
             const mine = btns.filter(b => ov.contains(b) && b !== back && !b.hasAttribute('data-yeti-esc'));
-            // the bottom-right row: the lowest, right-most button and its siblings
             let corner = null, best = -1;
             for (const b of mine) { const r = b.getBoundingClientRect(); if (!r.width || r.bottom < H * 0.8) continue; const sc = r.bottom * 4 + r.right; if (sc > best) { best = sc; corner = b; } }
             if (corner && corner.parentElement) {
@@ -1345,10 +1288,9 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // hud
-    const huds = [];   // {id, mod, anchor:'tl'|'tr'|'bl'|'br'|'tc'|'bc'|'mr', order, every (ms between redraws, 100 if left out), render() -> html|null, bg?}
+    const huds = [];
     const HUD = {
-        el: null, editing: false, drag: null, box: {}, hidden: new Set(),   // hidden: ids streamer mode keeps off the screen
+        el: null, editing: false, drag: null, box: {}, hidden: new Set(),
         add(o) { if (!huds.some(x => x.id === o.id)) huds.push(o); },
         ensure() {
             if (this.el && this.el.isConnected) return this.el;
@@ -1381,22 +1323,19 @@ select.yt-in option{background:#14151f;color:#fff}
             const el = this.ensure(); if (!el) return;
             const inWorld = Bridge.inWorld();
             let f1 = false; try { f1 = !!(_settings && _settings.f1Mode && _settings.f1Mode.value); } catch (e) {}
-            // the inventory and chests cover the screen, so the readouts step aside (they sat on top of the creative items)
             let inv = false; try { inv = inWorld && !!Bridge.game.info.menus.isOpen('inventory'); } catch (e) {}
             const showAll = (inWorld && !f1 && !inv) || this.editing;
             const disp = showAll ? '' : 'none';
             if (this._disp !== disp) { el.style.display = disp; this._disp = disp; }
             if (!showAll) return;
-            // the player list opens at the top in the middle, so what is under it waits
             let tab = false; try { tab = !!Bridge.game.info.displayPlayerTab && !this.editing; } catch (e) {}
             if (this._tab !== tab) {
                 this._tab = tab;
                 el.classList.toggle('narrow', tab && this.box.tl.getBoundingClientRect().right > window.innerWidth / 2 - 225);
                 el.classList.toggle('tab', tab);
             }
-            // each readout has its own pace, and they start a little apart so they don't all land on the same frame
-            const t = now(), all = this.editing || this.layoutSoon;
-            if (this.layoutSoon || t - (this._insAt || 0) > 5000) { this._insAt = t; this.insets(); }
+            const t = now(), all = this.editing || this.layoutSoon, room = this.layoutSoon || t - (this._insAt || 0) > 5000; let other = room;
+            if (room) { this._insAt = t; this.insets(); }
             for (let i = 0; i < huds.length; i++) {
                 const o = huds[i];
                 if (!all && t < (o.due || 0)) continue;
@@ -1405,17 +1344,18 @@ select.yt-in option{background:#14151f;color:#fff}
                 let html = null;
                 if (on) { try { html = o.render ? o.render(this.editing) : null; } catch (e) { html = null; } }
                 if ((html == null || html === '') && this.editing && on) html = `<span class="yt-dim">${esc(o.label || o.id)}</span>`;
-                if (html == null || html === '') { if (o.el) { o.el.remove(); o.el = null; } continue; }
-                if (!o.el) { o.el = h(`<div class="yt-hel${o.bg !== false ? ' bg' : ''}" data-hud="${esc(o.id)}"></div>`); o.el.style.order = o.order || 50; this.place(o); }
+                if (html == null || html === '') { if (o.el) { o.el.remove(); o.el = null; other = true; } continue; }
+                if (!o.el) { o.el = h(`<div class="yt-hel${o.bg !== false ? ' bg' : ''}" data-hud="${esc(o.id)}"></div>`); o.el.style.order = o.order || 50; this.place(o); other = true; }
                 else if (this.layoutSoon) this.place(o);
                 if (o.el.__html !== html) { o.el.innerHTML = html; o.el.__html = html; }
+                if (o.after) o.after(o.el);
             }
             this.layoutSoon = false;
+            if (other) this.guide();
         },
-        // room taken by Miniblox's own HUD: the hotbar strip along the bottom, the minimap in the top right and the guide for new players on the left
         insets() {
             const W = window.innerWidth, H = window.innerHeight;
-            let bottom = 90, top = 8, left = 8;
+            let bottom = 90, top = 8;
             try {
                 let best = 0;
                 for (const x of [W / 2, W - 24]) for (const e of document.elementsFromPoint(x, H - 10)) {
@@ -1424,22 +1364,31 @@ select.yt-in option{background:#14151f;color:#fff}
                     if (r.top > H * 0.55 && r.height < H * 0.4 && r.bottom >= H - 2) best = Math.max(best, H - r.top);
                 }
                 if (best) bottom = best + 6;
-            } catch (e) { /* keep the default */ }
+            } catch (e) {}
             try {
                 const s = _settings;
                 if (s && s.showMinimap && s.showMinimap.value) top = Math.round((+s.minimapSize.value || 160) * ((+s.guiScale.value || 100) / 100)) + 20;
             } catch (e) {}
-            for (const b of document.getElementsByTagName('button')) {
-                if (!/^.{0,4}survival guide/i.test(b.textContent)) continue;
-                const r = b.getBoundingClientRect();
-                if (r.width > 60 && r.left < 60 && r.top < H * 0.6) left = r.right + 8;
-            }
-            for (const [k, v] of [['--yt-bot', clamp(bottom, 8, 220)], ['--yt-top', clamp(top, 8, 400)], ['--yt-left', clamp(left, 8, W * 0.5)]]) {
+            for (const [k, v] of [['--yt-bot', clamp(bottom, 8, 220)], ['--yt-top', clamp(top, 8, 400)]]) {
                 const px = Math.round(v) + 'px';
                 if (this[k] !== px) this.el.style.setProperty(k, this[k] = px);
             }
         },
-        // CSS does the stacking, so nothing here has to be measured
+        guide() {
+            const H = window.innerHeight, box = this.box.tl; let g = null;
+            for (const b of document.getElementsByTagName('button')) {
+                if (!/^.{0,4}(survival|skyblock) guide/i.test(b.textContent)) continue;
+                const r = b.getBoundingClientRect();
+                if (r.width > 60 && r.left < 60 && r.top < H * 0.6) g = r;
+            }
+            if (this.pushed) { this.pushed.style.marginTop = ''; this.pushed = null; }
+            if (!g) return;
+            const all = [...box.children].map(e => [e, e.getBoundingClientRect()]).sort((a, b) => a[1].top - b[1].top);
+            const hit = all.find(([, r]) => r.height && r.bottom > g.top - 4 && r.top < g.bottom);
+            if (!hit) return;
+            this.pushed = hit[0];
+            hit[0].style.marginTop = Math.round((g.bottom + 8 - hit[1].top) / (+hit[0].style.zoom || 1)) + 'px';
+        },
         place(o) {
             const p = Store.d.hud[o.id], st = o.el.style, moved = !!(p && p.moved);
             const home = moved ? this.el : this.box[o.anchor || 'tl'];
@@ -1481,7 +1430,6 @@ select.yt-in option{background:#14151f;color:#fff}
             if (!this.drag) return;
             const { o, dx, dy } = this.drag, r = o.el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
             let x = clamp(e.clientX - dx, 0, W - r.width), y = clamp(e.clientY - dy, 0, H - r.height);
-            // snap to edges and centre lines
             if (Math.abs(x) < 8) x = 0; if (Math.abs(W - r.width - x) < 8) x = W - r.width;
             if (Math.abs(x + r.width / 2 - W / 2) < 8) x = W / 2 - r.width / 2;
             if (Math.abs(y) < 8) y = 0; if (Math.abs(H - r.height - y) < 8) y = H - r.height;
@@ -1492,8 +1440,7 @@ select.yt-in option{background:#14151f;color:#fff}
     };
     window.addEventListener('resize', () => { HUD.layoutSoon = true; });
 
-    // chat + cmds
-    const cmds = new Map();   // name -> {fn(args, raw), help}
+    const cmds = new Map();
     const Chat = {
         hooked: null,
         local(text) {
@@ -1501,14 +1448,13 @@ select.yt-in option{background:#14151f;color:#fff}
             try { if (g && g.chat && typeof g.chat.addChat === 'function') { g.chat.addChat({ text: String(text), yeti: true }); return true; } } catch (e) {}
             toast(strip(text)); return false;
         },
-        // sends a chat line or /command exactly as if typed
         send(text) {
             const g = Bridge.find(); if (!g || !g.chat) return false;
             const c = g.chat;
             try {
                 if (typeof c.setInputValue === 'function') c.setInputValue(text); else c.inputValue = text;
                 c.__ytBypass = true;
-                c.submit(g);   // Miniblox's Enter key calls chat.submit(game); without the game it quietly does nothing
+                c.submit(g);
                 c.__ytBypass = false;
                 if (c.showInput && typeof c.closeInput === 'function') c.closeInput();
                 return true;
@@ -1523,7 +1469,7 @@ select.yt-in option{background:#14151f;color:#fff}
             if (typeof orig !== 'function') return;
             c.submit = function () {
                 let v = '';
-                try { v = (this.isInputCommandMode ? (this.isInputWorldEditMode ? '//' : '/') : '') + String(this.inputValue == null ? '' : this.inputValue); } catch (e) {}   // Miniblox keeps the leading / as a flag
+                try { v = (this.isInputCommandMode ? (this.isInputWorldEditMode ? '//' : '/') : '') + String(this.inputValue == null ? '' : this.inputValue); } catch (e) {}
                 if (!this.__ytBypass && v.startsWith('/')) {
                     const m = v.slice(1).match(/^(\S+)\s*([\s\S]*)$/);
                     const cmd = m && cmds.get(m[1].toLowerCase());
@@ -1545,7 +1491,6 @@ select.yt-in option{background:#14151f;color:#fff}
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
-    // heartbeat
     let lastWorld = null, lastInWorld = false;
     function tick() {
         Bridge.find();
@@ -1569,26 +1514,23 @@ select.yt-in option{background:#14151f;color:#fff}
         requestAnimationFrame(frame);
     }
 
-    // asks the extension's worker something, through bridge.js. '' when nobody answers
     function askWorker(what) {
         return new Promise(res => {
             const id = Math.random().toString(36).slice(2), on = e => { if (e.source === window && e.data && e.data.yetiAnswer === id) end(e.data.data); };
-            const end = v => { clearTimeout(t); window.removeEventListener('message', on); res(v || ''); }, t = setTimeout(end, 15000);   // the worker may have to wake up first
+            const end = v => { clearTimeout(t); window.removeEventListener('message', on); res(v || ''); }, t = setTimeout(end, 15000);
             window.addEventListener('message', on);
             window.postMessage({ yetiAsk: id, what }, location.origin);
         });
     }
 
-    // api
     const Y = {
         version: VERSION, copyright: COPYRIGHT, licence: LICENCE, troubles, bundles: new Map(), brand: 'YetiClient',
-        clamp, esc, strip, allStyles, fmt, mask: s => s, learnName() {}, h, num, now, LOG, WARN, keyId, keyLabel,
+        clamp, esc, strip, who, bareText, allStyles, fmt, mask: s => s, learnName() {}, h, num, now, LOG, WARN, keyId, keyLabel,
         store: Store, events: Events, on: (e, f) => Events.on(e, f), emit: (e, a, b) => Events.emit(e, a, b),
         game: () => Bridge.find(), inWorld: () => Bridge.inWorld(), playing: () => Bridge.playing(), typing: () => Bridge.typing(),
         settings: () => _settings, settingsReady: () => Game.settingsReady(), skins: () => _skins, three: () => Game.three(), src: () => Assets.src(), chunkUrl: n => Assets.chunkUrl(n), part: test => Assets.part(test),
         indexUrl: () => Assets.indexUrl(), indexReady: () => Assets.indexReady(), importModule, exportsOf,
         define: d => Mods.define(d), mods: Mods, items: Items, keys: Keys, gameKeys: GameKeys, ui: UI, menu: Menu, hud: HUD, tabs: SettingsTabs, nav: Nav, chat: Chat, cmd: Cmd, toast, offer, askWorker, icon: pxIcon, iconAlias, pause: Pause,
-        // redraws everything that has icons baked in (after a theme changes iconAlias)
         restyle() { for (const b of navBtns) if (b.el) { b.el.remove(); b.el = null; } if (Pause.el) { Pause.el.remove(); Pause.el = null; } try { Nav.update(); Pause.update(); } catch (e) {} SettingsTabs.restyle && SettingsTabs.restyle(); Menu.refresh(); Events.emit('restyle'); },
         data(k, v) { if (v === undefined) return Store.d.data[k]; Store.d.data[k] = v; Store.save(); return v; },
         addBundle(b) {
@@ -1606,7 +1548,6 @@ select.yt-in option{background:#14151f;color:#fff}
     window.__YETI__ = Y;
     Y.addBundle(BUNDLE);
 
-    // the core "mod": menu key + the two Settings tabs
     Mods.define({
         id: 'yeti', name: 'YetiClient', always: true, hiddenInMenu: true,
         keys: { menu: { label: 'Open menu', def: 'ShiftRight', ctx: 'any', down: () => { if (Menu.isOpen()) Menu.close(); else if (!Bridge.typing()) Menu.open(); } } }
@@ -1627,7 +1568,7 @@ select.yt-in option{background:#14151f;color:#fff}
     Game.settingsReady().then(s => {
         Game.findSkins().catch(e => WARN('skins', e));
         if (s) Events.emit('settings', s);
-        setTimeout(() => Items.load(), 2000);   // so the menu has its icons the first time it opens
+        setTimeout(() => Items.load(), 2000);
     });
     const boot = () => { ensureRoot(); HUD.ensure(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();

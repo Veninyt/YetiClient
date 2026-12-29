@@ -5,14 +5,12 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Account switcher: remembers the Miniblox accounts you log in to and changes between them with one click.
-// The logins themselves are kept by the extension (src/ext/worker.js), in here there are only names.
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.accounts) return;
     const { esc, h } = Y;
-    const NEXT = 'yeti.account';   // what to do after the page has loaded again: an id, or 'new'
+    const NEXT = 'yeti.account';
     const A = { list: [], now: '', stamp: '', busy: false, adding: false };
     const can = () => document.documentElement.dataset.yetiAccounts === '1';
     const profile = () => { try { return Y.game().player.profile; } catch (e) { return null; } };
@@ -24,7 +22,6 @@
         A.list = r.list; A.now = r.now; A.stamp = r.stamp; paint();
         return r;
     }
-    // asks Miniblox whose login this is. Null when nobody is logged in
     async function me() {
         const r = await fetch('/auth-api/accounts/me', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         if (r.status >= 500 || r.status === 429) throw new Error('Miniblox didn\'t answer. Try again in a moment.');
@@ -44,24 +41,22 @@
         if (A.busy) return;
         A.busy = true; paint();
         try {
-            await save(true);   // the one you're leaving, a guest can only come back this way
+            await save(true);
             const r = await tell({ accounts: what, id });
             if (r.error) throw new Error(WHY[r.error] || r.error);
             sessionStorage.setItem(NEXT, id || 'new');
             location.assign('/');
-            setTimeout(() => { A.busy = false; paint(); }, 8766);   // when you stay on the page after all
+            setTimeout(() => { A.busy = false; paint(); }, 8766);
         } catch (e) { A.busy = false; paint(); Y.toast(e.message, 4500); }
     }
     const use = id => go('use', id), add = () => go('fresh');
     const forget = id => tell({ accounts: 'forget', id }).catch(e => Y.toast(e.message, 4000));
 
-    // a message right after a reload is over before the loading screen is
     async function say(t, ms) {
         for (let i = 0; i < 80 && !(document.querySelector('.titleDash') && Y.game()); i++) await new Promise(r => setTimeout(r, 250));
         Y.toast(t, ms);
     }
 
-    // Miniblox's own login window
     async function login() {
         for (let i = 0; i < 40; i++) {
             const d = document.querySelector('.titleDash'), side = d && d.children[2];
@@ -84,7 +79,6 @@
         else if (a && !who) { await tell({ accounts: 'out', id: a.id }); say(Y.mask(a.name) + ' has to log in again.', 5000); }
         else if (!who && A.now) await tell({ accounts: 'out', id: A.now });
     }
-    // you logged in or out without a reload
     async function changed() {
         if (!A.list.length && !A.adding) return;
         const who = await save();
@@ -92,7 +86,6 @@
         if (who && !who.guest && A.adding) { A.adding = false; Y.toast(Y.mask(who.name) + ' is saved. Switch in the top right of the main menu.', 5000); }
     }
 
-    // the button next to your account on the main menu, with the list under it
     let button = null, pop = null;
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
@@ -108,11 +101,9 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
 .yt-ac small{font-size:11.6px;opacity:.7;white-space:nowrap}
 .yt-acl hr{border:0;border-top:1px solid rgba(255,255,255,.16);margin:5px 3px}`;
     const style = () => { if (!document.getElementById('yt-acc-css')) { const s = document.createElement('style'); s.id = 'yt-acc-css'; s.textContent = CSS; document.head.appendChild(s); } };
-    // the account that is logged in comes first, also when it isn't saved yet
     function all() {
         const p = profile(), id = p && p.persistData && p.uuid || '', l = A.list.slice().sort((a, b) => (b.id === id) - (a.id === id) || a.name.localeCompare(b.name));
         if (id && !l.some(a => a.id === id)) l.unshift({ id, name: p.username, skin: p.cosmetics && p.cosmetics.skin, rank: p.rank, guest: p.isGuest });
-        // so Streamer Mode hides these names as well
         if (Y.learnName) for (const a of l) if (a.id !== id) Y.learnName(a.name, 'friend');
         return l.map(a => Object.assign({ here: a.id === id }, a));
     }
@@ -154,7 +145,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         card.after(button);
     }
     Y.on('tick', () => {
-        try { place(); } catch (e) { /* the next one */ }
+        try { place(); } catch (e) {}
         if (!can() || Y.inWorld()) return;
         const p = profile(), id = p && p.persistData && p.uuid || '';
         if (last === undefined) { if (p) last = id; return; }
@@ -190,7 +181,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         desc: 'Change between your Miniblox accounts without typing passwords.', page: 'accounts',
         disable() { if (button) button.remove(); close(); }
     });
-    // only the extension can do this, in a userscript there is nothing behind it
     Object.defineProperty(mod, 'hiddenInMenu', { get: () => !can() });
     start().catch(e => Y.WARN('accounts', e));
     Y.accounts = { A, all, use, add, forget, save, start, tell };

@@ -5,9 +5,6 @@
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
-// Chat Log: keeps the chat of every world you were in, on your own computer.
-// A line only goes into a list when it comes in. Every few seconds, when the browser has nothing to do, that list is
-// written to the browser's database in one piece, so there is no work while you play.
 (function () {
     'use strict';
     const Y = window.__YETI__;
@@ -17,7 +14,6 @@
     const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    // one record is a few seconds of chat from one world: { day, at, w: visit, name: world, l: [[time, text, is a player], ...] }
     let opened = null;
     const db = () => opened || (opened = new Promise((res, rej) => {
         const r = indexedDB.open('yeti-chat', 1);
@@ -40,7 +36,7 @@
         lines = [];
         return run('readwrite', s => { for (const r of recs) s.add(r); }).then(() => { full = false; }, e => { full = true; Y.WARN('chat log', e); });
     }
-    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 0);   // Safari doesn't have it
+    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 0);
     function heard(m) {
         if (!mod._on || !m || m.yeti || typeof m.text !== 'string' || !m.text.trim()) return;
         const player = !!m.from;
@@ -56,8 +52,7 @@
         Object.defineProperty(c, '__ytLog', { value: true });
         c.addChat = function (m) {
             const r = orig.apply(this, arguments);
-            // only what Miniblox really shows. Messages from players you blocked never get into its list
-            try { const l = this.log[this.log.length - 1]; if (l && m && l.text === m.text) heard(m); } catch (e) { /* not worth breaking the chat */ }
+            try { const l = this.log[this.log.length - 1]; if (l && m && l.text === m.text) heard(m); } catch (e) {}
             return r;
         };
     }
@@ -72,7 +67,6 @@
         await run('readwrite', s => { s.index('at').openCursor(old).onsuccess = e => { const c = e.target.result; if (c) { c.delete(); c.continue(); } }; });
     }
 
-    // the page
     let day = dayOf(Date.now()), find = '', more = SHOWN, only = false, turn = 0;
     const days = async () => { const out = []; await run('readonly', s => { s.index('day').openKeyCursor(null, 'prevunique').onsuccess = e => { const c = e.target.result; if (c) { out.push(c.key); c.continue(); } }; }); return out; };
     const readDay = d => run('readonly', s => s.index('day').getAll(d));
@@ -88,7 +82,6 @@
         });
         return out;
     }
-    // records of the same visit go together
     function visits(recs) {
         const out = [];
         for (const r of recs) { const last = out[out.length - 1], l = only ? r.l.filter(x => x[2]) : r.l; if (!l.length) continue; if (last && last.w === r.w && last.day === r.day) last.l.push(...l); else out.push({ w: r.w, day: r.day, name: r.name, l: l.slice() }); }
@@ -119,7 +112,6 @@
                 const today = dayOf(Date.now()), all = v.reduce((n, x) => n + x.l.length, 0); let skip = Math.max(0, all - more);
                 label.textContent = q ? 'All days' : day === today ? 'Today' : new Date(day + 'T12:00').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
                 back.disabled = !!q || !known.some(d => d < day); next.disabled = !!q || day >= today;
-                // Streamer Mode only knows who is here now, so tell it who wrote these
                 if (Y.learnName && Y.mods.isOn('streamer')) for (const x of v) for (const y of x.l) { const n = y[2] && /^(?:\[[^\]]*\]\s*|\([^)]*\)\s*)*([\w.]{3,32})\s*[:>»]/.exec(Y.strip(y[1])); if (n) Y.learnName(n[1]); }
                 list.textContent = '';
                 if (!all) { list.append(h(`<div class="yt-empty">${q ? 'Nothing found.' : mod._on ? 'No chat saved on this day.' : 'Nothing saved.'}</div>`)); return; }
