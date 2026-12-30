@@ -272,6 +272,34 @@
     Y.on('tick', () => { if (Y.mods.isOn('fullbright') && Y.inWorld() && (!fb.pinned.length || (fb.mats < 6 && ++fb.retry % 20 === 0))) fbApply(true); });
 
     const left = { box: null, hand: null };
+    const TURNS = [(x, y) => [-x, y], (x, y) => [y, x], (x, y) => [-y, -x]];
+    const SPINS = [[-1, 0, 0, 1], [0, 1, 1, 0], [0, -1, -1, 0]];
+    const turnOf = new WeakMap();
+    function turn(geo) {
+        if (turnOf.has(geo)) return turnOf.get(geo);
+        const p = geo.attributes.position.array, spots = new Set(), key = (x, y) => Math.round(x * 64) + ',' + Math.round(y * 64);
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < p.length; i += 3) { spots.add(key(p[i], p[i + 1])); lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); }
+        let best = 0, most = -1;
+        const block = lo > -0.01, step = 3 * Math.max(1, Math.floor(p.length / 90000));
+        if (!block) TURNS.forEach((f, n) => {
+            let hit = 0;
+            for (let i = 0; i < p.length; i += step) if (spots.has(key(...f(p[i], p[i + 1])))) hit++;
+            if (hit > most * 1.05) { most = hit; best = n; }
+        });
+        const [a, b, c, d] = SPINS[best], r = { a, b, c, d, x: block ? lo + hi : 0 };
+        turnOf.set(geo, r); return r;
+    }
+    function turnItem(m, on) {
+        const geo = m && m.isMesh && m.geometry;
+        if (!on) { if (m.__ytTurned) { delete m.updateMatrix; delete m.__ytTurned; m.updateMatrix(); } return; }
+        if (!geo || !geo.attributes.position || m.__ytTurned === geo) return;
+        const t = turn(geo), flip = m.matrix.clone().set(t.a, t.b, 0, t.x, t.c, t.d, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+        delete m.updateMatrix; const update = m.updateMatrix;
+        m.updateMatrix = function () { update.call(this); this.matrix.multiply(flip); };
+        m.__ytTurned = geo; m.updateMatrix();
+    }
+    const turnAll = on => { for (const g of [left.hand && left.hand.item, left.hand && left.hand.offHandGroup]) if (g) g.traverse(m => turnItem(m, on)); };
     function swapHands() {
         const hd = overlayGroups(), cam = hd && Ex.hand && Ex.hand.camera; if (!cam || left.hand === hd || !hd.offHandSwing) return;
         swapBack();
@@ -279,13 +307,57 @@
         box.scale.x = -1; cam.add(box); box.add(hd, hd.offHandSwing);
     }
     function swapBack() {
+        turnAll(false);
         const { box, hand } = left; left.box = left.hand = null; if (!box) return;
         const cam = box.parent; if (cam) cam.add(hand, hand.offHandSwing);
         box.removeFromParent();
     }
+
+    const body = { model: null };
+    const myModel = () => { try { const g = G(), me = g.world.entities.get(g.player.id); return me && me.mesh && me.mesh.leftHand && me.mesh.rightHand ? me.mesh : null; } catch (e) { return null; } };
+    function sideArm(m, on) {
+        const main = on ? m.leftShoulderJoint : m.rightShoulderJoint, off = on ? m.rightShoulderJoint : m.leftShoulderJoint;
+        if (m.rightHand.parent !== main) main.add(m.rightHand);
+        if (m.leftHand.parent !== off) off.add(m.leftHand);
+        m.rightHand.scale.x = on ? -1 : 1; m.leftHand.scale.x = on ? 1 : -1;
+        m.rightHand.traverse(o => turnItem(o, on));
+    }
+    function trade(a, b) {
+        const { x, y, z } = a.rotation;
+        a.rotation.set(b.rotation.x, -b.rotation.y, -b.rotation.z); b.rotation.set(x, -y, -z);
+    }
+    function swapArms(m) {
+        if (body.model === m) return;
+        armsBack(); body.model = m;
+        const { swingArm, usingOffHand, render } = m;
+        m.swingArm = function (hand) {
+            const flip = () => { [this.punchingT, this.leftPunchingT] = [this.leftPunchingT, this.punchingT]; };
+            flip(); swingArm.call(this, hand); flip();
+        };
+        m.usingOffHand = function () { return !usingOffHand.call(this); };
+        m.render = function (...a) {
+            const e = this.entity, hitting = e.punching;
+            if (hitting) { if (this.leftPunchingT >= 1) this.leftPunchingT = 0; e.punching = false; }
+            let res;
+            try { res = render.apply(this, a); } finally { e.punching = hitting; }
+            const gun = this.item && this.item.getWeaponConfig && this.item.getWeaponConfig();
+            if (gun) { trade(this.leftShoulder, this.rightShoulder); trade(this.leftElbowJoint, this.rightElbowJoint); }
+            return res;
+        };
+    }
+    function armsBack() {
+        const m = body.model; body.model = null; if (!m) return;
+        delete m.swingArm; delete m.usingOffHand; delete m.render;
+        sideArm(m, false);
+    }
     Y.define({ id: 'lefthand', name: 'Left Hand', item: 'iron_sword', cat: 'visual', defaultOn: false, desc: 'Hold your items in your left hand. The offhand goes to the right.',
-        enable() { swapHands(); }, disable() { swapBack(); } });
+        enable() { swapHands(); }, disable() { swapBack(); armsBack(); } });
     Y.on('tick', () => { if (Y.mods.isOn('lefthand') && Y.inWorld()) swapHands(); });
+    Y.on('frame', () => {
+        if (left.box) turnAll(true);
+        const m = Y.mods.isOn('lefthand') && Y.inWorld() && myModel();
+        if (m) { swapArms(m); sideArm(m, true); }
+    });
 
     const ov = { fire: false, wall: false, on: null };
     function overlayGroups() {

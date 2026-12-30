@@ -23,7 +23,7 @@ const LIST = [
     ['dance-arm-pump', 'Arm Pump', 'dance', { loops: 5 }],
     ['moonwalk', 'Moonwalk', 'dance', { loops: 4 }],
     ['dab', 'Dab', 'dance', {}],
-    ['guitar-playing', 'Air Guitar', 'dance', { loops: 2 }],
+    ['guitar-playing', 'Guitar', 'dance', { loops: 2 }],
     ['drumming', 'Drums', 'dance', { loops: 2 }],
     ['singing', 'Sing', 'dance', {}],
 

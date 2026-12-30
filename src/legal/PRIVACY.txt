@@ -19,6 +19,7 @@ This only runs after you agreed to it. While you are in a world, the client send
 - a random key your browser made up, so nobody else can use your name at the same time
 Other YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is never sent.
 Who is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.
+With Appear Offline on, the server also gets a scrambled form of your Miniblox account id, so friends with YetiClient see you as offline. It forgets that 5 minutes after you stop playing.
 You can turn this off with the Yeti Online mod.
 
 # News, events and ratings

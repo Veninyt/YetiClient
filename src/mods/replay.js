@@ -9,7 +9,7 @@
     'use strict';
     if (window.__MBREPLAY__) return;
 
-    const VERSION = '1.1.0';
+    const VERSION = '1.2.0';
     const LOG = (...a) => console.log('%c[Replay]', 'color:#ff5d5d;font-weight:bold', ...a);
     const WARN = (...a) => console.warn('[Replay]', ...a);
     const now = () => performance.now();
@@ -56,7 +56,7 @@
         recordKey: 'F4', libraryKey: 'Shift+F4',
         autoRecord: false, maxMinutes: 120,
         renderDistance: 10, mouseSens: 1, invertY: false, flySpeed: 10, smoothCam: true,
-        showNames: true, showParticles: true, showChat: true, showPath: true, matchExposure: true,
+        showNames: true, showParticles: true, showChat: true, showHits: true, showPath: true, matchExposure: true,
         exportRes: '1920x1080', exportFps: 60, exportMbps: 24, exportCodec: 'vp9',
         pauseKey: 'F7', clipKey: 'F6', clipOn: true, clipSeconds: 30, previewScale: 1, pack: '',
         fbHud: true, fbSmooth: 0, fbEditFrom: 'all', fbHotbar: null,
@@ -413,7 +413,7 @@
         return {
             v: 1, t0: seg.t0, t1: seg.t1, strings: seg.strings, chunks: seg.chunks,
             bt: new Float32Array(seg.bt), bxyz: new Int32Array(seg.bxyz), ents, infos: seg.infos, life: seg.life,
-            chat: seg.chat, time: seg.time, skins: seg.skins, skinOf: seg.skinOf, models: seg.models, armor: seg.armor || [], inv: seg.inv || [],
+            chat: seg.chat, time: seg.time, skins: seg.skins, skinOf: seg.skinOf, models: seg.models, armor: seg.armor || [], inv: seg.inv || [], hits: seg.hits || [],
             fx: { h: new Float32Array(seg.fx.h), d: new Int16Array(seg.fx.d), c: new Uint8Array(seg.fx.c) }
         };
     }
@@ -551,7 +551,7 @@
         ents: new Map(), chunks: new Map(), strings: [], strIdx: new Map(), skinKeys: new Set(), modelTypes: new Map(),
         chatSeen: new WeakSet(), players: new Set(), hookInstalled: false, manualStopWorld: null, startedAt: 0,
         t() { return (this.paused ? this.pausedAt : now()) - this.t0 - this.pausedTotal; },
-        newSeg(t) { return { t0: t, strings: [], chunks: [], bt: [], bxyz: [], ents: {}, infos: [], life: [], chat: [], time: [], skins: {}, skinOf: [], models: {}, armor: [], inv: [], fx: { h: [], d: [], c: [] } }; },
+        newSeg(t) { return { t0: t, strings: [], chunks: [], bt: [], bxyz: [], ents: {}, infos: [], life: [], chat: [], time: [], skins: {}, skinOf: [], models: {}, armor: [], inv: [], hits: [], fx: { h: [], d: [], c: [] } }; },
         str(s) {
             if (!s) return -1;
             let i = this.strIdx.get(s);
@@ -787,6 +787,7 @@
                 else if (tries > 8) this.modelTypes.set(info.type, false);
             }
             const v = this.readEnt(e, info);
+            if (info.kind === 'player') this.sampleHit(e, st, t, g);
             const last = st.last;
             if (last) {
                 let ch = false;
@@ -799,6 +800,28 @@
             buf.push(t); for (const x of v) buf.push(x);
             st.last = v; st.lastT = t;
         },
+        // A hit turns the player red for half a second and that's all the game tells anyone, so whoever stands close
+        // and looks at them gets the credit. Nobody or a guess between two people is saved as -1.
+        // Saved: [time, who, whom, blocks from eye to hitbox * 100, health lost * 10, health left * 10]
+        sampleHit(e, st, t, g) {
+            const hurt = num(e.hurtTime, 0), was = st.hurt || 0, hp = num(call0(e, 'getHealth'), 0) + num(call0(e, 'getAbsorptionAmount'), 0);
+            st.hurt = hurt;
+            if (st.hitRow) { if (hp < st.hitHp) { st.hitRow[4] = Math.round((st.hitHp - hp) * 10); st.hitRow[5] = Math.round(hp * 10); st.hitRow = null; } else if (t - st.hitRow[0] > 400) st.hitRow = null; }
+            if (!(hurt > was && hurt >= 7) || st.last === null) { if (!st.hitRow) st.hp = hp; return; }
+            let by = -1, best = 7, second = 7;
+            for (const [id, o] of this.ents) {
+                const a = o.alive && o.info.kind === 'player' && id !== e.id && (id === (g.player && g.player.id) ? g.player : g.world.entities.get(id));
+                if (!a || !a.pos || entFlags(a) & (FL.SPEC | FL.DEAD)) continue;
+                const dx = Math.max(0, Math.abs(a.pos.x - e.pos.x) - 0.3), dz = Math.max(0, Math.abs(a.pos.z - e.pos.z) - 0.3), eye = a.pos.y + (num(call0(a, 'getEyeHeight'), 1.62) || 1.62);
+                const dy = Math.max(0, e.pos.y - eye, eye - e.pos.y - 1.8), far = Math.hypot(dx, dy, dz);
+                if (far > 6.5 || (far > 1 && Math.abs(wrapPi(Math.atan2(a.pos.x - e.pos.x, a.pos.z - e.pos.z) - num(a.yaw, 0))) > 1)) continue;
+                if (far < best) { second = best; best = far; by = id; } else if (far < second) second = far;
+            }
+            if (by >= 0 && second - best < 0.5) by = -1;
+            const before = Math.max(num(st.hp, hp), hp), row = [Math.round(t), by, e.id, by < 0 ? 0 : Math.round(best * 100), Math.round((before - hp) * 10), Math.round(hp * 10)];
+            this.seg.hits.push(row);
+            st.hitRow = before > hp ? null : row; st.hitHp = before; st.hp = hp;
+        },
         sampleInv(e, st, t, self) {
             const inv = e.inventory; if (!inv) return;
             const slots = [], put = (slot, s) => { const r = invStack(s); if (r) { r.unshift(slot); slots.push(r); } };
@@ -808,6 +831,7 @@
             if (Array.isArray(inv.armor)) for (let i = 0; i < 4; i++) put(100 + i, inv.armor[i]);
             put(200, Array.isArray(inv.offHand) ? inv.offHand[0] : inv.offHand);
             const o = { s: cur, slots };
+            if (!self) { const hp = call0(e, 'getHealth'); if (typeof hp === 'number' && isFinite(hp)) o.h = Math.round(hp * 2) / 2; }
             if (self) {
                 o.full = 1;
                 const hp = call0(e, 'getHealth'); if (typeof hp === 'number' && isFinite(hp)) o.h = Math.round(hp * 10) / 10;
@@ -1013,6 +1037,7 @@
                     o.infos = x.infos; o.skins = x.skins; o.skinOf = x.skinOf; o.models = x.models;
                     o.armor = x.armor.map(a => [a[0], a[1] - from, a[2], a[3]]);
                     o.inv = (x.inv || []).map(a => [a[0], a[1] - from, a[2]]);
+                    o.hits = (x.hits || []).filter(a => a[0] >= from).map(a => [a[0] - from, ...a.slice(1)]);
                     o.fx = { h: x.fx.h.map((v, i) => i % 6 ? v : v - from), d: x.fx.d, c: x.fx.c };
                     out.push(o);
                 }
@@ -1069,7 +1094,7 @@
         if (!meta) throw new Error('Replay not found');
         const raw = await DB.getSegs(id);
         if (!raw.length) throw new Error('This replay has no saved data yet');
-        const R = { id, meta, duration: meta.duration || 0, strings: [], ents: new Map(), chunkSnaps: new Map(), chat: [], time: [], skins: {}, models: {}, selfId: meta.selfId };
+        const R = { id, meta, duration: meta.duration || 0, strings: [], ents: new Map(), chunkSnaps: new Map(), chat: [], time: [], hits: [], skins: {}, models: {}, selfId: meta.selfId };
         const bts = [], bxs = [], fxs = [];
         for (let i = 0; i < raw.length; i++) {
             if (progress) progress(i / raw.length, 'Loading replay');
@@ -1089,6 +1114,7 @@
             Object.assign(R.models, seg.models || {});
             for (const c of seg.chat || []) R.chat.push(c);
             for (const c of seg.time || []) R.time.push(c);
+            for (const c of seg.hits || []) R.hits.push(c);
             R.duration = Math.max(R.duration, seg.t1 || 0);
             await sleep(0);
         }
@@ -1122,12 +1148,32 @@
         }
         R.time.sort((a, b) => a[0] - b[0]);
         R.chat.sort((a, b) => a[0] - b[0]);
+        prepHits(R);
         if (!R.duration) R.duration = 1000;
         R.fx = fxs.length ? joinFx(fxs) : null;
         return R;
     }
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
-    // all particles of a replay in the order they show up
+    // combos, and a swing for every hit: the game hardly ever says when somebody else swings
+    function prepHits(R) {
+        R.hits = R.hits.sort((a, b) => a[0] - b[0]).map(([t, by, to, far, lost, left]) => ({ t, by, to, far: far / 100, lost: lost / 10, left: left / 10, combo: 0 }));
+        const runs = new Map();
+        for (const h of R.hits) {
+            runs.delete(h.to);
+            if (h.by < 0) continue;
+            const r = runs.get(h.by), on = r && r.to === h.to && h.t - r.t < 2500;
+            h.combo = on ? r.n + 1 : 1;
+            runs.set(h.by, { to: h.to, t: h.t, n: h.combo });
+            const E = R.ents.get(h.by); if (E) (E.swings || (E.swings = [])).push(h.t - 60);
+        }
+    }
+    const hitsBefore = (R, t) => { let lo = 0, hi = R.hits.length; while (lo < hi) { const m = (lo + hi) >> 1; if (R.hits[m].t <= t) lo = m + 1; else hi = m; } return lo; };
+    function healthAt(E, t) {
+        const L = E.inv; if (!L) return null; let hp = null;
+        let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m][0] <= t) lo = m + 1; else hi = m; }
+        if (lo) hp = L[lo - 1][1].h;
+        return typeof hp === 'number' ? hp : null;
+    }
     function joinFx(list) {
         const all = []; let rows = 0;
         for (const s of list) { let r = 0; for (let i = 0; i < s.h.length; i += 6) { const n = s.h[i + 4]; all.push({ t: s.h[i], end: s.h[i] + s.d[(r + n - 1) * 6] * 50, x: s.h[i + 1], y: s.h[i + 2], z: s.h[i + 3], row: rows + r, n, bit: s.h[i + 5] }); r += n; } rows += r; }
@@ -2356,6 +2402,8 @@ void main() {
             const idle = Math.sin(t / 1000 * 1.3) * 0.04;
             a.rArm.rotation.z += idle; a.lArm.rotation.z -= idle;
             if (s[7] & FL.PUNCH && s.hit >= 0) a.hitAt = s.hit;
+            const hits = a.E.swings;
+            if (hits) { let i = hits.length - 1; while (i >= 0 && hits[i] > t) i--; if (i >= 0 && t - hits[i] < 250) a.hitAt = hits[i]; }
             const since = a.hitAt === undefined ? 1e9 : t - a.hitAt;
             if (s[7] & FL.PUNCH || (since >= 0 && since < 250)) {
                 const p = (((since % 250) + 250) % 250) / 250, k = Math.sin(Math.sqrt(p) * Math.PI);
@@ -2509,6 +2557,37 @@ void main() {
         dispose(scene) { if (this.obj) { scene && scene.remove(this.obj); this.obj.geometry.dispose(); this.obj.material.dispose(); this.obj = null; } this.sig = ''; }
     };
 
+    const HitViz = {
+        live: new Map(), hearts: new Map(),
+        put(scene, map, key, text, color) { const sp = Actors.nameSprite(text, color); if (!sp) return null; scene.add(sp); map.set(key, sp); return sp; },
+        drop(sp) { if (sp.parent) sp.parent.remove(sp); if (sp.material.map) sp.material.map.dispose(); sp.material.dispose(); },
+        clear() { for (const m of [this.live, this.hearts]) { for (const sp of m.values()) this.drop(sp); m.clear(); } },
+        update(C, scene, R, t) {
+            if (!S.showHits || !R.hits.length) { if (this.live.size || this.hearts.size) this.clear(); return; }
+            const s = this.s || (this.s = new Array(F).fill(0)), cam = Viewer.cam, end = hitsBefore(R, t), now = new Set();
+            for (let i = end - 1; i >= 0 && t - R.hits[i].t < 900; i--) {
+                const h = R.hits[i], E = R.ents.get(h.to); if (!h.lost || !E || !entityState(E, h.t, s)) continue;
+                const sp = this.live.get(i) || this.put(scene, this.live, i, '-' + h.lost, h.combo > 2 ? '#ffb02e' : '#ff5555'); if (!sp) return;
+                const k = clamp((t - h.t) / 900, 0, 1), side = i % 2 ? 0.45 : -0.45, big = clamp(Math.hypot(cam.x - s[1], cam.y - s[2], cam.z - s[3]) / 12, 0.6, 3);
+                sp.position.set(s[1] + side * Math.cos(cam.yaw), s[2] + 1.2 + k * 0.9, s[3] - side * Math.sin(cam.yaw));
+                const im = sp.material.map.image; sp.scale.set(im.width / im.height * 0.3 * big, 0.3 * big, 1);
+                sp.material.opacity = 1 - k * k; now.add(i);
+            }
+            for (const [i, sp] of this.live) if (!now.has(i)) { this.drop(sp); this.live.delete(i); }
+            const on = new Set();
+            for (const [id, a] of Actors.items) {
+                if (a.kind !== 'player' || !a.tag || !a.tag.visible || !a.root.visible) continue;
+                const hp = healthAt(a.E, t); if (hp === null) continue;
+                let sp = this.hearts.get(id);
+                if (!sp || sp.hp !== hp) { if (sp) this.drop(sp); sp = this.put(scene, this.hearts, id, hp + ' hp', hp > 12 ? '#7ee787' : hp > 6 ? '#ffe066' : '#ff5555'); if (!sp) return; sp.hp = hp; }
+                const im = sp.material.map.image, k = a.tag.scale.y * 0.85, p = a.root.position;
+                sp.scale.set(im.width / im.height * k, k, 1);
+                sp.position.set(p.x, p.y + a.tag.position.y + a.tag.scale.y * 0.95, p.z); on.add(id);
+            }
+            for (const [id, sp] of this.hearts) if (!on.has(id)) { this.drop(sp); this.hearts.delete(id); }
+        }
+    };
+
     const Particles = {
         group: null, flat: null, bits: null, tex: null, rects: new Map(), shapes: new Map(),
         init(R, C, scene) {
@@ -2622,6 +2701,7 @@ void main() {
             try {
                 tell(0.02, 'Loading');
                 const C = await step(Three.load());
+                await step(document.fonts.load('bold 32px "Miniblox"').catch(() => {}));
                 const R = await step(loadReplay(id, (p, s) => tell(0.05 + p * 0.65, s)));
                 tell(0.75, 'Loading textures');
                 await step(Atlas.load(C));
@@ -2698,6 +2778,7 @@ void main() {
             try { Flash.dispose(); } catch (e) {}
             try { PathViz.dispose(this.scene); } catch (e) {}
             try { WorldView.dispose(); } catch (e) {}
+            try { HitViz.clear(); } catch (e) {}
             try { Actors.dispose(); } catch (e) {}
             try { Particles.dispose(); } catch (e) {}
             if (this.sky) { this.sky.geometry.dispose(); this.sky.material.dispose(); this.sky = null; }
@@ -2816,6 +2897,7 @@ void main() {
             WorldView.sync(t, this.cam.x, this.cam.z, budget);
             Actors.update(t, this.mode === 'follow' && !this.third ? this.follow : null, this.cam);
             Particles.update(t, this.cam);
+            HitViz.update(this.C, this.scene, R, t);
             this.camera.far = Math.max(300, far * 1.6); this.camera.updateProjectionMatrix();
         },
         render() {
@@ -2971,6 +3053,7 @@ void main() {
                 case 'Delete': case 'Backspace': this.deleteSelected(); break;
                 case 'BracketLeft': this.jumpKf(-1); break;
                 case 'BracketRight': this.jumpKf(1); break;
+                case 'KeyN': { const L = this.R.hits, i = e.shiftKey ? hitsBefore(this.R, this.t - 401) - 1 : hitsBefore(this.R, this.t + 401); if (L[i]) { this.playing = false; this.seek(Math.max(0, L[i].t - 400)); } break; }
                 case 'KeyI': this.setIn(e.shiftKey); break;
                 case 'KeyO': this.setOut(e.shiftKey); break;
                 case 'KeyC': this.mode === 'path' ? this.toFree() : this.setMode('path'); break;
@@ -3192,6 +3275,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 .mb-io b{color:var(--yel);font-weight:400;margin-left:2px}
 .mbr-tl{display:block;width:100%;flex:1;min-height:0;cursor:crosshair}
 .mb-chat{position:absolute;left:252px;bottom:216px;max-width:44%;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.mb-hits{position:absolute;left:50%;top:127px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.mb-hits div{background:var(--hud);padding:2px 8px;font-size:11.9px;white-space:nowrap}
+.mb-hits b{font-weight:400;color:#ffe066}
+.mb-hits i{font-style:normal;color:#ffb02e;margin-left:6px}
 .mb-chat div{background:var(--hud);padding:2px 8px;font-size:11.9px;width:fit-content;max-width:100%;overflow-wrap:anywhere}
 .mb-hint{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--hud);padding:7px 13px 7px 8px;pointer-events:none;white-space:nowrap;backdrop-filter:blur(4px)}
 .mb-hint .ib{width:30px;height:30px;border:1px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center}
@@ -3464,7 +3551,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     ['mouseSens', 'Mouse sensitivity', 'range', null, 0.2, 3, 0.05],
                     ['flySpeed', 'Fly speed', 'range', null, 1, 60, 1],
                     ['invertY', 'Invert mouse Y', 'bool'], ['smoothCam', 'Smooth camera', 'bool'],
-                    ['showNames', 'Name tags', 'bool'], ['showParticles', 'Particles', 'bool'], ['showChat', 'Chat', 'bool'], ['showPath', 'Camera path', 'bool'], ['matchExposure', 'Auto exposure', 'bool']
+                    ['showNames', 'Name tags', 'bool'], ['showParticles', 'Particles', 'bool'], ['showChat', 'Chat', 'bool'], ['showHits', 'Hits and health', 'bool'], ['showPath', 'Camera path', 'bool'], ['matchExposure', 'Auto exposure', 'bool']
                 ];
                 const rows = F.map(f => {
                     if (f[0] === 'h') return `<span class="mb-label">${f[1]}</span>`;
@@ -3560,6 +3647,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 this.tab = 'key';
                 this.el.insertAdjacentHTML('beforeend', `
                   <div class="mb-chat"></div>
+                  <div class="mb-hits"></div>
                   <div class="mb-hint"><div class="ib"></div><div><div class="mb-label"></div><div class="tx"></div></div></div>
                   <div class="mb-flash"></div>
                   <div class="mb-panel mb-top">
@@ -3637,7 +3725,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                   <span class="mb-label">Camera</span>
                   ${T('Click', 'Look around (Esc to stop)')}${K('W A S D', 'Fly')}${K('Space Shift', 'Up / down')}
                   ${K('Ctrl', 'Fly 3x faster')}${T('Wheel', 'Fly speed, with Alt the FOV')}${K('Q E', 'Roll')}${K('Z X', 'Zoom in / out')}${K('R', 'Reset roll and zoom')}
-                  ${K('1 - 9', 'Spectate a player')}${K('F', '1st / 3rd person')}${K('0', 'Free camera')}
+                  ${K('1 - 9', 'Spectate a player')}${K('F', '1st / 3rd person')}${K('0', 'Free camera')}${K('N', 'Next hit, Shift for the last one')}
                   <span class="mb-label">Playback</span>
                   ${K('P', 'Play / pause')}${K('Left Right', '5 s back / forward (Shift 1 s, Ctrl 30 s)')}${K(', .', 'One tick back / forward')}${K('Home End', 'Start / end')}
                   <span class="mb-label">Keyframes</span>
@@ -3735,8 +3823,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     <div class="mb-row"><span class="l">Textures</span><select class="mb-in" data-live="pack" style="flex:1;min-width:0">${[['', 'Same as the game'], ...Packs.cached.map(p => [p.id, p.name])].map(([v, l]) => `<option value="${esc(v)}"${v === S.pack ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
                     <div class="mb-row"><span class="l">Preview</span><select class="mb-in" data-live="set.previewScale" style="flex:1;min-width:0">${[[1, 'Full resolution'], [0.75, '75%'], [0.5, 'Half (fastest)']].map(([v, l]) => `<option value="${v}"${+S.previewScale === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
                   <div class="mb-sec"><span class="mb-label">Overlays</span>
-                    ${[['showNames', 'Name tags'], ['showParticles', 'Particles'], ['showChat', 'Chat'], ['showPath', 'Camera path']].map(([k, l]) => `<div class="mb-row"><span class="l w">${l}</span>${tog(`data-live="set.${k}"`, S[k])}</div>`).join('')}
-                    <div class="mb-note" style="margin-top:6px">Chat and the camera path don't show up in exported videos.</div></div>`;
+                    ${[['showNames', 'Name tags'], ['showParticles', 'Particles'], ['showChat', 'Chat'], ['showHits', 'Hits and health'], ['showPath', 'Camera path']].map(([k, l]) => `<div class="mb-row"><span class="l w">${l}</span>${tog(`data-live="set.${k}"`, S[k])}</div>`).join('')}
+                    <div class="mb-note" style="margin-top:6px">Chat, the hit list and the camera path don't show up in exported videos.</div></div>`;
             },
             onClick(e) {
                 const tb = e.target.closest('[data-tab]');
@@ -3852,7 +3940,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 if (pb.dataset.ic !== pv) { pb.dataset.ic = pv; pb.innerHTML = ico(pv); }
                 if (V.playing && (V.t > this.v1 || V.t < this.v0)) { const span = this.v1 - this.v0; this.v0 = V.t - span * 0.1; this.v1 = this.v0 + span; }
                 this.drawTimeline();
-                this.updateChat();
+                this.updateChat(); this.updateHits();
                 const locked = document.pointerLockElement === this.canvas;
                 if (V.mode === 'follow') { const E = R.ents.get(V.follow); this.setHint('user', 'Spectating', (E ? Flash.nameOf(V.follow, E.info.name || '#' + V.follow) : '') + ', ' + (V.third ? '3rd' : '1st') + ' person', 'F'); }
                 else if (V.mode === 'walk') this.setHint('walk', Walk.fly ? 'Flying' : 'Walking', locked ? (Flash.build ? 'Left click breaks, right click places' : 'Press Space twice to fly, B to build') : 'Click the view to walk around', locked ? 'G' : 'Click');
@@ -3870,6 +3958,15 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     const mobs = all.filter(E => E.info.kind !== 'player' && E.info.kind !== 'item').length;
                     this.el.querySelector('.mb-dock.l .stats').innerHTML = `<span class="mb-label" style="font-size:8.5px">World</span><br>${st.meshed} / ${st.loaded} chunks<br>${V.fps} fps, ${mobs} mobs`;
                 }
+            },
+            updateHits() {
+                const box = this.el.querySelector('.mb-hits'), V = Viewer, R = V.R, end = hitsBefore(R, V.t);
+                let start = end; while (S.showHits && start > 0 && end - start < 5 && V.t - R.hits[start - 1].t < 6000) start--;
+                const key = V.exporting ? '' : start + ':' + end;
+                if (key === this.hitsKey) return;
+                this.hitsKey = key;
+                const name = id => { const E = R.ents.get(id); return esc(Flash.nameOf(id, (E && E.info.name) || '#' + id)); };
+                box.innerHTML = V.exporting ? '' : R.hits.slice(start, end).map(h => `<div><b>${h.by < 0 ? 'Someone' : name(h.by)}</b> hit <b>${name(h.to)}</b>${h.lost ? ` for ${h.lost}` : ''}${h.by < 0 ? '' : ` from ${h.far.toFixed(1)} blocks`}${h.combo > 1 ? `<i>${h.combo} in a row</i>` : ''}</div>`).join('');
             },
             updateChat() {
                 const box = this.el.querySelector('.mb-chat'), V = Viewer, chat = V.R.chat;
@@ -3964,6 +4061,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 for (let t = Math.max(0, Math.ceil(this.v0 / step) * step); t <= this.v1; t += step) c.fillText(fmtTime(t, step < 1000), X(t) + 4, 10);
                 c.fillStyle = 'rgba(255,255,255,.45)';
                 for (const m of V.R.chat) { if (m[0] < this.v0 || m[0] > this.v1) continue; c.fillRect(Math.round(X(m[0])), RH - 3, 2, 3); }
+                for (const m of V.R.hits) { if (m.t < this.v0 || m.t > this.v1) continue; c.fillStyle = m.by < 0 ? '#ff7b7b' : HITCOL[Math.max(0, this.playerIds().indexOf(m.by)) % HITCOL.length]; c.fillRect(Math.round(X(m.t)), RH + 1, 2, 5); }
                 if (kf.inT != null || kf.outT != null) {
                     c.fillStyle = 'rgba(0,0,0,.38)';
                     if (kf.inT != null) c.fillRect(G, RH, Math.max(0, X(kf.inT) - G), H - RH - ZH);
@@ -4107,11 +4205,14 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     const Library = { refresh() { UI.library.refresh(); } };
     const Files = {
+        async pack(id) {
+            const meta = await DB.getMeta(id), segs = await DB.getSegs(id);
+            return meta && segs.length ? Codec.encode({ kind: 'mbreplay', v: 1, meta, segs: segs.map(s => s instanceof Uint8Array ? s : new Uint8Array(s)) }) : null;
+        },
         async exportReplay(id) {
             try {
-                const meta = await DB.getMeta(id), segs = await DB.getSegs(id);
-                if (!meta || !segs.length) { UI.toast('Nothing saved for this replay yet', 0, true); return; }
-                const u8 = Codec.encode({ kind: 'mbreplay', v: 1, meta, segs: segs.map(s => s instanceof Uint8Array ? s : new Uint8Array(s)) });
+                const meta = await DB.getMeta(id), u8 = await this.pack(id);
+                if (!u8) { UI.toast('Nothing saved for this replay yet', 0, true); return; }
                 download(new Blob([u8], { type: 'application/octet-stream' }), fileSafe(meta.name) + '.mbreplay');
                 UI.toast('Saved ' + fmtBytes(u8.byteLength));
             } catch (e) { UI.toast('Export failed: ' + e.message, 0, true); }
@@ -4677,6 +4778,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
     };
     const HUD_COL = { k: '#120808', r: '#e0262e', w: '#ffb3b3', b: '#a8622e', d: '#3b1d10' };
 
+    const HITCOL = ['#5ad1ff', '#ff9f43', '#7ee787', '#f78fb3', '#c8a2ff'];
     const Flash = {
         build: false, slot: 0, invId: null, invKey: '', target: null, box: null, fp: null, hud: null, exportHud: null,
         sm: { yaw: 0, pitch: 0, t: -1e9 }, tmp: new Array(F).fill(0), cssOn: false, palette: null,
@@ -5157,6 +5259,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         clip: () => ClipRec.saveClip(),
         library() { UI.library.show(); },
         list: () => DB.allMeta(),
+        async begin() { if (!Recorder.active) await Recorder.start(); return Recorder.active ? Recorder.id : null; },
+        async finish(title) { if (Recorder.active && title) Recorder.meta.name = title; await Recorder.stop(); await Recorder.flushing; },
+        file: id => Files.pack(id),
+        forget: async id => { if (Recorder.active && Recorder.id === id) await Recorder.stop(); await Recorder.flushing; return DB.del(id); },
         open: id => Viewer.openReplay(id),
         _: { Recorder, ClipRec, Packs, Viewer, WorldView, Actors, Mesher, Tracks, Atlas, DB, Bridge, Three, UI, Exporter, Post, loadReplay, Flash, Walk, Edits, Voxels, Blocks, Icons, FxRec, Particles }
     };

@@ -31,56 +31,73 @@
     }
     Y.on('join', find);
 
-    const BEAT = 250, KICK = 5;
-    let lastInput = Date.now(), lastAct = 0, acting = false, side = 1, jump = null, clock = null, unlock = null;
+    const BEAT = 250, FAST = 15, KICK = 5;
+    const STEP = [['up', 180], [null, 250], ['down', 180]], JUMP = [['jump', 150]];
+    let lastInput = Date.now(), lastAct = 0, acting = false, turn = 0, side = 1, clock = null, unlock = null;
+    let going = null, partAt = 0, heldKey = null;
     let seen = '';
     function look(p) {
         const i = p.currentInput || {}, now = [p.yaw, p.pitch, i.left, i.right, i.up, i.down, i.jump, i.sneak].join();
-        if (now !== seen && !jump && Date.now() - lastAct > 1500) lastInput = Date.now();
+        if (now !== seen && !going && Date.now() - lastAct > 3000) lastInput = Date.now();
         seen = now;
     }
-    function letGo() { if (jump && X.input) X.input.jump = false; jump = null; }
+    function letGo() { if (heldKey && X.input) X.input[heldKey] = false; heldKey = null; }
+    function rest() { letGo(); if (going) { going = null; if (clock) clock.pace(BEAT); } }
     function move(p) {
-        side = -side;
-        const d = side * (0.25 + Math.random() * 0.2);
-        if (X.look && typeof X.look.yaw === 'number') X.look.yaw += d;
-        if (typeof p.yaw === 'number') p.yaw += d;
-        if (afk.o.action !== 'look' && X.input && p.getHealth() > 0 && !p.emote && !p.ridingEntity && !(p.abilities && p.abilities.flying)) { X.input.jump = true; jump = { seq: p.inputSequenceNumber || 0, t: Date.now() }; }
+        if (p.emote || p.ridingEntity || !X.input) {
+            side = -side;
+            const d = side * (0.25 + Math.random() * 0.2);
+            if (X.look && typeof X.look.yaw === 'number') X.look.yaw += d;
+            if (typeof p.yaw === 'number') p.yaw += d;
+            return;
+        }
+        const flying = p.abilities && p.abilities.flying;
+        going = (afk.o.action === 'step' || flying || turn++ % 2 === 0 ? STEP : JUMP).slice();
+        partAt = Date.now();
+        clock.pace(FAST);
+    }
+    function carryOn() {
+        if (Date.now() - partAt >= going[0][1]) { letGo(); going.shift(); partAt = Date.now(); }
+        if (!going.length) { rest(); return; }
+        heldKey = going[0][0];
+        if (heldKey) X.input[heldKey] = true;
     }
     function beat() {
         const g = G(), p = P();
-        if (!p || !Y.inWorld()) { acting = false; letGo(); lastInput = Math.max(lastInput, Date.now() - 6e4); return; }
+        if (!p || !Y.inWorld()) { acting = false; rest(); lastInput = Math.max(lastInput, Date.now() - 6e4); return; }
         try {
+            if (going) carryOn();
             if (document.hidden && typeof g.pumpFixedUpdates === 'function') g.pumpFixedUpdates();
-            if (jump && ((p.inputSequenceNumber || 0) - jump.seq >= 2 || Date.now() - jump.t > 2000)) letGo();
+            if (going) return;
             look(p);
             acting = Date.now() - lastInput > Math.min(afk.o.after, KICK - 1) * 6e4;
-            if (!acting || Date.now() - lastAct < afk.o.every * 1000) return;
+            if (!acting || Date.now() - lastAct < afk.o.every * 1000 || !(p.getHealth() > 0)) return;
             lastAct = Date.now(); find(); move(p);
-        } catch (e) { Y.WARN('anti afk', e); }
+        } catch (e) { rest(); Y.WARN('anti afk', e); }
     }
     function start() {
         if (clock) return;
-        const plain = () => { const id = setInterval(beat, BEAT); return { stop: () => clearInterval(id) }; };
+        const plain = () => { let id = setInterval(beat, BEAT); return { pace: ms => { clearInterval(id); id = setInterval(beat, ms); }, stop: () => clearInterval(id) }; };
         try {
-            const url = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${BEAT})`], { type: 'text/javascript' }));
+            const url = URL.createObjectURL(new Blob([`let t;onmessage=e=>{clearInterval(t);t=setInterval(()=>postMessage(0),e.data)}`], { type: 'text/javascript' }));
             const w = new Worker(url); setTimeout(() => URL.revokeObjectURL(url), 5000);
-            w.onmessage = beat; w.onerror = () => { w.terminate(); if (clock && clock.w === w) clock = plain(); };
-            clock = { w, stop: () => w.terminate() };
+            w.onmessage = beat; w.onerror = () => { w.terminate(); if (clock && clock.w === w) { rest(); clock = plain(); } };
+            clock = { w, pace: ms => w.postMessage(ms), stop: () => w.terminate() };
+            clock.pace(BEAT);
         } catch (e) { clock = plain(); }
         try { navigator.locks.request('yeti-antiafk', { mode: 'shared' }, () => new Promise(r => { unlock = r; if (!clock) r(); })).catch(() => {}); } catch (e) {}
     }
-    function stop() { if (clock) clock.stop(); clock = null; if (unlock) unlock(); unlock = null; acting = false; letGo(); }
+    function stop() { rest(); if (clock) clock.stop(); clock = null; if (unlock) unlock(); unlock = null; acting = false; }
     const afk = Y.define({
         id: 'antiafk', name: 'Anti AFK', item: 'red_bed', cat: 'utility', defaultOn: false,
-        desc: 'Moves you now and then so Miniblox doesn\'t kick you for being away. Works in another tab and with a menu open too, just leave the tab open.',
+        desc: 'Takes a small step or jumps now and then so Miniblox doesn\'t kick you for being away. Works in another tab and with a menu open too, just leave the tab open.',
         options: [
-            { id: 'after', label: 'Start after', type: 'range', min: 1, max: KICK - 1, step: 1, def: 2, fmt: v => v + ' min' },
-            { id: 'every', label: 'Move every', type: 'range', min: 10, max: 60, step: 5, def: 30, fmt: v => v + 's' },
-            { id: 'action', label: 'How', type: 'select', def: 'both', choices: [['both', 'Turning and jumping'], ['look', 'Only turning']] },
+            { id: 'after', label: 'Start after', type: 'range', min: 1, max: KICK - 1, step: 1, def: 1, fmt: v => v + ' min' },
+            { id: 'every', label: 'Move every', type: 'range', min: 10, max: 60, step: 5, def: 45, fmt: v => v + 's' },
+            { id: 'action', label: 'How', type: 'select', def: 'both', choices: [['both', 'Steps and jumps'], ['step', 'Only steps']] },
             { id: 'show', label: 'Show a label', type: 'bool', def: true }
         ],
-        enable() { if (afk.o.action === 'jump') Y.mods.setOpt(afk, 'action', 'both'); find(); lastInput = Date.now(); start(); },
+        enable() { if (!['both', 'step'].includes(afk.o.action)) Y.mods.setOpt(afk, 'action', 'both'); find(); lastInput = Date.now(); start(); },
         disable: stop
     });
     Y.hud.add({ id: 'antiafk', mod: 'antiafk', anchor: 'tc', order: 5, label: 'Anti AFK', render: () => acting && afk.o.show ? `<span style="display:flex;align-items:center;gap:6px">${Y.icon('zz', '#9fd3f5', 11)}Anti AFK</span>` : null });

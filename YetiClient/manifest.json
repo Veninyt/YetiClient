@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YetiClient",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "description": "A Miniblox client with replays, voice chat, a world map, HUD mods, cosmetics, emotes and more FPS. (c) 2026 Venin",
   "homepage_url": "https://github.com/Veninyt/YetiClient",
   "icons": {

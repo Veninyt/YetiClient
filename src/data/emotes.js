@@ -10,7 +10,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     {"id":"dance-arm-pump","name":"Arm Pump","group":"dance","n":40,"loops":5},
     {"id":"moonwalk","name":"Moonwalk","group":"dance","n":20,"loops":4},
     {"id":"dab","name":"Dab","group":"dance","n":39},
-    {"id":"guitar-playing","name":"Air Guitar","group":"dance","n":80,"loops":2},
+    {"id":"guitar-playing","name":"Guitar","group":"dance","n":80,"loops":2},
     {"id":"drumming","name":"Drums","group":"dance","n":81,"loops":2},
     {"id":"singing","name":"Sing","group":"dance","n":80},
     {"id":"greeting","name":"Wave","group":"chat","n":99},

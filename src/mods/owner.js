@@ -67,6 +67,10 @@
         }
     }
 
+    const MODS = [['', 'New'], ['ok', 'Approved'], ['no', 'Not approved'], ['off', 'Taken down']];
+    const ODD = [['sends something out', /\bfetch\b|XMLHttpRequest|WebSocket|sendBeacon|EventSource/], ['reads what is saved in the browser', /localStorage|sessionStorage|indexedDB|\.cookie/], ['runs hidden code', /\beval\b|\bFunction\s*\(|\bimport\s*\(|createElement\(\s*['"`]script/], ['has something encoded in it', /\batob\b|fromCharCode|(\\x[0-9a-f]{2}){6}|[A-Za-z0-9+/]{200}/i]];
+    const lookAt = code => { const lines = code.split('\n'); return ODD.map(([what, re]) => { const at = lines.flatMap((l, i) => re.test(l) ? [i + 1] : []); return at.length ? `${what} (line ${at.slice(0, 5).join(', ')}${at.length > 5 ? '...' : ''})` : ''; }).filter(Boolean); };
+
     const TABS = {
         reports(el, ui) {
             const s = ui.section('Reports', 'Deleted by themselves after 60 days.');
@@ -107,6 +111,28 @@
                 p.append(r); s.rows.appendChild(p);
             }
             if (!list.length) none(s, F.ideaShow ? 'None' : 'No new ones');
+            el.appendChild(s);
+        },
+        mods(el, ui) {
+            if (!D.mods) { el.appendChild(ui.section('Community mods', 'The Yeti server doesn\'t have these yet.')); return; }
+            const s = ui.section('Community mods', D.modsOpen ? 'Nobody can use a mod before you approved it. A new version has to be approved again.' : 'Players can\'t send any yet. Once they can, every mod waits here until you approved it.');
+            s.rows.append(select('modShow', 'Show', '', [['', 'New ones'], ...MODS.slice(1), ['all', 'Everything']])); s.rows.lastChild.querySelector('select').addEventListener('change', paint);
+            const list = D.mods.filter(m => F.modShow === 'all' || (m.st || '') === (F.modShow || ''));
+            for (const m of list.slice(0, 100)) {
+                const p = h(`<div class="yt-post"><b>${esc(m.name)}</b><small>From ${esc(m.by)}, ${when(m.at)}, ${(m.size / 1000).toFixed(1)} KB</small>${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`), id = 'mod' + m.id, code = D.code && D.code.id === m.id ? D.code.t : '';
+                if (code) {
+                    const odd = lookAt(code);
+                    p.append(h(`<small style="display:block;margin-top:7px${odd.length ? ';color:#ffd9a0' : ''}">${odd.length ? 'Look at these first: ' + esc(odd.join(', ')) : 'Nothing in it stands out, but read it anyway.'}</small>`),
+                        h(`<pre style="margin:6px 0 0;max-height:320px;overflow:auto;padding:8px;background:rgba(0,0,0,.35);font:12px/1.5 Consolas,monospace;letter-spacing:0;user-select:text">${code.split('\n').map((l, i) => `<span style="opacity:.45">${String(i + 1).padStart(4)}</span>  ${esc(l)}`).join('\n')}</pre>`));
+                }
+                const r = h(`<div class="yt-row"><input class="yt-in" type="text" maxlength="200" placeholder="Why, if you want" style="flex:1"><select class="yt-in" style="width:150px">${MODS.map(([v, l]) => `<option value="${v}"${v === (F[id + 's'] === undefined ? m.st || '' : F[id + 's']) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="yt-btn go" type="button">Save</button></div>`), [a, c, ok] = r.children;
+                a.value = F[id] === undefined ? m.re || '' : F[id]; a.oninput = () => { F[id] = a.value; }; c.onchange = () => { F[id + 's'] = c.value; };
+                ok.onclick = async () => { if (await run('mod', { id: m.id, st: c.value, re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
+                p.append(ui.buttonsRow('', '', [{ label: code ? 'Hide the code' : 'Read the code', onClick: () => { if (code) { D.code = null; paint(); } else run('mod-code', { id: m.id }); } }, ...(code ? [{ label: 'Copy', onClick: () => navigator.clipboard.writeText(code).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }] : []),
+                    { label: 'Ban the player', kind: 'bad', onClick: () => { F.banName = m.by; F.banReport = ''; F.banWhy = 'The mod ' + m.name; tab = 'bans'; paint(); } }, { label: 'Delete', kind: 'bad', onClick: () => { if (confirm(`Delete ${m.name}? This can't be undone.`)) run('mod-del', { id: m.id }, 'Deleted'); } }]), r);
+                s.rows.appendChild(p);
+            }
+            if (!list.length) none(s, F.modShow ? 'None' : 'No new ones');
             el.appendChild(s);
         },
         bans(el, ui) {
@@ -226,8 +252,8 @@
                 if (KEY.v && !busy && !err) queueMicrotask(() => { if (!busy && !D) run('all'); });
                 return;
             }
-            const open = D.reports.filter(r => !r.done).length, bugs = (D.bugs || []).filter(b => !b.done).length, ideas = (D.ideas || []).filter(i => !i.st).length, bar = h('<div class="yt-bar" style="align-items:flex-start"><div class="yt-tabs" style="flex:1"></div><button type="button" class="yt-btn">Reload</button></div>');
-            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
+            const open = D.reports.filter(r => !r.done).length, bugs = (D.bugs || []).filter(b => !b.done).length, ideas = (D.ideas || []).filter(i => !i.st).length, mods = (D.mods || []).filter(m => !m.st).length, bar = h('<div class="yt-bar" style="align-items:flex-start"><div class="yt-tabs" style="flex:1"></div><button type="button" class="yt-btn">Reload</button></div>');
+            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['mods', mods ? `Community mods (${mods})` : 'Community mods'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
             bar.lastChild.onclick = () => run('all'); el.appendChild(bar);
             if (!D.saved) { const w = ui.section(''); w.rows.appendChild(ui.buttonsRow('Nothing is being saved right now', D.error || 'The storage is not connected.', [])); el.appendChild(w); }
             TABS[tab](el, ui);

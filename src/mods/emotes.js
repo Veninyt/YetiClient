@@ -133,9 +133,10 @@
         if (s.cur && t >= length(s.cur)) { if (s === E) stop(); else over(s); }
         const dt = Math.min(0.1, num(G().delta, 0.016));
         s.amt += ((s.cur ? 1 : 0) - s.amt) * Math.min(1, dt * 10);
-        if (!s.cur) { if (s.amt < 0.02) { s.amt = 0; unwind(m, s); s.cape = null; if (s !== E) OTHERS.delete(m); return; } } else s.t = t;
+        if (!s.cur) { if (s.amt < 0.02) { s.amt = 0; unwind(m, s); if (Y.emoteProps) Y.emoteProps.drop(m); s.cape = null; if (s !== E) OTHERS.delete(m); return; } } else s.t = t;
         const at = e.stay ? s.t : Math.min(s.t, e.dur * (e.loops || 1) - 0.001);
         pose(m, sample(e, at, tmp), s.amt, s);
+        if (Y.emoteProps) Y.emoteProps.show(m, e, at, tmp, s.amt, mod.o);
     }
     function over(s) { s.cur = null; if (s.look && s.look.at === s.start) s.look.e = ''; }
     function others() {
@@ -154,7 +155,7 @@
         }
         for (const [m, s] of OTHERS) {
             const at = m.entity && m.entity.pos;
-            if (!here.has(m)) { s.cur = null; if (!Y.inWorld() || !m.parent) OTHERS.delete(m); }
+            if (!here.has(m)) { s.cur = null; if (!Y.inWorld() || !m.parent) { OTHERS.delete(m); if (Y.emoteProps) Y.emoteProps.drop(m); } }
             else if (s.cur && at && Math.hypot(at.x - s.x, at.z - s.z) > 1.5) over(s);
         }
     }
@@ -211,14 +212,17 @@
             const side = Math.abs(e.v[o]) + Math.max(Math.abs(top[0]), Math.abs(top[2])) * 0.8;
             x = Math.max(x, Math.min(1.15, side + 0.32)); hi = Math.max(hi, Math.min(2.6, y + Math.max(top[1], leg[1]) + 0.2)); lo = Math.min(lo, Math.max(-1.1, y + Math.min(leg[1] * 0.9, top[1]) - 0.1));
         }
+        const things = Y.propData && Y.propData.use[e.id];
+        if (things && things.some(t => /@(far|desk|seat|two)$/.test(t))) { x = Math.max(x, 1.05); lo = Math.min(lo, -0.98); }
         return e.box = [-x, x, lo, hi];
     }
     const vbuf = new Float32Array(W);
     function picture(e, w, hh, host) {
         const wear = Y.cosmetics ? Y.cosmetics.outfit : () => ({});
-        const cv = Y.figure.picture(host, { w, h: hh, yaw: 0.5, get box() { return e.v ? room(e) : null; }, look(t) {
+        const cv = Y.figure.picture(host, { w, h: hh, yaw: Y.emoteProps && mod.o.props && Y.emoteProps.fromBehind(e) ? 2.5 : 0.5, get box() { return e.v ? room(e) : null; }, look(t) {
             if (!e.v) { unpack().then(() => cv.redraw(), () => {}); return null; }
-            const o = wear(); o.v = sample(e, t === null ? still(e) : t % (e.dur + (e.loops || e.stay ? 0 : 0.6)), vbuf); o.sway = 0.05;
+            const o = wear(), at = t === null ? still(e) : t % (e.dur + (e.loops || e.stay ? 0 : 0.6)); o.v = sample(e, at, vbuf); o.sway = 0.05;
+            if (Y.emoteProps && mod.o.props) o.props = Y.emoteProps.scene(e, at, o.v);
             return o;
         } });
         return cv;
@@ -347,7 +351,8 @@
     const mod = Y.define({
         id: 'emotes', name: 'Emotes', icon: 'smile', cat: 'visual', defaultOn: true, page: 'emotes',
         desc: `${LIST.length} emotes, a few of them are event prizes. Walking stops them.`,
-        options: [{ id: 'camera', label: 'Turn the camera around', type: 'bool', def: true }],
+        options: [{ id: 'camera', label: 'Turn the camera around', type: 'bool', def: true },
+            { id: 'props', label: 'Things in your hands', desc: 'A guitar, a pickaxe, a chair to sit on.', type: 'bool', def: true }, { id: 'fx', label: 'Particles', type: 'bool', def: true }],
         keys: { wheel: { label: 'Emote wheel', def: 'O', down: () => openWheel() } },
         disable() { closeWheel(false); stop(); }
     });

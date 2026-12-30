@@ -157,6 +157,10 @@
                 for (const n in x.r) { add(neck, H, x.b, n, look.hat.atlas, x.r[n], true, 0.01); Object.assign(out[out.length - 1], { fit, nq: x.q ? mul(H, x.q) : H }); }
             }
         }
+        for (const p of look.props || []) for (const x of p.look.boxes) for (const n in x.r) {
+            add(p.o, p.q, x.b, n, p.look.atlas, x.r[n], true, 0);
+            if (x.q) Object.assign(out[out.length - 1], { fit: a => plus(x.at, turn(x.q, a[0], a[1], a[2])), nq: mul(p.q, x.q) });
+        }
         return out;
     }
 

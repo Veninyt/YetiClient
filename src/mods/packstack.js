@@ -29,15 +29,18 @@
     })().catch(e => { framesP = null; throw e; }));
 
     const rooms = new Map();
-    function room(n) {
-        if (rooms.has(n)) return rooms.get(n);
+    function room(n, px) {
+        const s = px >= 64 ? 4 : px >= 32 ? 2 : 1, old = rooms.get(n);
+        if (old && old.w === s * 16) return old;
+        if (old) { delete sheet[n + '.png']; rooms.delete(n); }
         const taken = new Set();
         for (const { frame: f } of Object.values(sheet)) for (let y = f.y >> 4; y < (f.y + f.h) / 16; y++) for (let x = f.x >> 4; x < (f.x + f.w) / 16; x++) taken.add(y * 64 + x);
-        let i = 4095; while (i >= 0 && taken.has(i)) i--;
-        if (i < 0) return null;
-        const f = { n, x: i % 64 * 16, y: (i >> 6) * 16, w: 16, h: 16 };
-        sheet[n + '.png'] = { frame: { x: f.x, y: f.y, w: 16, h: 16 }, sourceSize: { w: 16, h: 16 } };
-        window.spriteMap.set(n, { x: i % 64, y: i >> 6, animation: 1, frameTime: 1, size: 16 });
+        const free = i => { if (i % 64 + s > 64 || (i >> 6) + s > 64) return false; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) if (taken.has(i + y * 64 + x)) return false; return true; };
+        let i = 4095; while (i >= 0 && !free(i)) i--;
+        if (i < 0) return s > 1 ? room(n, 16) : null;
+        const f = { n, x: i % 64 * 16, y: (i >> 6) * 16, w: s * 16, h: s * 16 };
+        sheet[n + '.png'] = { frame: { x: f.x, y: f.y, w: f.w, h: f.h }, sourceSize: { w: f.w, h: f.h } };
+        window.spriteMap.set(n, { x: i % 64, y: i >> 6, animation: 1, frameTime: 1, size: f.w });
         rooms.set(n, f); return f;
     }
 
@@ -118,7 +121,7 @@
             catch (e) { if (list.length < 2) throw e; Y.WARN('pack ' + p.name, e); }
         }
         if (!packs.length && list.length) throw new Error('none of the packs loaded');
-        const at = new Map(all.map(f => [f.n, f])), mine = art ? [...art.pics].map(([n, p]) => [at.get(n) || room(n), p]).filter(x => x[0]) : [];
+        const at = new Map(all.map(f => [f.n, f])), mine = art ? [...art.pics].map(([n, p]) => [at.get(n) || room(n, p.width), p]).filter(x => x[0]) : [];
         const k = Math.max(1, ...packs.map(x => Math.round(x.k)), ...mine.map(([f, p]) => p.width / f.w)), out = canvas(BASE * k, BASE * k), copy = fix.names ? twins(all, base) : new Map(), pow = (k & (k - 1)) === 0;
         out.drawImage(def, 0, 0, BASE * k, BASE * k);
         const find = n => fix.names && n === 'tipped_arrow' ? null : packs.find(x => x.own.has(n));
@@ -174,6 +177,7 @@
             for (const [k, v] of p.ytArmor || m.armorOverridesForPack(p)) armor.set(k, { ...armor.get(k), ...v });
             for (const [k, v] of p.ytMobs || m.entityOverridesForPack(p)) mobs.set(k, v);
         }
+        if (art) for (const [k, v] of art.armor) armor.set(k, { ...armor.get(k), ...v });
         if (Y.itemArt) Y.itemArt.use(art);
         await m.applyLocalBlob(list[0] || m.packs.get('default'), blob, { armor, entities: mobs });
     }

@@ -1,5 +1,5 @@
 /*!
- * YetiClient 1.19.0
+ * YetiClient 1.20.0
  * Copyright (c) 2026 Venin. All rights reserved.
  * https://github.com/Veninyt/YetiClient
  *
@@ -37,7 +37,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         return;
     }
 
-    const VERSION = '1.19.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
+    const VERSION = '1.20.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
     const troubles = [];
@@ -767,7 +767,7 @@ select.yt-in option{background:#14151f;color:#fff}
 .yt-hel.bg{background:rgba(0,0,0,var(--yt-hud-bg,.32))}
 #yeti-hud.edit .yt-hel{outline:2px dashed rgba(255,255,255,.55);cursor:move;min-width:30px;min-height:18px}
 #yeti-hud.edit .yt-hel:hover{outline-color:#7fd8d0}
-.yt-hudbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;background:rgba(15,16,26,.78);border:3px solid rgba(255,255,255,.28);pointer-events:auto;align-items:center;font-size:13px}
+.yt-hudbar{position:fixed;z-index:1;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;background:rgba(15,16,26,.78);border:3px solid rgba(255,255,255,.28);pointer-events:auto;align-items:center;font-size:13px}
 .yt-tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .yt-tbl td,.yt-tbl th{padding:5px 8px;text-align:left;border-bottom:2px solid rgba(255,255,255,.08)}
 .yt-tbl th{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;opacity:.8;font-weight:600}
@@ -1329,6 +1329,7 @@ select.yt-in option{background:#14151f;color:#fff}
             this.el.addEventListener('contextmenu', e => {
                 const o = this.at(e); if (!o) return;
                 e.preventDefault(); e.stopPropagation();
+                if (o.off) { o.off(); toast(o.label + ' is off'); return; }
                 const m = o.mod && mods.get(o.mod); if (m && !m.always) { Mods.setOn(m, false); toast(m.name + ' is off'); }
             });
             window.addEventListener('mousemove', e => this.move(e));
@@ -1362,7 +1363,7 @@ select.yt-in option{background:#14151f;color:#fff}
                 const on = this.active(o);
                 let html = null;
                 if (on) { try { html = o.render ? o.render(this.editing) : null; } catch (e) { html = null; } }
-                if ((html == null || html === '') && this.editing && on) html = `<span class="yt-dim">${esc(o.label || o.id)}</span>`;
+                if ((html == null || html === '') && this.editing && on && !o.place) html = `<span class="yt-dim">${esc(o.label || o.id)}</span>`;
                 if (html == null || html === '') { if (o.el) { o.el.remove(); o.el = null; other = true; } continue; }
                 if (!o.el) { o.el = h(`<div class="yt-hel${o.bg !== false ? ' bg' : ''}" data-hud="${esc(o.id)}"></div>`); o.el.style.order = o.order || 50; this.place(o); other = true; }
                 else if (this.layoutSoon) this.place(o);
@@ -1409,6 +1410,7 @@ select.yt-in option{background:#14151f;color:#fff}
             hit[0].style.marginTop = Math.round((g.bottom + 8 - hit[1].top) / (+hit[0].style.zoom || 1)) + 'px';
         },
         place(o) {
+            if (o.place) { if (o.el.parentNode !== this.el) this.el.appendChild(o.el); o.place(o.el); return; }
             const p = Store.d.hud[o.id], st = o.el.style, moved = !!(p && p.moved);
             const home = moved ? this.el : this.box[o.anchor || 'tl'];
             if (o.el.parentNode !== home) home.appendChild(o.el);
@@ -1417,6 +1419,7 @@ select.yt-in option{background:#14151f;color:#fff}
             st.left = moved ? clamp(p.x, 0, 1) * 100 + '%' : ''; st.top = moved ? clamp(p.y, 0, 1) * 100 + '%' : '';
             st.transform = moved ? `translate(${p.ax ? -100 : 0}%,${p.ay ? -100 : 0}%)` : '';
         },
+        saved: id => Store.d.hud[id],
         layout() { this.layoutSoon = true; for (const o of huds) if (o.el) this.place(o); },
         edit(on) {
             this.editing = on;
@@ -1452,6 +1455,7 @@ select.yt-in option{background:#14151f;color:#fff}
             if (Math.abs(x) < 8) x = 0; if (Math.abs(W - r.width - x) < 8) x = W - r.width;
             if (Math.abs(x + r.width / 2 - W / 2) < 8) x = W / 2 - r.width / 2;
             if (Math.abs(y) < 8) y = 0; if (Math.abs(H - r.height - y) < 8) y = H - r.height;
+            if (o.drop) { o.drop(x, y, Store.d.hud[o.id] || (Store.d.hud[o.id] = {})); this.place(o); return; }
             const ax = x + r.width / 2 > W / 2 ? 1 : 0, ay = y + r.height / 2 > H / 2 ? 1 : 0;
             Store.d.hud[o.id] = { s: (Store.d.hud[o.id] || {}).s, moved: true, ax, ay, x: (x + ax * r.width) / W, y: (y + ay * r.height) / H };
             this.place(o);
@@ -1597,7 +1601,7 @@ select.yt-in option{background:#14151f;color:#fff}
 })();
 
 })();
-window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"Last changed on December 25, 2026\n\nYetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.\n\n# Not an official Miniblox thing\nYetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub or Google. Their names belong to them.\nMiniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula\n\n# Your age\nIf you are under 13, ask a parent or guardian to read this and agree for you before you use the online parts. Voice chat is only for people who are 13 or older.\n\n# Play fair\n- Don't use YetiClient to cheat, to bully people or to break Miniblox's rules.\n- If a planet or an event doesn't allow mods, turn the client off there. What happens on your Miniblox account is up to you.\n- Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.\n- No harassment, threats, hate or sexual content in voice chat.\n- Only rate places you really played, and only report things that really happened.\n- Don't spam players with kits or group invites, and don't put anything rude into a kit's name.\n\n# Reports and bans\nYou can report a player in the menu. Venin reads every report, and a report alone never bans anybody.\nSomebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports, suggestions, sending kits and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.\nVoice chat has an auto mod. It runs on your own computer and listens for slurs while you talk. Normal swearing is fine. The first three times you get a warning and are muted for 5 minutes, and after that voice chat is off for you for a week. Warnings are forgotten after 30 days without a new one. Don't change the client to get around it. It can make mistakes: if it got you wrong, say so on the Discord, and Venin takes it back.\nA ban never touches the rest of YetiClient, your files or your Miniblox account.\n\n# What Venin can do from the server\nSo there are no surprises, this is all of it:\n- post news and send a short message to everybody in a world\n- run events, and give or take back what you get from them\n- read reports, bug reports and suggestions, and answer suggestions\n- ban players from the online parts and see who is online\n- see who agreed to these terms, and when somebody took it back\n- delete ratings that aren't real\n- turn a mod off for everybody, for example when a Miniblox update broke it. You see a message with the reason, and it comes back by itself\nWhat the server can't do: run code on your computer, see your screen, your chat, your files or your passwords, or change your settings in any other way. If you turn Yeti Online off, none of this reaches you.\n\n# Events and badges\nThe capes, hats, name styles, emotes and badge colors from events are a thank you for being there, or a prize for winning. They are free, they aren't worth money and you can't sell or trade them. They can be taken back if somebody cheated to get them.\nIf you have Yeti Online off or you are banned from it, you can still use what you won, but only you see it.\n\n# Your own things\nSongs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.\nIf you send a suggestion, Venin may use the idea in YetiClient for free. There is no promise that it gets made.\nFor Spotify and YouTube Music, their own terms count. Signing in to Spotify needs Spotify Premium and your own free Spotify app.\n\n# What you may do with YetiClient\n- Use it for free, on as many computers as you like.\n- Make videos, streams and screenshots with it, also ones that earn money.\n- Share the link to it.\nWithout permission from Venin you may not sell it, upload it somewhere else, publish a changed copy of it, take out the credits or say that you made it. This doesn't take away rights the law gives you, and it doesn't cover the parts made by other people. Those have their own licences, see Credits.\n\n# Updates\nYetiClient looks for new versions on GitHub. If you let it into its folder, it can also install them. Both can be turned off on the GitHub page.\n\n# No promises\nYetiClient is free and you get it as it is, without a warranty. A Miniblox update can break it at any time, and the online parts can change or stop. As far as the law allows, Venin is not responsible for damage from using it, like lost replays or trouble with your account. Where the law doesn't allow a limit like that, there is none.\n\n# If this changes\nWhen something important changes in these terms or in the Privacy Policy, the client asks you again.\n\n# Questions\nAsk on the Discord: https://discord.gg/WgjUGPK3Gj\n","PRIVACY":"Last changed on December 25, 2026\n\nThere are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.\n\n# Stays on your computer\nYour settings, statistics, maps, waypoints, replays, songs, pictures and resource packs are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.\n- Chat Log: if you turn it on, the chat you see is saved there too, for as many days as you pick. You can delete a day or everything on its page.\n- Account Switcher: when you add an account, the extension keeps that account's Miniblox login (a cookie, not your password), its name, skin and rank. This is kept in the extension's own storage, where websites can't read it. It is only used to log you in to miniblox.io on this computer. Remove an account from the list to delete it, or remove the extension to delete all of them.\n\n# When you agree\nIf you agree to the terms and to this page, the Yeti server saves your player name, which version you agreed to and when. If you take it back, your client sends one last message and the server saves that time too. Only Venin can see this list. A scrambled copy of the random key from your browser is kept with it, so nobody else can take it back for you.\nThis is sent the first time you are in a world after agreeing, also when only voice chat is on. Saying no is not sent anywhere. The entry is deleted a year after you took it back, or sooner if you ask.\n\n# Yeti Online\nThis only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:\n- your player name, the way other players see it\n- the id of the world you are in, and which game or planet it belongs to\n- which skin, cape, hat and name style from the Cosmetics page you wear, how big the cape and the hat are, and when you start or stop an emote\n- a random key your browser made up, so nobody else can use your name at the same time\nOther YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is never sent.\nWho is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.\nYou can turn this off with the Yeti Online mod.\n\n# News, events and ratings\n- News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.\n- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners. What you got is also remembered in your browser, so it works with Yeti Online off or during a ban. Then only you see it.\n- Looking for prizes: with Yeti Online off, there is a button that asks the server once what you won. That sends your player name and the key from your browser.\n- Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.\n\n# Reports\nIf you report a player, the server saves their name, yours, the reason, what you wrote and where it happened. Only Venin can read reports. The player isn't told who reported them. Reports are deleted after 60 days.\n\n# Bug reports and suggestions\nIf you send one, the server saves your player name, what you wrote, a scrambled copy of the key from your browser and the day. With a bug report you can also send details: the version of YetiClient, your browser, which mods are on and the last errors. You see all of that before you send it, and you can leave it out. Only Venin can read them. Bug reports are deleted after 90 days, suggestions after a year.\n\n# Kits you send to somebody\nIf you send a kit to another player, the server saves the items in it, its name, your player name and theirs, until they delete it or for two weeks. Only that player can load it. You can turn off getting kits, or block a player, on the Kits page.\n\n# Bans and IP addresses\nEvery site you visit sees your IP address, and so does the Yeti server. It never saves the address itself. It turns it into a scrambled code that can't be read back without a secret key, and uses that code for two things:\n- Counting requests, to stop spam. Forgotten after a minute, or after a day at most for things like reports.\n- Bans. For up to a day, the server remembers in its memory which name, browser key and connection belong together, all of them scrambled except the name. Only when somebody is banned or reported is that saved with the ban or the report.\nA ban is saved with the player name, the reason, when it ends and those codes. It is deleted 30 days after it ended, or right away when it is taken back.\n\n# Voice chat\nVoice chat is off until you turn it on. While it is on, it sends these to a relay:\n- your voice, while you are talking\n- your player name, where you are and which players are near you\n- a code made from the id of your world\n- the name and password of a voice group, if you use one, and who you invite to it\n- a random key your browser made up\nThe relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key, and which world you were in last, so a ban can reach you right away. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.\n\n# The auto mod in voice chat\nWhile you talk in voice chat, a small speech model in your own browser listens for slurs. It only listens to you, not to the others. Nothing you say is saved or sent for this, not as sound and not as text.\nIf it hears a slur, your browser tells the relay that there was one, but not what was said. Then this is saved: your player name, the scrambled copy of your voice key, how many warnings you have, when the last one was, and when a mute or a ban ends. Venin can see that list and take a warning back. An entry is deleted 30 days after the last warning or after the ban ended.\nThe speech model is about 24 MB. Your browser downloads it from GitHub the first time you talk to somebody, and keeps it.\n\n# Music\n- Spotify links play in Spotify's own player, with Spotify's cookies.\n- If you sign in to your Spotify account, you do that on Spotify's own page. YetiClient never sees your password. The sign-in is saved in your browser and only goes to Spotify, never to the Yeti server. Sign out on the Music page to delete it. You can also take it back in your Spotify account under Manage apps.\n- YouTube Music links play in YouTube's own player, with YouTube's cookies. YouTube's terms and Google's privacy policy count for it: https://www.youtube.com/t/terms and https://policies.google.com/privacy\n- Lyrics come from LRCLIB (lrclib.net). While the lyrics page or the Lyrics mod is on, the client sends it the name, artist and length of the song you play, or what you type into its search. Nothing else about you goes along, but like every site it sees your IP address.\nNothing from Spotify, YouTube or LRCLIB is loaded before you use it.\n\n# Other sites the client talks to\n- GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.\n- Modrinth (modrinth.com): when you open Resource Packs. It gets what you search for.\nThe Yeti server runs at Render (render.com). What it has to remember, and the voice relay, are at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.\n\n# Children\nIf you are under 13, a parent or guardian has to agree before you use the online parts, and voice chat is not for you yet. Parents can ask on the Discord what is stored about their child and have it deleted.\n\n# Your rights\nThe online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.\nYou can ask what is stored about you and have it deleted. Rewards, ratings, reports, suggestions, kits and the note that you agreed go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.\n\n# Who is responsible\nVenin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj\n","COPYRIGHT":"Copyright (c) 2026 Venin. All rights reserved.\n\nThis covers YetiClient and the smaller Yeti extensions: the code, the menus, the Yeti, and the capes, hats and backgrounds in the Yeti groups.\n\n# The source code\nAll of YetiClient is open to read, the installed files too. Nothing in it is scrambled. It's also on GitHub, where you can build it yourself: https://github.com/Veninyt/YetiClient\nBeing able to read it doesn't make it free to take. The rules are here: https://github.com/Veninyt/YetiClient/blob/main/LICENSE\n\n# You need permission to\n- sell any of it\n- upload it somewhere else, or publish a changed copy\n- use its code or art in your own project\n- scramble it, rename things in it or have it rewritten, and pass that on\n- take out the credits, a copyright notice or the marks in the code, or say that you made it\nAsk Venin on the Discord: https://discord.gg/WgjUGPK3Gj\n\n# When somebody copies it anyway\nVenin can report the copy to GitHub, the Chrome Web Store, Discord or wherever it is and have it taken down. Did you find one? Send the link on the Discord.\n\n# What doesn't belong to Venin\nSome art and animations come from other people, and some of it is free for everybody. They are all listed under Credits. Nothing on this page changes their licences.\nMiniblox, its textures, sounds and characters belong to Miniblox Inc. The client doesn't come with any of them, it only shows what the game has loaded already.\nResource packs, songs and player skins belong to the people who made them.\n\n# Is something of yours in here?\nWrite on the Discord what it is and where you found it. If it shouldn't be in here, it will be taken out.\n","CREDITS":"YetiClient is made by Venin. Copyright (c) 2026 Venin. All rights reserved.\nThe things below are by other people and stay theirs.\n\n# Emotes\n- Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app\n- Carnegie Mellon University: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.\n- Bruce Hahne turned the Carnegie Mellon recordings into BVH files: https://github.com/una-dinosauria/cmu-mocap\n\n# Effect icons\n- VoxeLibre, based on Pixel Perfection by XSSheep: https://github.com/VoxeLibre/VoxeLibre\n- Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/\n- The pictures are unchanged. You can use them too, under the same licence. They are in the folder \"licences\" of the extension.\n\n# Skins\n- kokumei on Planet Minecraft, free to use with credit: https://www.planetminecraft.com/member/kokumei/\n- That is every skin except Crimson. They are the skins from these pages, unchanged:\n- Spider Zip: https://www.planetminecraft.com/skin/y2k-6098110/\n- Rugby Stripes: https://www.planetminecraft.com/skin/y2k-6092235/\n- Bunny Knit: https://www.planetminecraft.com/skin/bunny-6100850/\n- Purple Star: https://www.planetminecraft.com/skin/plaids-5933540/\n- Ginger Cardigan: https://www.planetminecraft.com/skin/aesthetic-6099136/\n- Skull Tee: https://www.planetminecraft.com/skin/skull-5863453/\n- Bones Zip: https://www.planetminecraft.com/skin/skeleton-5863460/\n- Tech Fleece: https://www.planetminecraft.com/skin/tech-fleece-5878714/\n- Star Belt: https://www.planetminecraft.com/skin/star-5878733/\n- Green Stripes: https://www.planetminecraft.com/skin/uwuu3/\n- White Hair: https://www.planetminecraft.com/skin/e-girl-5929294/\n- Green Jacket: https://www.planetminecraft.com/skin/grunge-5928255/\n- Camo Pants: https://www.planetminecraft.com/skin/e-girl-5881938/\n- Graphic Tee: https://www.planetminecraft.com/skin/plaids-5863534/\n- Crimson: the name in the picture is discra. Venin added it.\n\n# Capes\n- Art Institute of Chicago, CC0: https://www.artic.edu/open-access\n- Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org\n- NASA, JPL-Caltech and the Hubble and Webb telescopes (ESA, CSA, STScI): https://images.nasa.gov. NASA has nothing to do with YetiClient.\n- Pixel art by ansimuz, MatiasVME, Shepardskin, zwonky and Screaming Brain Studios, CC0: https://opengameart.org\n- Kenney, CC0: https://kenney.nl\n- Flags from Flagpedia, public domain: https://flagpedia.net\n\n# Resource packs and music\n- Resource packs come from Modrinth and belong to their authors: https://modrinth.com\n- The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it\n- Spotify links play in Spotify's own player: https://open.spotify.com\n- YouTube Music links play in YouTube's own player: https://music.youtube.com\n- Lyrics come from LRCLIB, where people add them for everyone. The words belong to whoever wrote them: https://lrclib.net\n\n# Auto mod in voice chat\n- Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine\n- The files are from onnx-community: https://huggingface.co/onnx-community/moonshine-tiny-ONNX\n- ONNX Runtime by Microsoft runs it, MIT licence: https://github.com/microsoft/onnxruntime\n\n# Ideas\nThese Minecraft mods gave ideas for YetiClient. None of their code is in it.\n- FireClient\n- Flashback and ReplayMod\n- Xaero's World Map\n- Shulker Box Tooltip\n- Distant Horizons\n- Simple Voice Chat\n\n# The game\nMiniblox is made by Miniblox Inc.: https://miniblox.io\n"});
+window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"Last changed on December 25, 2026\n\nYetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.\n\n# Not an official Miniblox thing\nYetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub or Google. Their names belong to them.\nMiniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula\n\n# Your age\nIf you are under 13, ask a parent or guardian to read this and agree for you before you use the online parts. Voice chat is only for people who are 13 or older.\n\n# Play fair\n- Don't use YetiClient to cheat, to bully people or to break Miniblox's rules.\n- If a planet or an event doesn't allow mods, turn the client off there. What happens on your Miniblox account is up to you.\n- Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.\n- No harassment, threats, hate or sexual content in voice chat.\n- Only rate places you really played, and only report things that really happened.\n- Don't spam players with kits or group invites, and don't put anything rude into a kit's name.\n\n# Reports and bans\nYou can report a player in the menu. Venin reads every report, and a report alone never bans anybody.\nSomebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports, suggestions, sending kits and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.\nVoice chat has an auto mod. It runs on your own computer and listens for slurs while you talk. Normal swearing is fine. The first three times you get a warning and are muted for 5 minutes, and after that voice chat is off for you for a week. Warnings are forgotten after 30 days without a new one. Don't change the client to get around it. It can make mistakes: if it got you wrong, say so on the Discord, and Venin takes it back.\nA ban never touches the rest of YetiClient, your files or your Miniblox account.\n\n# What Venin can do from the server\nSo there are no surprises, this is all of it:\n- post news and send a short message to everybody in a world\n- run events, and give or take back what you get from them\n- read reports, bug reports and suggestions, and answer suggestions\n- ban players from the online parts and see who is online\n- see who agreed to these terms, and when somebody took it back\n- delete ratings that aren't real\n- turn a mod off for everybody, for example when a Miniblox update broke it. You see a message with the reason, and it comes back by itself\nWhat the server can't do: run code on your computer, see your screen, your chat, your files or your passwords, or change your settings in any other way. If you turn Yeti Online off, none of this reaches you.\n\n# Events and badges\nThe capes, hats, name styles, emotes and badge colors from events are a thank you for being there, or a prize for winning. They are free, they aren't worth money and you can't sell or trade them. They can be taken back if somebody cheated to get them.\nIf you have Yeti Online off or you are banned from it, you can still use what you won, but only you see it.\n\n# Your own things\nSongs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.\nIf you send a suggestion, Venin may use the idea in YetiClient for free. There is no promise that it gets made.\nFor Spotify and YouTube Music, their own terms count. Signing in to Spotify needs Spotify Premium and your own free Spotify app.\n\n# What you may do with YetiClient\n- Use it for free, on as many computers as you like.\n- Make videos, streams and screenshots with it, also ones that earn money.\n- Share the link to it.\nWithout permission from Venin you may not sell it, upload it somewhere else, publish a changed copy of it, take out the credits or say that you made it. This doesn't take away rights the law gives you, and it doesn't cover the parts made by other people. Those have their own licences, see Credits.\n\n# Updates\nYetiClient looks for new versions on GitHub. If you let it into its folder, it can also install them. Both can be turned off on the GitHub page.\n\n# No promises\nYetiClient is free and you get it as it is, without a warranty. A Miniblox update can break it at any time, and the online parts can change or stop. As far as the law allows, Venin is not responsible for damage from using it, like lost replays or trouble with your account. Where the law doesn't allow a limit like that, there is none.\n\n# If this changes\nWhen something important changes in these terms or in the Privacy Policy, the client asks you again.\n\n# Questions\nAsk on the Discord: https://discord.gg/WgjUGPK3Gj\n","PRIVACY":"Last changed on December 25, 2026\n\nThere are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.\n\n# Stays on your computer\nYour settings, statistics, maps, waypoints, replays, songs, pictures and resource packs are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.\n- Chat Log: if you turn it on, the chat you see is saved there too, for as many days as you pick. You can delete a day or everything on its page.\n- Account Switcher: when you add an account, the extension keeps that account's Miniblox login (a cookie, not your password), its name, skin and rank. This is kept in the extension's own storage, where websites can't read it. It is only used to log you in to miniblox.io on this computer. Remove an account from the list to delete it, or remove the extension to delete all of them.\n\n# When you agree\nIf you agree to the terms and to this page, the Yeti server saves your player name, which version you agreed to and when. If you take it back, your client sends one last message and the server saves that time too. Only Venin can see this list. A scrambled copy of the random key from your browser is kept with it, so nobody else can take it back for you.\nThis is sent the first time you are in a world after agreeing, also when only voice chat is on. Saying no is not sent anywhere. The entry is deleted a year after you took it back, or sooner if you ask.\n\n# Yeti Online\nThis only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:\n- your player name, the way other players see it\n- the id of the world you are in, and which game or planet it belongs to\n- which skin, cape, hat and name style from the Cosmetics page you wear, how big the cape and the hat are, and when you start or stop an emote\n- a random key your browser made up, so nobody else can use your name at the same time\nOther YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is never sent.\nWho is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.\nWith Appear Offline on, the server also gets a scrambled form of your Miniblox account id, so friends with YetiClient see you as offline. It forgets that 5 minutes after you stop playing.\nYou can turn this off with the Yeti Online mod.\n\n# News, events and ratings\n- News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.\n- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners. What you got is also remembered in your browser, so it works with Yeti Online off or during a ban. Then only you see it.\n- Looking for prizes: with Yeti Online off, there is a button that asks the server once what you won. That sends your player name and the key from your browser.\n- Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.\n\n# Reports\nIf you report a player, the server saves their name, yours, the reason, what you wrote and where it happened. Only Venin can read reports. The player isn't told who reported them. Reports are deleted after 60 days.\n\n# Bug reports and suggestions\nIf you send one, the server saves your player name, what you wrote, a scrambled copy of the key from your browser and the day. With a bug report you can also send details: the version of YetiClient, your browser, which mods are on and the last errors. You see all of that before you send it, and you can leave it out. Only Venin can read them. Bug reports are deleted after 90 days, suggestions after a year.\n\n# Kits you send to somebody\nIf you send a kit to another player, the server saves the items in it, its name, your player name and theirs, until they delete it or for two weeks. Only that player can load it. You can turn off getting kits, or block a player, on the Kits page.\n\n# Bans and IP addresses\nEvery site you visit sees your IP address, and so does the Yeti server. It never saves the address itself. It turns it into a scrambled code that can't be read back without a secret key, and uses that code for two things:\n- Counting requests, to stop spam. Forgotten after a minute, or after a day at most for things like reports.\n- Bans. For up to a day, the server remembers in its memory which name, browser key and connection belong together, all of them scrambled except the name. Only when somebody is banned or reported is that saved with the ban or the report.\nA ban is saved with the player name, the reason, when it ends and those codes. It is deleted 30 days after it ended, or right away when it is taken back.\n\n# Voice chat\nVoice chat is off until you turn it on. While it is on, it sends these to a relay:\n- your voice, while you are talking\n- your player name, where you are and which players are near you\n- a code made from the id of your world\n- the name and password of a voice group, if you use one, and who you invite to it\n- a random key your browser made up\nThe relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key, and which world you were in last, so a ban can reach you right away. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.\n\n# The auto mod in voice chat\nWhile you talk in voice chat, a small speech model in your own browser listens for slurs. It only listens to you, not to the others. Nothing you say is saved or sent for this, not as sound and not as text.\nIf it hears a slur, your browser tells the relay that there was one, but not what was said. Then this is saved: your player name, the scrambled copy of your voice key, how many warnings you have, when the last one was, and when a mute or a ban ends. Venin can see that list and take a warning back. An entry is deleted 30 days after the last warning or after the ban ended.\nThe speech model is about 24 MB. Your browser downloads it from GitHub the first time you talk to somebody, and keeps it.\n\n# Music\n- Spotify links play in Spotify's own player, with Spotify's cookies.\n- If you sign in to your Spotify account, you do that on Spotify's own page. YetiClient never sees your password. The sign-in is saved in your browser and only goes to Spotify, never to the Yeti server. Sign out on the Music page to delete it. You can also take it back in your Spotify account under Manage apps.\n- YouTube Music links play in YouTube's own player, with YouTube's cookies. YouTube's terms and Google's privacy policy count for it: https://www.youtube.com/t/terms and https://policies.google.com/privacy\n- Lyrics come from LRCLIB (lrclib.net). While the lyrics page or the Lyrics mod is on, the client sends it the name, artist and length of the song you play, or what you type into its search. Nothing else about you goes along, but like every site it sees your IP address.\nNothing from Spotify, YouTube or LRCLIB is loaded before you use it.\n\n# Other sites the client talks to\n- GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.\n- Modrinth (modrinth.com): when you open Resource Packs. It gets what you search for.\nThe Yeti server runs at Render (render.com). What it has to remember, and the voice relay, are at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.\n\n# Children\nIf you are under 13, a parent or guardian has to agree before you use the online parts, and voice chat is not for you yet. Parents can ask on the Discord what is stored about their child and have it deleted.\n\n# Your rights\nThe online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.\nYou can ask what is stored about you and have it deleted. Rewards, ratings, reports, suggestions, kits and the note that you agreed go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.\n\n# Who is responsible\nVenin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj\n","COPYRIGHT":"Copyright (c) 2026 Venin. All rights reserved.\n\nThis covers YetiClient and the smaller Yeti extensions: the code, the menus, the Yeti, and the capes, hats and backgrounds in the Yeti groups.\n\n# The source code\nAll of YetiClient is open to read, the installed files too. Nothing in it is scrambled. It's also on GitHub, where you can build it yourself: https://github.com/Veninyt/YetiClient\nBeing able to read it doesn't make it free to take. The rules are here: https://github.com/Veninyt/YetiClient/blob/main/LICENSE\n\n# You need permission to\n- sell any of it\n- upload it somewhere else, or publish a changed copy\n- use its code or art in your own project\n- scramble it, rename things in it or have it rewritten, and pass that on\n- take out the credits, a copyright notice or the marks in the code, or say that you made it\nAsk Venin on the Discord: https://discord.gg/WgjUGPK3Gj\n\n# When somebody copies it anyway\nVenin can report the copy to GitHub, the Chrome Web Store, Discord or wherever it is and have it taken down. Did you find one? Send the link on the Discord.\n\n# What doesn't belong to Venin\nSome art and animations come from other people, and some of it is free for everybody. They are all listed under Credits. Nothing on this page changes their licences.\nMiniblox, its textures, sounds and characters belong to Miniblox Inc. The client doesn't come with any of them, it only shows what the game has loaded already.\nResource packs, songs and player skins belong to the people who made them.\n\n# Is something of yours in here?\nWrite on the Discord what it is and where you found it. If it shouldn't be in here, it will be taken out.\n","CREDITS":"YetiClient is made by Venin. Copyright (c) 2026 Venin. All rights reserved.\nThe things below are by other people and stay theirs.\n\n# Emotes\n- Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app\n- Carnegie Mellon University: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.\n- Bruce Hahne turned the Carnegie Mellon recordings into BVH files: https://github.com/una-dinosauria/cmu-mocap\n\n# Effect icons\n- VoxeLibre, based on Pixel Perfection by XSSheep: https://github.com/VoxeLibre/VoxeLibre\n- Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/\n- The pictures are unchanged. You can use them too, under the same licence. They are in the folder \"licences\" of the extension.\n\n# Skins\n- kokumei on Planet Minecraft, free to use with credit: https://www.planetminecraft.com/member/kokumei/\n- That is every skin except Crimson. They are the skins from these pages, unchanged:\n- Spider Zip: https://www.planetminecraft.com/skin/y2k-6098110/\n- Rugby Stripes: https://www.planetminecraft.com/skin/y2k-6092235/\n- Bunny Knit: https://www.planetminecraft.com/skin/bunny-6100850/\n- Purple Star: https://www.planetminecraft.com/skin/plaids-5933540/\n- Ginger Cardigan: https://www.planetminecraft.com/skin/aesthetic-6099136/\n- Skull Tee: https://www.planetminecraft.com/skin/skull-5863453/\n- Bones Zip: https://www.planetminecraft.com/skin/skeleton-5863460/\n- Tech Fleece: https://www.planetminecraft.com/skin/tech-fleece-5878714/\n- Star Belt: https://www.planetminecraft.com/skin/star-5878733/\n- Green Stripes: https://www.planetminecraft.com/skin/uwuu3/\n- White Hair: https://www.planetminecraft.com/skin/e-girl-5929294/\n- Green Jacket: https://www.planetminecraft.com/skin/grunge-5928255/\n- Camo Pants: https://www.planetminecraft.com/skin/e-girl-5881938/\n- Graphic Tee: https://www.planetminecraft.com/skin/plaids-5863534/\n- Crimson: the name in the picture is discra. Venin added it.\n\n# Capes\n- Art Institute of Chicago, CC0: https://www.artic.edu/open-access\n- Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org\n- NASA, JPL-Caltech and the Hubble and Webb telescopes (ESA, CSA, STScI): https://images.nasa.gov. NASA has nothing to do with YetiClient.\n- Pixel art by ansimuz, MatiasVME, Shepardskin, zwonky and Screaming Brain Studios, CC0: https://opengameart.org\n- Kenney, CC0: https://kenney.nl\n- Flags from Flagpedia, public domain: https://flagpedia.net\n\n# Resource packs and music\n- Resource packs come from Modrinth and belong to their authors: https://modrinth.com\n- The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it\n- Spotify links play in Spotify's own player: https://open.spotify.com\n- YouTube Music links play in YouTube's own player: https://music.youtube.com\n- Lyrics come from LRCLIB, where people add them for everyone. The words belong to whoever wrote them: https://lrclib.net\n\n# Auto mod in voice chat\n- Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine\n- The files are from onnx-community: https://huggingface.co/onnx-community/moonshine-tiny-ONNX\n- ONNX Runtime by Microsoft runs it, MIT licence: https://github.com/microsoft/onnxruntime\n\n# Ideas\nThese Minecraft mods gave ideas for YetiClient. None of their code is in it.\n- FireClient\n- Flashback and ReplayMod\n- Xaero's World Map\n- Shulker Box Tooltip\n- Distant Horizons\n- Simple Voice Chat\n\n# The game\nMiniblox is made by Miniblox Inc.: https://miniblox.io\n"});
 
 // src/mods/legal.js
 /*
@@ -2736,6 +2740,95 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
 
 ;
 
+// src/mods/fixes.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.__fixes) return;
+    Y.__fixes = true;
+    const G = () => Y.game();
+    let hover = null, screens = null, looking = false;
+
+    async function find() {
+        looking = true;
+        screens = await Y.part(v => typeof v === 'object' && typeof v.displayGuiScreen === 'function' && 'currentScreen' in v);
+        hover = await Y.part(v => typeof v === 'object' && 'hoveredSlot' in v && 'hoveredItemStack' in v);
+        if (!screens) looking = false;
+    }
+
+    let last = [], late = 0;
+    function look() {
+        const p = G().player, inv = p.inventory, out = [p.openContainer, inv.currentItem];
+        const add = s => { if (s) out.push(s, s.stackSize, s.itemDamage); else out.push(null); };
+        add(inv.itemStack);
+        for (const list of [inv.main, inv.armor, inv.offHand, inv.extra]) if (list) for (const s of list) add(s);
+        for (const s of (p.openContainer && p.openContainer.inventorySlots) || []) add(s.getStack());
+        return out;
+    }
+    const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+    function hookInfo(info) {
+        if (info.__ytInv || typeof info.touchInventory !== 'function') return;
+        const touch = info.touchInventory;
+        const mine = function () {
+            let now = null;
+            try { if (info.menus.isOpen('inventory')) now = look(); } catch (e) {}
+            if (now && same(now, last)) {
+                if (!late) late = setTimeout(() => { late = 0; touch.call(info); }, 250);
+                return;
+            }
+            last = now || [];
+            clearTimeout(late); late = 0;
+            return touch.apply(this, arguments);
+        };
+        Object.defineProperty(info, 'touchInventory', { value: mine, configurable: true, writable: true });
+        Object.defineProperty(info, '__ytInv', { value: true });
+    }
+    function hookScreen(s) {
+        let C = s; while (C && !Object.prototype.hasOwnProperty.call(C, 'hotbarSwapReact')) C = Object.getPrototypeOf(C);
+        if (!C || C.__ytInv) return;
+        for (const k of ['hotbarSwapReact', 'offhandSwapReact', 'dropHoveredReact']) {
+            const move = C[k]; if (typeof move !== 'function') continue;
+            C[k] = function (slot) {
+                const out = move.apply(this, arguments);
+                try {
+                    if (hover && hover.hoveredSlot && hover.hoveredSlot === slot) hover.hoveredItemStack = slot.getStack();
+                    G().info.touchInventory();
+                } catch (e) { Y.WARN('inventory', e); }
+                return out;
+            };
+        }
+        Object.defineProperty(C, '__ytInv', { value: true });
+    }
+
+    function letGo() {
+        const g = G(), c = g && g.controller, p = g && g.player; if (!c || !g.info || !Y.inWorld()) return;
+        g.info.shiftDown = g.info.altDown = false;
+        try {
+            if (typeof c.leftClick === 'function') c.leftClick(true);
+            c.rightClick = c.rightClickInitial = false;
+            if (p.isUsingItem()) c.onStoppedUsingItem(p);
+        } catch (e) { Y.WARN('let go', e); }
+    }
+    window.addEventListener('blur', letGo);
+
+    Y.on('tick', () => {
+        const g = G(); if (!g || !g.info || !Y.inWorld()) return;
+        if (!looking) find();
+        hookInfo(g.info);
+        if (screens && screens.currentScreen) hookScreen(screens.currentScreen);
+    });
+})();
+
+;
+
 // src/mods/ping.js
 /*
  * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
@@ -3122,6 +3215,34 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     Y.on('tick', () => { if (Y.mods.isOn('fullbright') && Y.inWorld() && (!fb.pinned.length || (fb.mats < 6 && ++fb.retry % 20 === 0))) fbApply(true); });
 
     const left = { box: null, hand: null };
+    const TURNS = [(x, y) => [-x, y], (x, y) => [y, x], (x, y) => [-y, -x]];
+    const SPINS = [[-1, 0, 0, 1], [0, 1, 1, 0], [0, -1, -1, 0]];
+    const turnOf = new WeakMap();
+    function turn(geo) {
+        if (turnOf.has(geo)) return turnOf.get(geo);
+        const p = geo.attributes.position.array, spots = new Set(), key = (x, y) => Math.round(x * 64) + ',' + Math.round(y * 64);
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < p.length; i += 3) { spots.add(key(p[i], p[i + 1])); lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); }
+        let best = 0, most = -1;
+        const block = lo > -0.01, step = 3 * Math.max(1, Math.floor(p.length / 90000));
+        if (!block) TURNS.forEach((f, n) => {
+            let hit = 0;
+            for (let i = 0; i < p.length; i += step) if (spots.has(key(...f(p[i], p[i + 1])))) hit++;
+            if (hit > most * 1.05) { most = hit; best = n; }
+        });
+        const [a, b, c, d] = SPINS[best], r = { a, b, c, d, x: block ? lo + hi : 0 };
+        turnOf.set(geo, r); return r;
+    }
+    function turnItem(m, on) {
+        const geo = m && m.isMesh && m.geometry;
+        if (!on) { if (m.__ytTurned) { delete m.updateMatrix; delete m.__ytTurned; m.updateMatrix(); } return; }
+        if (!geo || !geo.attributes.position || m.__ytTurned === geo) return;
+        const t = turn(geo), flip = m.matrix.clone().set(t.a, t.b, 0, t.x, t.c, t.d, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+        delete m.updateMatrix; const update = m.updateMatrix;
+        m.updateMatrix = function () { update.call(this); this.matrix.multiply(flip); };
+        m.__ytTurned = geo; m.updateMatrix();
+    }
+    const turnAll = on => { for (const g of [left.hand && left.hand.item, left.hand && left.hand.offHandGroup]) if (g) g.traverse(m => turnItem(m, on)); };
     function swapHands() {
         const hd = overlayGroups(), cam = hd && Ex.hand && Ex.hand.camera; if (!cam || left.hand === hd || !hd.offHandSwing) return;
         swapBack();
@@ -3129,13 +3250,57 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         box.scale.x = -1; cam.add(box); box.add(hd, hd.offHandSwing);
     }
     function swapBack() {
+        turnAll(false);
         const { box, hand } = left; left.box = left.hand = null; if (!box) return;
         const cam = box.parent; if (cam) cam.add(hand, hand.offHandSwing);
         box.removeFromParent();
     }
+
+    const body = { model: null };
+    const myModel = () => { try { const g = G(), me = g.world.entities.get(g.player.id); return me && me.mesh && me.mesh.leftHand && me.mesh.rightHand ? me.mesh : null; } catch (e) { return null; } };
+    function sideArm(m, on) {
+        const main = on ? m.leftShoulderJoint : m.rightShoulderJoint, off = on ? m.rightShoulderJoint : m.leftShoulderJoint;
+        if (m.rightHand.parent !== main) main.add(m.rightHand);
+        if (m.leftHand.parent !== off) off.add(m.leftHand);
+        m.rightHand.scale.x = on ? -1 : 1; m.leftHand.scale.x = on ? 1 : -1;
+        m.rightHand.traverse(o => turnItem(o, on));
+    }
+    function trade(a, b) {
+        const { x, y, z } = a.rotation;
+        a.rotation.set(b.rotation.x, -b.rotation.y, -b.rotation.z); b.rotation.set(x, -y, -z);
+    }
+    function swapArms(m) {
+        if (body.model === m) return;
+        armsBack(); body.model = m;
+        const { swingArm, usingOffHand, render } = m;
+        m.swingArm = function (hand) {
+            const flip = () => { [this.punchingT, this.leftPunchingT] = [this.leftPunchingT, this.punchingT]; };
+            flip(); swingArm.call(this, hand); flip();
+        };
+        m.usingOffHand = function () { return !usingOffHand.call(this); };
+        m.render = function (...a) {
+            const e = this.entity, hitting = e.punching;
+            if (hitting) { if (this.leftPunchingT >= 1) this.leftPunchingT = 0; e.punching = false; }
+            let res;
+            try { res = render.apply(this, a); } finally { e.punching = hitting; }
+            const gun = this.item && this.item.getWeaponConfig && this.item.getWeaponConfig();
+            if (gun) { trade(this.leftShoulder, this.rightShoulder); trade(this.leftElbowJoint, this.rightElbowJoint); }
+            return res;
+        };
+    }
+    function armsBack() {
+        const m = body.model; body.model = null; if (!m) return;
+        delete m.swingArm; delete m.usingOffHand; delete m.render;
+        sideArm(m, false);
+    }
     Y.define({ id: 'lefthand', name: 'Left Hand', item: 'iron_sword', cat: 'visual', defaultOn: false, desc: 'Hold your items in your left hand. The offhand goes to the right.',
-        enable() { swapHands(); }, disable() { swapBack(); } });
+        enable() { swapHands(); }, disable() { swapBack(); armsBack(); } });
     Y.on('tick', () => { if (Y.mods.isOn('lefthand') && Y.inWorld()) swapHands(); });
+    Y.on('frame', () => {
+        if (left.box) turnAll(true);
+        const m = Y.mods.isOn('lefthand') && Y.inWorld() && myModel();
+        if (m) { swapArms(m); sideArm(m, true); }
+    });
 
     const ov = { fire: false, wall: false, on: null };
     function overlayGroups() {
@@ -5349,6 +5514,10 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
                 for (const n in x.r) { add(neck, H, x.b, n, look.hat.atlas, x.r[n], true, 0.01); Object.assign(out[out.length - 1], { fit, nq: x.q ? mul(H, x.q) : H }); }
             }
         }
+        for (const p of look.props || []) for (const x of p.look.boxes) for (const n in x.r) {
+            add(p.o, p.q, x.b, n, p.look.atlas, x.r[n], true, 0);
+            if (x.q) Object.assign(out[out.length - 1], { fit: a => plus(x.at, turn(x.q, a[0], a[1], a[2])), nq: mul(p.q, x.q) });
+        }
         return out;
     }
 
@@ -7081,6 +7250,14 @@ window.__YETI__ && (window.__YETI__.capeData = [
         g.setIndex(idx); g.computeVertexNormals();
         return g;
     }
+    function solid(b, m) {
+        const C = THREE, head = m.meshes && m.meshes.head, skin = head && head.material; if (!C || !skin || !skin.map) return null;
+        const tex = new C.Texture(b.atlas); tex.magFilter = tex.minFilter = 1003; tex.generateMipmaps = false; tex.colorSpace = skin.map.colorSpace; tex.needsUpdate = true;
+        const mat = skin.clone(); mat.map = tex; mat.side = 2; mat.alphaTest = 0.5; mat.transparent = false; mat.needsUpdate = true;
+        const mesh = new C.Mesh(hatGeometry(C, b), mat); mesh.castShadow = true;
+        litLike(mesh, () => m.meshes && m.meshes.head);
+        return mesh;
+    }
     function dropHat(m) {
         const s = HATS_ON.get(m); if (!s) return;
         HATS_ON.delete(m);
@@ -7093,12 +7270,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
         if (!d || !m.headPivot || !head) { dropHat(m); return; }
         let s = HATS_ON.get(m);
         if (!s) {
-            const C = THREE, b = Y.hatData.build(d), skin = head.material;
-            if (!skin || !skin.map) return;
-            const tex = new C.Texture(b.atlas); tex.magFilter = tex.minFilter = 1003; tex.generateMipmaps = false; tex.colorSpace = skin.map.colorSpace; tex.needsUpdate = true;
-            const mat = skin.clone(); mat.map = tex; mat.side = 2; mat.alphaTest = 0.5; mat.transparent = false; mat.needsUpdate = true;
-            const mesh = new C.Mesh(hatGeometry(C, b), mat); mesh.castShadow = true;
-            litLike(mesh, () => m.meshes && m.meshes.head);
+            const b = Y.hatData.build(d), mesh = solid(b, m); if (!mesh) return;
             if (!me) onlyIf(mesh, () => seen(m) && !m.lodFar);
             HATS_ON.set(m, s = { mesh, id, look: b, theirs: null });
         }
@@ -7597,7 +7769,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
         });
     }
     Y.on('earned', () => { styleCss(); syncCape(); syncHat(); redraw(); if (Y.online) Y.emit('equip', 'cape'); });
-    Y.cosmetics = { capes: CAPES, hats: HATS, equip, wear, wearHat, wearSkin, sync: syncCape, onCapes: CAPES_ON, onHats: HATS_ON, outfit, shown, event: EVENT, preview };
+    Y.cosmetics = { capes: CAPES, hats: HATS, equip, wear, wearHat, wearSkin, sync: syncCape, onCapes: CAPES_ON, onHats: HATS_ON, outfit, shown, event: EVENT, preview, solid };
 })();
 
 ;
@@ -7928,7 +8100,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     {"id":"dance-arm-pump","name":"Arm Pump","group":"dance","n":40,"loops":5},
     {"id":"moonwalk","name":"Moonwalk","group":"dance","n":20,"loops":4},
     {"id":"dab","name":"Dab","group":"dance","n":39},
-    {"id":"guitar-playing","name":"Air Guitar","group":"dance","n":80,"loops":2},
+    {"id":"guitar-playing","name":"Guitar","group":"dance","n":80,"loops":2},
     {"id":"drumming","name":"Drums","group":"dance","n":81,"loops":2},
     {"id":"singing","name":"Sing","group":"dance","n":80},
     {"id":"greeting","name":"Wave","group":"chat","n":99},
@@ -8173,6 +8345,310 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
 
 ;
 
+// src/data/emote-props.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.propData) return;
+    const WOOD = '#8f6537', DARK = '#4a3320', IRON = '#d3d8de', STEEL = '#8a919b', BLACK = '#24262d', WHITE = '#eceff2', RED = '#b8322e', GOLD = '#e3b341', STONE = '#7d7f82';
+    const handle = (B, a, b, c = WOOD, t = 0.6) => B.box(-t, -t, -b, t, t, -a, c);
+    const KEY = (n, x, y, w) => n === 'top' ? (x % 2 ? '#1c1d22' : '#f3f1ea') : '#d8d4c8';
+
+    const MAKE = {
+        pickaxe(B) { handle(B, -3, 13); B.box(-0.7, -4.5, -13.6, 0.7, 4.5, -11.4, IRON); B.box(-0.65, -6.5, -12.4, 0.65, -4.5, -10, STEEL); B.box(-0.65, 4.5, -12.4, 0.65, 6.5, -10, STEEL); },
+        axe(B) { handle(B, -3, 13); B.box(-0.6, -5, -13.4, 0.6, 1.4, -10, IRON); B.box(-0.5, -6, -14.2, 0.5, -4.6, -9, WHITE); },
+        shovel(B) { handle(B, -9, 11); B.box(-2, -0.7, -18, 2, 0.7, -11, IRON); B.box(-1.4, -0.6, -19, 1.4, 0.6, -18, STEEL); B.box(-2, -0.6, 8.4, 2, 0.6, 9.6, DARK); },
+        hammer(B) { handle(B, -2, 9); B.box(-1.5, -3.2, -11, 1.5, 3.2, -8, STEEL); B.box(-1.7, -4, -11.2, 1.7, -3.2, -7.8, IRON); },
+        sledge(B) { handle(B, -6, 14, DARK, 0.8); B.box(-3, -5, -20, 3, 5, -14, STEEL); B.box(-3.3, -5.4, -19, 3.3, -4.4, -15, GOLD); B.box(-3.3, 4.4, -19, 3.3, 5.4, -15, GOLD); },
+        wrench(B) { handle(B, -2, 7, STEEL); B.box(-0.6, -1.8, -9, 0.6, -0.7, -6.6, IRON); B.box(-0.6, 0.7, -9, 0.6, 1.8, -6.6, IRON); },
+        sword(B) { handle(B, -2.6, 1.6, DARK); B.box(-0.8, -0.8, 2.4, 0.8, 0.8, 3.6, GOLD); B.box(-0.8, -3, -2.8, 0.8, 3, -1.6, GOLD); B.box(-0.35, -1.3, -17, 0.35, 1.3, -2.8, '#8fe3df'); B.box(-0.3, -0.7, -18.6, 0.3, 0.7, -17, '#d8fbf8'); },
+        staff(B) { handle(B, -17, 17, '#7a4b2a', 0.7); for (const z of [-17.4, 15.4]) B.box(-0.95, -0.95, z, 0.95, 0.95, z + 2, GOLD); },
+        spear(B) { handle(B, -11, 14); B.box(-0.5, -1.4, -17, 0.5, 1.4, -14, IRON); B.box(-0.4, -0.7, -19.4, 0.4, 0.7, -17, WHITE); B.box(-0.8, -0.8, -14, 0.8, 0.8, -12.6, RED); },
+        wizard(B) { handle(B, -14, 13, '#5b3a22', 0.8); B.box(-1.8, -1.8, -17.4, 1.8, 1.8, -13.8, '#9a5cff'); B.box(-1.1, -1.1, -18.4, 1.1, 1.1, -12.8, '#d7b8ff'); },
+        torch(B) { handle(B, -3, 7); B.box(-1, -1, -9.4, 1, 1, -7, '#ffb52e'); B.box(-0.6, -0.6, -10.6, 0.6, 0.6, -9.4, '#fff2a8'); },
+        light(B) { handle(B, -2, 1, BLACK, 0.7); B.box(-0.9, -0.9, -8, 0.9, 0.9, -1, '#ff7a1c'); B.box(-0.6, -0.6, -8.6, 0.6, 0.6, -8, '#ffd9a8'); },
+        rod(B) { handle(B, -5, 2, DARK, 0.7); handle(B, 2, 20, WOOD, 0.4); B.box(-1.2, 0.6, -1.4, 1.2, 2.6, 0.8, STEEL); B.box(-0.12, -0.3, -20, 0.12, -0.1, -2, WHITE); B.box(-0.12, -10, -20.2, 0.12, 0, -20, WHITE); B.box(-0.6, -11.4, -20.7, 0.6, -10, -19.5, RED); },
+        fish(B) { B.box(-1.2, -2.2, -7, 1.2, 2.2, 1, '#6c8fa8'); B.box(-1, -1.6, -9, 1, 1.6, -7, '#7ea3bd'); B.box(-0.4, -2.8, 1, 0.4, 2.8, 3.6, '#4f7189'); B.box(-1.25, 0.4, -7.8, 1.25, 1.2, -7, BLACK); B.box(-0.9, -2.5, -6, 0.9, -2.1, 0, '#d9e4ea'); },
+        club(B) { handle(B, -2, 2, BLACK, 0.6); handle(B, 2, 17, IRON, 0.35); B.box(-0.8, -3, -18.4, 0.8, 0.6, -16.8, STEEL); },
+        bat(B) { handle(B, -2.4, 3, WOOD, 0.6); B.box(-0.9, -0.9, 2.2, 0.9, 0.9, 3, WOOD); handle(B, 3, 8, '#b98a52', 0.95); handle(B, 8, 16, '#c79a61', 1.35); },
+        mic(B) { handle(B, -2.6, 2.6, BLACK, 0.75); B.box(-1.4, -1.4, -5.4, 1.4, 1.4, -2.6, (n, x, y) => (x + y) % 2 ? '#a9adb5' : '#7c8089'); B.box(-0.9, -0.9, -2.8, 0.9, 0.9, -2.2, GOLD); },
+        phone(B) { B.box(-1.4, -0.5, -3.2, 1.4, 0.3, 2.4, n => n === 'top' ? '#7fd0ff' : '#1d1f26', { flat: true }); B.box(-0.9, -0.62, -2.8, -0.2, -0.5, -2.1, STEEL); },
+        baton(B) { B.box(-0.6, -0.6, -0.6, 0.6, 0.6, 2, DARK); handle(B, 0, 9, WHITE, 0.25); },
+        can(B) { B.box(-2.6, -6, -6, 2.6, -1, 1, '#4c8a6b'); B.box(-0.6, -1, -4.6, 0.6, 0.6, -3.6, '#3a6d54'); B.box(-0.6, -1, -0.6, 0.6, 0.6, 0.6, '#3a6d54'); B.box(-0.6, 0, -4.6, 0.6, 0.8, 0.6, '#3a6d54'); B.box(-0.7, -4, -10, 0.7, -2.7, -6, '#4c8a6b'); B.box(-1.4, -4.2, -11, 1.4, -1.6, -10, '#7fb79b'); },
+        apple(B) { B.box(-1.7, -1.7, -3.2, 1.7, 1.7, 0.2, '#c8252b'); B.box(-0.3, -0.3, -4.2, 0.3, 0.3, -3.2, DARK); B.box(0.3, -0.3, -4, 1.4, 0.3, -3.4, '#5aa33a'); },
+        bottle(B) { B.box(-1.4, -1.4, -3, 1.4, 1.4, 2.6, '#5ec2e8'); B.box(-0.8, -0.8, -5, 0.8, 0.8, -3, '#c9eefb'); B.box(-0.95, -0.95, -5.8, 0.95, 0.95, -5, RED); },
+        fork(B) { handle(B, -2, 3, IRON, 0.3); B.box(-0.8, -0.2, -4, 0.8, 0.2, -3, IRON); for (const x of [-0.8, -0.15, 0.5]) B.box(x, -0.2, -5.6, x + 0.3, 0.2, -4, IRON); },
+        toothbrush(B) { handle(B, -2.5, 4, '#39a0e0', 0.35); B.box(-0.4, 0.3, -4, 0.4, 1.1, -2, WHITE); },
+        comb(B) { B.box(-0.35, -0.6, -4.6, 0.35, 0.4, 2, BLACK); for (let z = -4.4; z < 0; z += 0.9) B.box(-0.3, 0.4, z, 0.3, 1.6, z + 0.45, BLACK); },
+        chalk(B) { handle(B, -0.6, 1.8, WHITE, 0.35); },
+        pen(B) { handle(B, -2, 1.4, '#2c5fc4', 0.3); handle(B, 1.4, 2, GOLD, 0.2); },
+        camera(B) { B.box(-2, -0.6, -4, 2, 3.4, 3, BLACK); B.box(-1.2, 0.2, -6.4, 1.2, 2.6, -4, STEEL); B.box(-0.8, 0.6, -6.6, 0.8, 2.2, -6.4, '#7fd0ff'); B.box(-0.6, 3.4, -2.4, 0.6, 4.6, 1, '#33363f'); B.box(1.2, 2.4, -4.1, 1.7, 2.9, -3.9, RED); },
+        swatter(B) { handle(B, -2, 9, WHITE, 0.3); B.box(-2.4, -0.25, -14, 2.4, 0.25, -9, (n, x, y) => (x + y) % 2 ? '#e3573f' : '#b53f2c'); },
+        stick(B) { handle(B, -2.4, 9, '#d8b17a', 0.35); B.box(-0.55, -0.55, -10, 0.55, 0.55, -9, '#eccf9f'); },
+        snowball(B) { B.box(-1.4, -1.4, -2, 1.4, 1.4, 0.8, '#f5fbff'); },
+        baseball(B) { B.box(-1.1, -1.1, -1.6, 1.1, 1.1, 0.6, (n, x) => x === 1 ? '#d5433c' : WHITE); },
+        basketball(B) { B.box(-2.8, -4, -3.4, 2.8, 1.6, 2.2, (n, x, y, w, h) => x === (w >> 1) || y === (h >> 1) ? '#3b2418' : '#dc7430'); },
+        frisbee(B) { B.box(-3, -0.4, -5, 3, 0.4, 1, (n, x, y, w, h) => (x === 0 || x === w - 1) && (y === 0 || y === h - 1) ? null : n === 'top' && x > 1 && x < w - 2 && y > 1 && y < h - 2 ? WHITE : '#2f9ae0'); },
+        bow(B) { B.box(-0.6, -0.7, -3, 0.6, 0.7, 3, DARK); for (const s of [-1, 1]) { B.box(-0.5, -0.2, s > 0 ? 3 : -7, 0.5, 1, s > 0 ? 7 : -3, WOOD); B.box(-0.5, 1, s > 0 ? 7 : -10.4, 0.5, 2.6, s > 0 ? 10.4 : -7, WOOD); } B.box(-0.12, 2.5, -10, 0.12, 2.75, 10, WHITE); },
+        oar(B, i) { const s = i.left ? -1 : 1; B.box(s > 0 ? -4 : -14, -0.6, -0.6, s > 0 ? 14 : 4, 0.6, 0.6, WOOD, { rz: s * -22, at: [0, 0, 0] }); B.box(s > 0 ? 14 : -20, -0.4, -1.8, s > 0 ? 20 : -14, 0.4, 1.8, '#a87a45', { rz: s * -22, at: [0, 0, 0] }); },
+
+        barbell(B) { B.box(-16, -0.5, -0.5, 16, 0.5, 0.5, STEEL); for (const s of [-1, 1]) { B.box(s > 0 ? 12 : -13.6, -4.4, -4.4, s > 0 ? 13.6 : -12, 4.4, 4.4, BLACK); B.box(s > 0 ? 13.6 : -14.8, -3, -3, s > 0 ? 14.8 : -13.6, 3, 3, RED); } },
+        crate(B) { B.box(-5, -4.6, -5, 5, 5, 5, (n, x, y, w) => n === 'top' && x >= (w >> 1) - 1 && x <= (w >> 1) ? '#d9c08c' : (n === 'front' || n === 'back') && y < 3 && x >= (w >> 1) - 1 && x <= (w >> 1) ? '#d9c08c' : '#b98d56'); },
+        wheel(B) { for (const s of [-1, 1]) { B.box(-3, s * 4 - 0.6, -0.6, 3, s * 4 + 0.6, 0.6, BLACK); B.box(s * 4 - 0.6, -3, -0.6, s * 4 + 0.6, 3, 0.6, BLACK); for (const t of [-1, 1]) B.box(s * 3.3 - 0.7, t * 3.3 - 0.7, -0.6, s * 3.3 + 0.7, t * 3.3 + 0.7, 0.6, BLACK); } B.box(-3.6, -0.5, -0.4, 3.6, 0.5, 0.4, STEEL); B.box(-1.1, -1.1, -0.7, 1.1, 1.1, 0.7, RED); },
+        pole(B) { B.box(-26, -0.5, -0.5, 26, 0.5, 0.5, '#d9c9a4'); for (const x of [-26, 23]) B.box(x, -0.7, -0.7, x + 3, 0.7, 0.7, RED); },
+        guitar(B) {
+            B.box(-6, -4, -1.2, 4, 3.6, 1.2, '#c4571f'); B.box(-8.4, -3, -1.15, -6, 2.6, 1.15, '#a8461a'); B.box(4, -3.2, -1.15, 5.4, 2.8, 1.15, '#a8461a');
+            B.box(-3.4, -1.6, -1.35, -0.2, 1.4, -1.2, BLACK); B.box(-19, -0.9, -1, -8.4, 0.7, 0.4, DARK); B.box(-22.6, -1.5, -0.9, -19, 1.3, 0.3, BLACK); B.box(-20, -0.4, -1.5, 3, 0.2, -1.35, WHITE);
+        },
+        violin(B) { B.box(-2.4, -0.9, -9, 2.4, 0.9, -5.6, '#a5521f'); B.box(-1.7, -0.85, -5.8, 1.7, 0.85, -4.4, '#8f4519'); B.box(-2.1, -0.9, -4.6, 2.1, 0.9, -1.8, '#a5521f'); B.box(-0.5, 0.2, -4, 0.5, 1.1, 4, BLACK); B.box(-0.8, -0.2, 4, 0.8, 1, 6, DARK); },
+        ropeUp(B) { B.box(-0.6, -14, -0.6, 0.6, 46, 0.6, (n, x, y) => y % 3 ? '#c9a66b' : '#a07f4a'); B.box(-1, -15.4, -1, 1, -14, 1, '#a07f4a'); },
+        ropeOut(B) { B.box(-0.6, -0.6, -46, 0.6, 0.6, 9, (n, x, y) => (x + y) % 3 ? '#c9a66b' : '#a07f4a'); B.box(-1.1, -1.1, -23, 1.1, 1.1, -21, RED); },
+
+        kit(B, i) {
+            const g = -i.h;
+            B.box(-5.5, g + 1, -11, 5.5, g + 11, -4, (n, x, y, w, h) => n === 'front' || n === 'back' ? (x < 1 || y < 1 || x > w - 2 || y > h - 2 ? '#c02b2b' : WHITE) : '#c02b2b');
+            const drum = (x, y, z, r, t) => { B.box(x - r, y - t, z - r, x + r, y, z + r, n => n === 'top' ? '#f4f1e8' : '#c02b2b'); B.box(x - r - 0.2, y - 0.7, z - r - 0.2, x + r + 0.2, y - 0.1, z + r + 0.2, STEEL, { skip: ['top', 'bottom'] }); };
+            drum(-4, -2, -3.4, 3, 3); drum(4, -2, -3.4, 3, 3); drum(-10, -4, 0, 3.4, 3.4); drum(10.4, -5, 1, 4, 7);
+            for (const x of [-13, 13]) { B.box(x - 0.3, g, -6.3, x + 0.3, 3.4, -5.7, STEEL); B.box(x - 4, 3.4, -10, x + 4, 3.9, -2, GOLD); B.box(x - 0.6, 3.9, -6.6, x + 0.6, 4.5, -5.4, STEEL); }
+            for (const [x, z] of [[-10, 0], [10.4, 1]]) B.box(x - 0.4, g, z - 0.4, x + 0.4, -6, z + 0.4, STEEL);
+        },
+        piano(B, i) {
+            const g = -i.h; B.box(-14, -3, -4, 14, -1.4, 3, KEY); B.box(-15, -5, -5, 15, -3, 3.4, BLACK); B.box(-15, g, -10, 15, 10, -4, BLACK); B.box(-15.6, 10, -10.6, 15.6, 11, -3.4, '#33363f');
+            for (const x of [-15, 13.4]) B.box(x, g, 1.6, x + 1.6, -5, 3.2, BLACK); B.box(-4, 2, -4, 4, 7, -3.4, '#f7f3e6');
+        },
+        chair(B, i) { const g = -i.h; B.box(-5, -3.4, -5, 5, -2.1, 5, WOOD); for (const x of [-5, 3.8]) { for (const z of [-5, 3.8]) B.box(x, g, z, x + 1.2, -3.4, z + 1.2, DARK); B.box(x, -2.1, 3.8, x + 1.2, 12, 5, DARK); } B.box(-3.8, 4, 4, 3.8, 6, 4.8, WOOD); B.box(-3.8, 8.6, 4, 3.8, 11, 4.8, WOOD); },
+        stool(B, i) { const g = -i.h; B.box(-4, -3.6, -4, 4, -2.1, 4, '#2f3138'); for (const x of [-3.4, 2.4]) for (const z of [-3.4, 2.4]) B.box(x, g, z, x + 1, -3.6, z + 1, STEEL); },
+        desk(B, i) { const g = -i.h; B.box(-12, -3.2, -9, 12, -2, 3, WOOD); for (const x of [-11.4, 10.2]) for (const z of [-8.4, 1.2]) B.box(x, g, z, x + 1.2, -3.2, z + 1.2, DARK); },
+        paper(B) { B.box(-3, -2, -4, 4, -1.8, 2, (n, x, y) => n === 'top' && y % 2 && x > 0 ? '#b9c3d6' : '#f7f7f2'); },
+        laptop(B) { B.box(-5, -2, -3, 5, -1.3, 3, (n, x, y, w, h) => n === 'top' && x > 0 && x < w - 1 && y > 0 && y < h - 2 ? '#33363f' : STEEL); B.box(-5, -1.4, -3.4, 5, 5.4, -2.8, (n, x, y, w, h) => n === 'back' && x > 0 && x < w - 1 && y > 0 && y < h - 1 ? (y % 2 ? '#1b2a44' : x % 3 ? '#5fd3a4' : '#1b2a44') : STEEL, { rx: 12, at: [0, -1.4, -3] }); },
+        plate(B) { B.box(-3.4, -2, -4.4, 3.4, -1.5, 2.4, WHITE); B.box(-2, -1.5, -3, 1.6, -0.2, 0.6, '#8a4a26'); B.box(0.6, -1.5, -0.4, 2.6, -0.6, 1.6, '#6fb243'); B.box(6, -2, -5, 8.4, 2, -2.6, '#bfe6f5'); },
+        kart(B, i) {
+            const g = -i.h; B.box(-6, g + 2, -20, 6, -2.2, 7, '#c22c2c'); B.box(-4.4, -2.3, -19, 4.4, -0.6, -12, '#d84040'); B.box(-1, -0.7, -19, 1, -0.4, -12, WHITE); B.box(-6, -2.2, 5, 6, 7, 7, '#2a2c33'); B.box(-7, 5, 7, 7, 6, 9.4, '#c22c2c');
+            for (const x of [-8.6, 6]) for (const z of [-17, 1]) { B.box(x, g, z, x + 2.6, g + 5.6, z + 5.6, BLACK); B.box(x - 0.1, g + 1.8, z + 1.8, x + 2.7, g + 3.8, z + 3.8, IRON); }
+            for (const x of [-4, 2]) B.box(x, -2, -20.4, x + 2, -0.8, -19.9, '#fff2a8');
+        },
+        boat(B, i) { const g = -i.h; B.box(-7, g, -15, 7, g + 1.4, 12, '#6e4a28'); for (const x of [-8, 6.6]) B.box(x, g + 0.8, -15, x + 1.4, g + 7, 12, WOOD); B.box(-6.6, g + 0.8, -16.4, 6.6, g + 7, -15, WOOD); B.box(-6.6, g + 0.8, 12, 6.6, g + 7, 13.4, WOOD); },
+        ladder(B, i) { for (const x of [-5.4, 4.2]) B.box(x, -i.h, -1.6, x + 1.2, 40 - i.h, 0, WOOD); for (let y = 3; y < 40; y += 5) B.box(-4.2, y - i.h, -1.4, 4.2, y + 1.1 - i.h, -0.3, '#a87a45'); },
+        wall(B, i) { B.box(-11, -i.h, -8, 11, 42 - i.h, -1, (n, x, y) => y % 5 === 0 || (x + (y / 5 | 0) * 4) % 8 === 0 ? '#5f6164' : STONE); },
+        door(B, i) { const g = -i.h; B.box(-8, g, -2.4, 8, g + 32, 0, (n, x, y, w, h) => x < 2 || x > w - 3 || y < 2 || y > h - 3 || y === 15 || y === 16 ? DARK : WOOD); B.box(4.6, g + 14, 0, 6, g + 15.4, 1, GOLD); for (const x of [-10, 8]) B.box(x, g, -3, x + 2, g + 34, 0.4, '#5c5f66'); B.box(-8, g + 32, -3, 8, g + 34, 0.4, '#5c5f66'); },
+        tree(B, i) { B.box(-4, -i.h, -8, 4, 34 - i.h, 0, (n, x, y) => n === 'top' ? '#b8935a' : (x * 3 + y) % 5 === 0 ? '#4b3821' : '#6b5232'); B.box(-13, 30 - i.h, -17, 13, 42 - i.h, 9, (n, x, y) => (x * 5 + y * 3) % 4 ? '#3f7a34' : '#2f6128'); },
+        stump(B, i) { const g = -i.h; B.box(-5, g, -8, 5, g + 5, 2, n => n === 'top' ? '#b8935a' : '#6b5232'); for (const x of [-2.4, 0.2]) B.box(x, g + 5, -5, x + 2.2, g + 11, -1, n => n === 'left' || n === 'right' ? '#d2ad72' : '#6b5232'); },
+        ore(B, i) { const g = -i.h; const o = (n, x, y) => [[3, 3], [4, 3], [4, 4], [10, 5], [11, 5], [10, 6], [6, 10], [7, 10], [7, 11], [12, 12], [2, 13]].some(p => p[0] === x && p[1] === y % 16) ? '#5fe0e0' : (x * 7 + y * 5) % 6 ? STONE : '#6b6d70'; B.box(-8, g, -17, 8, g + 16, -1, o); B.box(-8, g + 16, -17, 8, g + 32, -1, o); },
+        dirt(B, i) { const g = -i.h; B.box(-5, g, -7, 5, g + 2.4, 3, '#7a5534'); B.box(-3, g + 2.4, -5, 3, g + 4.4, 1, '#8a623d'); },
+        soil(B, i) { const g = -i.h; B.box(-12, g, -11, 12, g + 0.8, 3, (n, x, y) => n === 'top' && y % 4 < 2 ? '#4d3320' : '#664529'); },
+        wheat(B, i) { const g = -i.h; MAKE.soil(B, i); for (let x = -10; x < 11; x += 4) for (const z of [-9, -4]) { B.box(x, g + 0.8, z, x + 0.7, g + 8, z + 0.7, '#b9a23e'); B.box(x - 0.4, g + 8, z - 0.4, x + 1.1, g + 11.4, z + 1.1, '#e0c653'); } },
+        sprouts(B, i) { const g = -i.h; MAKE.soil(B, i); for (let x = -10; x < 11; x += 4) for (const z of [-9, -4]) { B.box(x, g + 0.8, z, x + 0.6, g + 3, z + 0.6, '#5aa33a'); B.box(x - 0.8, g + 3, z, x + 1.4, g + 3.6, z + 0.6, '#7cc751'); } },
+        anvil(B, i) { const g = -i.h; B.box(-4, g, -6, 4, g + 2.4, 2, '#3c3f46'); B.box(-2, g + 2.4, -4, 2, -5, 0, '#4a4d55'); B.box(-3.6, -5, -8, 3.6, -1.6, 4, '#555963'); B.box(-0.8, -1.6, -6, 0.8, -0.8, 1, '#ff8a3a'); },
+        machine(B, i) { const g = -i.h; B.box(-6, g, -13, 6, g + 12, -1, (n, x, y, w) => n === 'back' ? (y > 2 && y < 7 && x > 2 && x < 9 ? ((x + y) % 2 ? '#5b6069' : '#33363f') : STEEL) : '#767d88'); B.box(3, g + 9, -1, 4.4, g + 10.4, -0.4, RED); B.box(1, g + 9, -1, 2.4, g + 10.4, -0.4, '#5fd36a'); },
+        board(B, i) { const g = -i.h; B.box(-16, g + 13, -1.6, 14, g + 33, -0.4, (n, x, y, w, h) => (n !== 'back' && n !== 'front') || x < 1 || y < 1 || x > w - 2 || y > h - 2 ? WOOD : '#2e5a43', { flat: true }); for (const z of [-1.75, -0.4]) { B.box(-10, g + 27, z, -2, g + 27.7, z + 0.15, WHITE); B.box(-10, g + 24, z, 2, g + 24.7, z + 0.15, WHITE); } for (const x of [-14, 11]) B.box(x, g, -2.6, x + 1.4, g + 33, -1.6, DARK); },
+        stand(B, i) { const g = -i.h; B.box(-0.4, g, -14, 0.4, g + 17, -13.2, BLACK); B.box(-3, g, -16, 3, g + 0.8, -11, BLACK); B.box(-5, g + 17, -14, 5, g + 24, -13.4, (n, x, y) => n === 'back' && y % 2 && x > 0 && x < 9 ? '#6b7080' : '#f7f3e6', { rx: -20, at: [0, 17 - i.h, -13.7] }); },
+        mat(B, i) { B.box(-7, -i.h, -16, 7, 0.6 - i.h, 16, (n, x, y, w, h) => n === 'top' && (x < 1 || x > w - 2 || y < 1 || y > h - 2) ? '#2b7a76' : '#3aa39d'); },
+        rug(B, i) { B.box(-9, -i.h, -13, 9, 0.7 - i.h, 13, (n, x, y, w, h) => n !== 'top' ? '#7c2330' : x < 2 || x > w - 3 || y < 2 || y > h - 3 ? GOLD : (x + y) % 6 ? '#9c2d3c' : '#d9b45a'); },
+        pillow(B, i) { B.box(-6, -i.h, -4, 6, 2 - i.h, 4, '#eef1f7'); },
+        squares(B, i) { const y = -i.h, L = (a, b, c, d) => B.box(a, y, b, c, y + 0.25, d, WHITE); for (const z of [0, -9, -18, -27]) { L(-5, z - 0.4, 5, z + 0.4); } for (const x of [-5, 4.2]) L(x, -27, x + 0.8, 0); },
+        wire(B, i) { B.box(-0.7, -i.h - 1, -48, 0.7, -i.h, 48, (n, x, y) => (x + y) % 3 ? '#c9a66b' : '#a07f4a'); },
+        tee(B, i) { const g = -i.h; B.box(-0.3, g, -0.3, 0.3, g + 1.4, 0.3, RED); B.box(-0.9, g + 1.4, -0.9, 0.9, g + 3.2, 0.9, WHITE); },
+        peel(B, i) { const g = -i.h; B.box(-1.2, g, -1.2, 1.2, g + 1.6, 1.2, '#f0d23c'); for (const [a, b, c, d] of [[1.2, -0.7, 4.2, 0.7], [-4.2, -0.7, -1.2, 0.7], [-0.7, 1.2, 0.7, 4.2], [-0.7, -4.2, 0.7, -1.2]]) B.box(a, g, b, c, g + 0.6, d, '#e3c02e'); },
+        target(B, i) { const g = -i.h; B.box(-7, g + 12, -40, 7, g + 26, -38, (n, x, y, w, h) => { const r = Math.max(Math.abs(x - (w - 1) / 2), Math.abs(y - (h - 1) / 2)); return n !== 'back' ? '#c9a66b' : r < 1.6 ? GOLD : r < 3.6 ? RED : r < 5.4 ? '#3f7fd0' : WHITE; }); for (const x of [-6, 4.6]) B.box(x, g, -40.6, x + 1.4, g + 14, -39, DARK); }
+    };
+
+    const SMALL = { mic: [1.35, 1.6], phone: [1.35, 3], toothbrush: [1.6, 2.6], comb: [1.6, 2.6], chalk: [1.9, 2.8], pen: [1.6, 2.6], bottle: [1.2, 1.8], fork: [1.4, 2.4], baton: [1.2, 1.6] };
+    const BEHIND = ['wall', 'ladder', 'door', 'tree', 'ore', 'piano', 'machine', 'board@far'];
+
+    const USE = {
+        'guitar-playing': ['guitar@strum', ['note', 'r', 0.35]], drumming: ['stick@r', 'stick@l', 'kit@desk', 'stool@seat', ['note', 'r', 0.3]], singing: ['mic@r', ['note', 'head', 0.4]],
+        'idle-talkingphone': ['phone@r'], 'texting-walk': ['phone@r'], consume: ['apple@r', ['crumb', 'head', 0.35]], 'idle-torch': ['torch@r', ['flame', 'tip', 0.25]],
+        'sitting-idle': ['chair@seat'], 'sitting-talking': ['chair@seat'], 'sitting-writing': ['chair@seat', 'desk@desk', 'paper@desk', 'pen@r'], 'fixing-kneeling': ['machine@far', 'wrench@r', ['crit', 'r', 0.5]],
+        'rope-hang': ['ropeUp@grab'], 'rope-swing': ['ropeUp@grab'], 'rope-pull': ['ropeOut@grab'], 'swim-idle': [['splash', 'chest', 0.12]], 'swim-fwd': [['splash', 'r', 0.12], ['splash', 'l', 0.12]], 'swim-2': [['splash', 'r', 0.1], ['splash', 'l', 0.1]],
+        sleeping: ['pillow@head'], 'sit-ground-crying': [['tear', 'head', 0.12]], cry: [['tear', 'head', 0.12]], sad: [['tear', 'head', 0.4]], meditate: ['mat@feet', ['magic', 'aura', 0.25]], 'ev-levitate-idle': [['magic', 'feet', 0.08], ['enchant', 'aura', 0.15]],
+        dizzy: [['crit', 'head', 0.2]], shiver: [['snow', 'aura', 0.15]], angry: [['angry', 'head', 0.7]], upset: [['angry', 'head', 1.1]], 'very-happy': [['heart', 'head', 0.5]], laugh: [['happy', 'head', 0.4]], victory: [['spark', 'aura', 0.1]], 'cheer-two-arms': [['spark', 'aura', 0.15]],
+        pushup: ['mat@feet'], burpee: ['mat@feet'], 'yoga-1': ['mat@feet'], 'ev-land-three-point': [['cloud', 'feet', 'hit', 26]], 'power-up': [['flame', 'aura', 0.04], ['crit', 'aura', 0.1]], 'ev-power-burst': [['flame', 'aura', 0.05], ['boom', 'chest', 'hit', 2]], 'ev-flying-forward-super': [['cloud', 'feet', 0.08]],
+        'staff-spin': ['staff@r'], 'staff-combo': ['staff@r'], 'throw-ball': ['snowball@r', 'throw'], overhandthrow: ['baseball@r', 'throw'], pitch: ['baseball@r', 'throw'], 'spear-throw': ['spear@r', 'throw'], frisbee: ['frisbee@r', 'throw'], basketball: ['basketball@r', 'throw'], dribble: ['basketball@r'],
+        'golf-drive': ['club@r', 'tee@low', ['dust', 'low', 'hit', 8]], batting: ['bat@r'], 'fishing-cast': ['rod@r'], 'fishing-reel': ['rod@r'], 'fishing-catch': ['fish@r', ['splash', 'r', 0.15]], 'shovel-dig': ['shovel@r', 'dirt@far', ['dust', 'far', 0.25]], hammering: ['hammer@r', 'anvil@low', ['crit', 'low', 0.3]],
+        driving: ['wheel@two', 'kart@seat', ['smoke', 'back', 0.12]], 'chop-tree': ['axe@r', 'tree@far', ['crit', 'far', 0.4]], 'chop-wood': ['axe@r', 'stump@far', ['crit', 'far', 0.5]], mining: ['pickaxe@r', 'ore@far', ['crit', 'far', 0.35], ['dust', 'far', 0.4]],
+        'climb-ladder': ['ladder@far'], 'climb-wall': ['wall@far'], 'farm-harvest': ['wheat@feet', ['happy', 'low', 0.4]], 'farm-plantseed': ['sprouts@feet', ['happy', 'low', 0.5]], 'farm-watering': ['can@r', 'sprouts@feet', ['splash', 'tip', 0.05]],
+        'kick-breach': ['door@far', ['dust', 'far', 'hit', 20]], 'open-door': ['door@far'], knock: ['door@far'], 'attack-ground-pound': [['cloud', 'feet', 'hit', 30], ['boom', 'feet', 'hit', 2]], 'sword-regular-combo': ['sword@r', ['crit', 'tip', 0.15]], 'ev-dual-wield-combo': ['sword@r', 'sword@l', ['crit', 'tip', 0.12]],
+        'two-handed-overhead-slam': ['sledge@r', ['cloud', 'feet', 'hit', 24]], 'spell-simple-shoot': [['magic', 'r', 0.05], ['witch', 'r', 0.08]], 'ev-two-hand-blast': [['flame', 'r', 0.05], ['flame', 'l', 0.05], ['magic', 'far', 0.05]], glide: [['cloud', 'feet', 0.2]], push: ['crate@far'], 'jump-attack': ['sword@r', ['cloud', 'feet', 'hit', 12]],
+        slide: [['cloud', 'feet', 0.08]], roll: [['cloud', 'feet', 0.15]], 'tightrope-walk': ['pole@two', 'wire@feet'], 'walk-carry': ['crate@two'], 'run-anime': [['cloud', 'feet', 0.1]], sprint: [['cloud', 'feet', 0.15]], 'run-stealth': [['smoke', 'feet', 0.1]], 'zombie-rise': ['dirt@feet', ['dust', 'feet', 0.1]],
+        'ev-conductor': ['baton@r', 'stand@feet', ['note', 'far', 0.3]], traffic: ['light@r', 'light@l'], teach: ['baton@r', 'board@back'], 'ev-piano': ['piano@desk', 'stool@seat', ['note', 'desk', 0.3]], 'ev-violin': ['violin@chin', 'baton@r', ['note', 'l', 0.4]], laptop: ['laptop@desk', 'desk@desk'], film: ['camera@r'],
+        chalkboard: ['board@far', 'chalk@r', ['dust', 'r', 0.5]], 'brush-teeth': ['toothbrush@r', ['cloud', 'head', 0.4]], 'comb-hair': ['comb@r'], chug: ['bottle@r', ['splash', 'head', 0.3]], dinner: ['fork@r', 'desk@desk', 'plate@desk'], banana: ['peel@feet'], 'ev-rug-pull': ['rug@feet'],
+        weights: ['barbell@two', ['tear', 'head', 0.6]], row: ['boat@seat', 'oar@r', 'oar@l', ['splash', 'r', 0.15], ['splash', 'l', 0.15]], archery: ['bow@l', 'target@feet'], hopscotch: ['squares@feet'], 'ev-ghost': [['smoke', 'aura', 0.1]], 'ev-dragon': [['flame', 'breath', 0.03]], elephant: [['splash', 'breath', 0.06]],
+        'ev-wizard': ['wizard@r', ['witch', 'tip', 0.06], ['enchant', 'aura', 0.15]], 'ev-fly': ['swatter@r'], devil: [['flame', 'aura', 0.12]], 'ev-breakdance': [['note', 'aura', 0.5]], 'ev-party-animal': [['spark', 'aura', 0.12], ['note', 'aura', 0.4]]
+    };
+    Y.propData = { make: MAKE, use: USE, small: SMALL, behind: BEHIND };
+})();
+
+;
+
+// src/mods/emote-props.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.emoteProps || !Y.propData || !Y.hatData) return;
+    const { make, use, small, behind } = Y.propData, FPS = Y.emoteData.fps, W = 43, GROUND = -0.775, HIP = -0.8;
+
+    const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+    const turn = (q, x, y, z) => {
+        const tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x);
+        return [x + q[3] * tx + q[1] * tz - q[2] * ty, y + q[3] * ty + q[2] * tx - q[0] * tz, z + q[3] * tz + q[0] * ty - q[1] * tx];
+    };
+    const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], times = (a, s) => a.map(v => v * s);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => times(a, 1 / (Math.hypot(...a) || 1));
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const quat = (v, b) => [v[3 + b * 4], v[4 + b * 4], v[5 + b * 4], v[6 + b * 4]];
+    const NONE = [0, 0, 0, 1];
+    function axes(x, y, z) {
+        const t = x[0] + y[1] + z[2]; let s;
+        if (t > 0) { s = Math.sqrt(t + 1) * 2; return [(y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, s / 4]; }
+        if (x[0] > y[1] && x[0] > z[2]) { s = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; return [s / 4, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; }
+        if (y[1] > z[2]) { s = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; return [(y[0] + x[1]) / s, s / 4, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; }
+        s = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, s / 4, (x[1] - y[0]) / s];
+    }
+
+    function body(v) {
+        const T = quat(v, 0), root = [v[0], v[1], v[2]], mid = plus(root, turn(T, 0, 0.35, 0)), H = quat(v, 1), neck = plus(mid, turn(T, 0, 0.375, 0));
+        const hand = (x, U, J) => { const u = quat(v, U), q = mul(u, quat(v, J)); return { q, o: plus(plus(plus(mid, turn(T, x, 0.3, 0)), turn(u, 0, -0.3, 0.125)), turn(q, 0, -0.33, -0.125)) }; };
+        return { T, root, mid, H, neck, r: hand(0.375, 4, 5), l: hand(-0.375, 2, 3) };
+    }
+    const frame = (e, i) => e.v.subarray(i * W, i * W + W);
+    const tip = h => plus(h.o, turn(h.q, 0, 0, -0.7));
+
+    function places(e) {
+        if (e.places) return e.places;
+        let hands = [0, 0, 0], root = [0, 0, 0], far = null, low = null, hit = 0, hitY = 9, fast = 0, letGo = 0, was = null, n = 0;
+        for (let i = 0; i < e.n; i++) {
+            const b = body(frame(e, i)); n++;
+            hands = plus(hands, times(plus(b.r.o, b.l.o), 0.5)); root = plus(root, b.root);
+            for (const h of [b.r, b.l]) if (!far || h.o[2] < far[2]) far = h.o;
+            const t = tip(b.r); if (!low || t[1] < low[1]) low = t;
+            const y = Math.min(b.root[1], b.r.o[1], b.l.o[1]); if (y < hitY - 0.03) { hitY = y; hit = i / FPS; }
+            if (was) { const s = Math.hypot(...minus(b.r.o, was)); if (s > fast && i < e.n * 0.9) { fast = s; letGo = i / FPS; } }
+            was = b.r.o;
+        }
+        hands = times(hands, 1 / n); root = times(root, 1 / n);
+        const first = body(frame(e, 0)), head = plus(first.neck, turn(first.H, 0, 0.25, 0));
+        return e.places = {
+            hit, letGo, seat: root, desk: [root[0], hands[1] - 0.02, hands[2] - 0.05], far: [root[0], far[1], Math.min(far[2], root[2] - 0.3) - 0.12], low: [low[0], Math.max(GROUND, low[1]), low[2]],
+            feet: [root[0], GROUND, root[2]], head: [head[0], GROUND, head[2]], back: [root[0], GROUND + 0.2, root[2] + 0.6]
+        };
+    }
+
+    const grown = (B, k, down) => ({ box: (a, b, c, d, e, f, paint, o) => B.box(a * k, b * k - down, c * k, d * k, e * k - down, f * k, paint, o) });
+    const fromBehind = e => (use[e.id] || []).some(x => typeof x === 'string' && behind.some(b => x.startsWith(b)));
+    const built = new Map();
+    function look(what, h, left) {
+        const id = [what, Math.round(h), left ? 'l' : ''].join('|');
+        if (!built.has(id)) built.set(id, Y.hatData.build({ id, make: B => make[what](small[what] ? grown(B, ...small[what]) : B, { h: Math.round(h), left }) }));
+        return built.get(id);
+    }
+    function across(b, o) {
+        const x = unit(minus(b.r.o, b.l.o)), back = turn(b.T, 0, 0, 1), z = unit(minus(back, times(x, dot(back, x))));
+        return { o, q: axes(x, cross(z, x), z) };
+    }
+    function spot(b, p, where) {
+        const half = times(plus(b.r.o, b.l.o), 0.5);
+        switch (where) {
+            case 'r': return b.r; case 'l': return b.l;
+            case 'two': return across(b, half);
+            case 'strum': return across(b, plus(b.r.o, turn(b.T, 0, 0, 0.02)));
+            case 'grab': return { o: half, q: NONE };
+            case 'chin': { const z = unit(minus(b.l.o, plus(b.neck, turn(b.H, 0, 0.02, -0.2)))), x = unit(cross([0, 1, 0], z)); return { o: b.l.o, q: axes(x, cross(z, x), z) }; }
+            default: return { o: p[where] || p.feet, q: NONE };
+        }
+    }
+    const loopTime = (e, t) => e.stay || (e.loops || 1) > 1 ? t % e.dur : Math.min(t, e.dur + 5);
+    function scene(e, t, v) {
+        const list = use[e.id]; if (!list || !e.v || typeof list.find(x => typeof x === 'string') !== 'string') return null;
+        const p = places(e), b = body(v), out = [], thrown = list.includes('throw'); t = loopTime(e, t);
+        for (const s of list) {
+            if (typeof s !== 'string' || s === 'throw') continue;
+            const [what, where] = s.split('@'); let at = spot(b, p, where);
+            if (thrown && where === 'r' && t > p.letGo) {
+                const i = Math.max(1, Math.round(p.letGo * FPS)), a = body(frame(e, i)).r, c = body(frame(e, i - 1)).r, dt = t - p.letGo, g = what === 'frisbee' ? 1.5 : 9;
+                const o = a.o.map((x, k) => x + Math.max(-9, Math.min(9, (x - c.o[k]) * FPS)) * dt); o[1] -= g * dt * dt / 2;
+                if (dt > 1.4 || o[1] < GROUND) continue;
+                at = { o, q: a.q };
+            }
+            out.push({ id: s, look: look(what, (at.o[1] - GROUND) * 16, where === 'l'), o: at.o, q: at.q });
+        }
+        return out;
+    }
+
+    const ON = new Map();
+    function drop(m) {
+        const s = ON.get(m); if (!s) return;
+        ON.delete(m);
+        for (const x of s.meshes.values()) { x.removeFromParent(); x.geometry.dispose(); x.material.map.dispose(); x.material.dispose(); }
+        for (const h of s.hid) h.visible = true;
+    }
+    function show(m, e, t, v, amt, o) {
+        let s = ON.get(m);
+        if (s && s.id !== e.id) { drop(m); s = null; }
+        if (!s) ON.set(m, s = { id: e.id, meshes: new Map(), next: new Map(), hid: [], last: 0 });
+        const list = o.props && scene(e, t, v) || [], here = new Set();
+        for (const x of list) {
+            let mesh = s.meshes.get(x.id);
+            if (!mesh) { mesh = Y.cosmetics.solid(x.look, m); if (!mesh) return; s.meshes.set(x.id, mesh); m.body.add(mesh); }
+            here.add(x.id);
+            mesh.position.set(x.o[0], x.o[1] + HIP, x.o[2]); mesh.quaternion.set(x.q[0], x.q[1], x.q[2], x.q[3]); mesh.scale.setScalar(Math.max(0.01, amt));
+        }
+        for (const [id, mesh] of s.meshes) mesh.visible = here.has(id);
+        if (s.meshes.size && !s.hid.length) for (const h of [m.rightHand, m.leftHand]) if (h && h.visible) { h.visible = false; s.hid.push(h); }
+        if (o.fx && amt > 0.5) sparks(m, s, e, t, v);
+        s.last = t;
+    }
+
+    const FX = { note: 23, heart: 34, flame: 26, crit: 9, magic: 10, smoke: 11, cloud: 29, splash: 5, happy: 21, angry: 20, snow: 32, spark: 3, witch: 17, enchant: 25, boom: 1, dust: 0, crumb: 0, tear: 18 };
+    const some = n => (Math.random() - 0.5) * n;
+    function puff(m, name, at, go) {
+        const g = Y.game(), er = g.gameScene.effectRenderer, id = FX[name], kind = er.particleTypes.get(id); if (!kind) return;
+        if (typeof er.canSpawnParticle === 'function' && !er.canSpawnParticle()) return;
+        const p = m.body.position.clone().set(at[0], at[1] + HIP, at[2]), d = p.clone().add({ x: go[0], y: go[1], z: go[2] });
+        m.body.localToWorld(p); m.body.localToWorld(d); d.sub(p);
+        const fx = kind.getEntityFX(id, g.world, p.x, p.y, p.z, name === 'note' ? Math.random() : d.x, d.y, d.z);
+        if (fx) er.addEffect(fx);
+    }
+    function sparks(m, s, e, t, v) {
+        const list = (use[e.id] || []).filter(x => Array.isArray(x)); if (!list.length || !m.visible) return;
+        const b = body(v), p = places(e), lt = loopTime(e, t), before = loopTime(e, s.last);
+        list.forEach(([name, where, every, count], i) => {
+            let n = 0;
+            if (every === 'hit') { if (before < p.hit && lt >= p.hit) n = count; }
+            else if (Date.now() >= (s.next.get(i) || 0)) { n = 1; s.next.set(i, Date.now() + every * 1000 * (0.7 + Math.random() * 0.6)); }
+            for (; n > 0; n--) {
+                let at, go = [some(0.04), 0.02, some(0.04)];
+                if (where === 'r' || where === 'l') at = b[where].o;
+                else if (where === 'tip') at = tip(b.r);
+                else if (where === 'chest') at = b.mid;
+                else if (where === 'head') at = plus(b.neck, turn(b.H, some(0.4), name === 'tear' || name === 'crumb' || name === 'splash' ? 0.2 : 0.65, -0.28));
+                else if (where === 'breath') { at = plus(b.neck, turn(b.H, 0, 0.15, -0.35)); go = turn(b.H, some(0.05), some(0.04), -0.22); }
+                else if (where === 'aura') { const a = Math.random() * 7; at = plus(b.root, [Math.cos(a) * 0.6, Math.random() * 1.5 - 0.7, Math.sin(a) * 0.6]); go = [0, 0.04, 0]; }
+                else at = p[where] || p.feet;
+                if (every === 'hit') { const a = Math.random() * 7; go = [Math.cos(a) * 0.16, 0.03, Math.sin(a) * 0.16]; at = plus(at, [0, 0.08, 0]); }
+                puff(m, name, plus(at, [some(0.12), some(0.12), some(0.12)]), go);
+            }
+        });
+    }
+    Y.on('leave', () => { for (const m of [...ON.keys()]) drop(m); });
+    Y.emoteProps = { fromBehind, scene, show, drop, places, on: ON };
+})();
+
+;
+
 // src/mods/emotes.js
 /*
  * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
@@ -8309,9 +8785,10 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         if (s.cur && t >= length(s.cur)) { if (s === E) stop(); else over(s); }
         const dt = Math.min(0.1, num(G().delta, 0.016));
         s.amt += ((s.cur ? 1 : 0) - s.amt) * Math.min(1, dt * 10);
-        if (!s.cur) { if (s.amt < 0.02) { s.amt = 0; unwind(m, s); s.cape = null; if (s !== E) OTHERS.delete(m); return; } } else s.t = t;
+        if (!s.cur) { if (s.amt < 0.02) { s.amt = 0; unwind(m, s); if (Y.emoteProps) Y.emoteProps.drop(m); s.cape = null; if (s !== E) OTHERS.delete(m); return; } } else s.t = t;
         const at = e.stay ? s.t : Math.min(s.t, e.dur * (e.loops || 1) - 0.001);
         pose(m, sample(e, at, tmp), s.amt, s);
+        if (Y.emoteProps) Y.emoteProps.show(m, e, at, tmp, s.amt, mod.o);
     }
     function over(s) { s.cur = null; if (s.look && s.look.at === s.start) s.look.e = ''; }
     function others() {
@@ -8330,7 +8807,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         }
         for (const [m, s] of OTHERS) {
             const at = m.entity && m.entity.pos;
-            if (!here.has(m)) { s.cur = null; if (!Y.inWorld() || !m.parent) OTHERS.delete(m); }
+            if (!here.has(m)) { s.cur = null; if (!Y.inWorld() || !m.parent) { OTHERS.delete(m); if (Y.emoteProps) Y.emoteProps.drop(m); } }
             else if (s.cur && at && Math.hypot(at.x - s.x, at.z - s.z) > 1.5) over(s);
         }
     }
@@ -8387,14 +8864,17 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
             const side = Math.abs(e.v[o]) + Math.max(Math.abs(top[0]), Math.abs(top[2])) * 0.8;
             x = Math.max(x, Math.min(1.15, side + 0.32)); hi = Math.max(hi, Math.min(2.6, y + Math.max(top[1], leg[1]) + 0.2)); lo = Math.min(lo, Math.max(-1.1, y + Math.min(leg[1] * 0.9, top[1]) - 0.1));
         }
+        const things = Y.propData && Y.propData.use[e.id];
+        if (things && things.some(t => /@(far|desk|seat|two)$/.test(t))) { x = Math.max(x, 1.05); lo = Math.min(lo, -0.98); }
         return e.box = [-x, x, lo, hi];
     }
     const vbuf = new Float32Array(W);
     function picture(e, w, hh, host) {
         const wear = Y.cosmetics ? Y.cosmetics.outfit : () => ({});
-        const cv = Y.figure.picture(host, { w, h: hh, yaw: 0.5, get box() { return e.v ? room(e) : null; }, look(t) {
+        const cv = Y.figure.picture(host, { w, h: hh, yaw: Y.emoteProps && mod.o.props && Y.emoteProps.fromBehind(e) ? 2.5 : 0.5, get box() { return e.v ? room(e) : null; }, look(t) {
             if (!e.v) { unpack().then(() => cv.redraw(), () => {}); return null; }
-            const o = wear(); o.v = sample(e, t === null ? still(e) : t % (e.dur + (e.loops || e.stay ? 0 : 0.6)), vbuf); o.sway = 0.05;
+            const o = wear(), at = t === null ? still(e) : t % (e.dur + (e.loops || e.stay ? 0 : 0.6)); o.v = sample(e, at, vbuf); o.sway = 0.05;
+            if (Y.emoteProps && mod.o.props) o.props = Y.emoteProps.scene(e, at, o.v);
             return o;
         } });
         return cv;
@@ -8523,7 +9003,8 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     const mod = Y.define({
         id: 'emotes', name: 'Emotes', icon: 'smile', cat: 'visual', defaultOn: true, page: 'emotes',
         desc: `${LIST.length} emotes, a few of them are event prizes. Walking stops them.`,
-        options: [{ id: 'camera', label: 'Turn the camera around', type: 'bool', def: true }],
+        options: [{ id: 'camera', label: 'Turn the camera around', type: 'bool', def: true },
+            { id: 'props', label: 'Things in your hands', desc: 'A guitar, a pickaxe, a chair to sit on.', type: 'bool', def: true }, { id: 'fx', label: 'Particles', type: 'bool', def: true }],
         keys: { wheel: { label: 'Emote wheel', def: 'O', down: () => openWheel() } },
         disable() { closeWheel(false); stop(); }
     });
@@ -8572,56 +9053,73 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     }
     Y.on('join', find);
 
-    const BEAT = 250, KICK = 5;
-    let lastInput = Date.now(), lastAct = 0, acting = false, side = 1, jump = null, clock = null, unlock = null;
+    const BEAT = 250, FAST = 15, KICK = 5;
+    const STEP = [['up', 180], [null, 250], ['down', 180]], JUMP = [['jump', 150]];
+    let lastInput = Date.now(), lastAct = 0, acting = false, turn = 0, side = 1, clock = null, unlock = null;
+    let going = null, partAt = 0, heldKey = null;
     let seen = '';
     function look(p) {
         const i = p.currentInput || {}, now = [p.yaw, p.pitch, i.left, i.right, i.up, i.down, i.jump, i.sneak].join();
-        if (now !== seen && !jump && Date.now() - lastAct > 1500) lastInput = Date.now();
+        if (now !== seen && !going && Date.now() - lastAct > 3000) lastInput = Date.now();
         seen = now;
     }
-    function letGo() { if (jump && X.input) X.input.jump = false; jump = null; }
+    function letGo() { if (heldKey && X.input) X.input[heldKey] = false; heldKey = null; }
+    function rest() { letGo(); if (going) { going = null; if (clock) clock.pace(BEAT); } }
     function move(p) {
-        side = -side;
-        const d = side * (0.25 + Math.random() * 0.2);
-        if (X.look && typeof X.look.yaw === 'number') X.look.yaw += d;
-        if (typeof p.yaw === 'number') p.yaw += d;
-        if (afk.o.action !== 'look' && X.input && p.getHealth() > 0 && !p.emote && !p.ridingEntity && !(p.abilities && p.abilities.flying)) { X.input.jump = true; jump = { seq: p.inputSequenceNumber || 0, t: Date.now() }; }
+        if (p.emote || p.ridingEntity || !X.input) {
+            side = -side;
+            const d = side * (0.25 + Math.random() * 0.2);
+            if (X.look && typeof X.look.yaw === 'number') X.look.yaw += d;
+            if (typeof p.yaw === 'number') p.yaw += d;
+            return;
+        }
+        const flying = p.abilities && p.abilities.flying;
+        going = (afk.o.action === 'step' || flying || turn++ % 2 === 0 ? STEP : JUMP).slice();
+        partAt = Date.now();
+        clock.pace(FAST);
+    }
+    function carryOn() {
+        if (Date.now() - partAt >= going[0][1]) { letGo(); going.shift(); partAt = Date.now(); }
+        if (!going.length) { rest(); return; }
+        heldKey = going[0][0];
+        if (heldKey) X.input[heldKey] = true;
     }
     function beat() {
         const g = G(), p = P();
-        if (!p || !Y.inWorld()) { acting = false; letGo(); lastInput = Math.max(lastInput, Date.now() - 6e4); return; }
+        if (!p || !Y.inWorld()) { acting = false; rest(); lastInput = Math.max(lastInput, Date.now() - 6e4); return; }
         try {
+            if (going) carryOn();
             if (document.hidden && typeof g.pumpFixedUpdates === 'function') g.pumpFixedUpdates();
-            if (jump && ((p.inputSequenceNumber || 0) - jump.seq >= 2 || Date.now() - jump.t > 2000)) letGo();
+            if (going) return;
             look(p);
             acting = Date.now() - lastInput > Math.min(afk.o.after, KICK - 1) * 6e4;
-            if (!acting || Date.now() - lastAct < afk.o.every * 1000) return;
+            if (!acting || Date.now() - lastAct < afk.o.every * 1000 || !(p.getHealth() > 0)) return;
             lastAct = Date.now(); find(); move(p);
-        } catch (e) { Y.WARN('anti afk', e); }
+        } catch (e) { rest(); Y.WARN('anti afk', e); }
     }
     function start() {
         if (clock) return;
-        const plain = () => { const id = setInterval(beat, BEAT); return { stop: () => clearInterval(id) }; };
+        const plain = () => { let id = setInterval(beat, BEAT); return { pace: ms => { clearInterval(id); id = setInterval(beat, ms); }, stop: () => clearInterval(id) }; };
         try {
-            const url = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${BEAT})`], { type: 'text/javascript' }));
+            const url = URL.createObjectURL(new Blob([`let t;onmessage=e=>{clearInterval(t);t=setInterval(()=>postMessage(0),e.data)}`], { type: 'text/javascript' }));
             const w = new Worker(url); setTimeout(() => URL.revokeObjectURL(url), 5000);
-            w.onmessage = beat; w.onerror = () => { w.terminate(); if (clock && clock.w === w) clock = plain(); };
-            clock = { w, stop: () => w.terminate() };
+            w.onmessage = beat; w.onerror = () => { w.terminate(); if (clock && clock.w === w) { rest(); clock = plain(); } };
+            clock = { w, pace: ms => w.postMessage(ms), stop: () => w.terminate() };
+            clock.pace(BEAT);
         } catch (e) { clock = plain(); }
         try { navigator.locks.request('yeti-antiafk', { mode: 'shared' }, () => new Promise(r => { unlock = r; if (!clock) r(); })).catch(() => {}); } catch (e) {}
     }
-    function stop() { if (clock) clock.stop(); clock = null; if (unlock) unlock(); unlock = null; acting = false; letGo(); }
+    function stop() { rest(); if (clock) clock.stop(); clock = null; if (unlock) unlock(); unlock = null; acting = false; }
     const afk = Y.define({
         id: 'antiafk', name: 'Anti AFK', item: 'red_bed', cat: 'utility', defaultOn: false,
-        desc: 'Moves you now and then so Miniblox doesn\'t kick you for being away. Works in another tab and with a menu open too, just leave the tab open.',
+        desc: 'Takes a small step or jumps now and then so Miniblox doesn\'t kick you for being away. Works in another tab and with a menu open too, just leave the tab open.',
         options: [
-            { id: 'after', label: 'Start after', type: 'range', min: 1, max: KICK - 1, step: 1, def: 2, fmt: v => v + ' min' },
-            { id: 'every', label: 'Move every', type: 'range', min: 10, max: 60, step: 5, def: 30, fmt: v => v + 's' },
-            { id: 'action', label: 'How', type: 'select', def: 'both', choices: [['both', 'Turning and jumping'], ['look', 'Only turning']] },
+            { id: 'after', label: 'Start after', type: 'range', min: 1, max: KICK - 1, step: 1, def: 1, fmt: v => v + ' min' },
+            { id: 'every', label: 'Move every', type: 'range', min: 10, max: 60, step: 5, def: 45, fmt: v => v + 's' },
+            { id: 'action', label: 'How', type: 'select', def: 'both', choices: [['both', 'Steps and jumps'], ['step', 'Only steps']] },
             { id: 'show', label: 'Show a label', type: 'bool', def: true }
         ],
-        enable() { if (afk.o.action === 'jump') Y.mods.setOpt(afk, 'action', 'both'); find(); lastInput = Date.now(); start(); },
+        enable() { if (!['both', 'step'].includes(afk.o.action)) Y.mods.setOpt(afk, 'action', 'both'); find(); lastInput = Date.now(); start(); },
         disable: stop
     });
     Y.hud.add({ id: 'antiafk', mod: 'antiafk', anchor: 'tc', order: 5, label: 'Anti AFK', render: () => acting && afk.o.show ? `<span style="display:flex;align-items:center;gap:6px">${Y.icon('zz', '#9fd3f5', 11)}Anti AFK</span>` : null });
@@ -15272,7 +15770,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
     'use strict';
     if (window.__MBREPLAY__) return;
 
-    const VERSION = '1.1.0';
+    const VERSION = '1.2.0';
     const LOG = (...a) => console.log('%c[Replay]', 'color:#ff5d5d;font-weight:bold', ...a);
     const WARN = (...a) => console.warn('[Replay]', ...a);
     const now = () => performance.now();
@@ -15319,7 +15817,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         recordKey: 'F4', libraryKey: 'Shift+F4',
         autoRecord: false, maxMinutes: 120,
         renderDistance: 10, mouseSens: 1, invertY: false, flySpeed: 10, smoothCam: true,
-        showNames: true, showParticles: true, showChat: true, showPath: true, matchExposure: true,
+        showNames: true, showParticles: true, showChat: true, showHits: true, showPath: true, matchExposure: true,
         exportRes: '1920x1080', exportFps: 60, exportMbps: 24, exportCodec: 'vp9',
         pauseKey: 'F7', clipKey: 'F6', clipOn: true, clipSeconds: 30, previewScale: 1, pack: '',
         fbHud: true, fbSmooth: 0, fbEditFrom: 'all', fbHotbar: null,
@@ -15676,7 +16174,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         return {
             v: 1, t0: seg.t0, t1: seg.t1, strings: seg.strings, chunks: seg.chunks,
             bt: new Float32Array(seg.bt), bxyz: new Int32Array(seg.bxyz), ents, infos: seg.infos, life: seg.life,
-            chat: seg.chat, time: seg.time, skins: seg.skins, skinOf: seg.skinOf, models: seg.models, armor: seg.armor || [], inv: seg.inv || [],
+            chat: seg.chat, time: seg.time, skins: seg.skins, skinOf: seg.skinOf, models: seg.models, armor: seg.armor || [], inv: seg.inv || [], hits: seg.hits || [],
             fx: { h: new Float32Array(seg.fx.h), d: new Int16Array(seg.fx.d), c: new Uint8Array(seg.fx.c) }
         };
     }
@@ -15814,7 +16312,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         ents: new Map(), chunks: new Map(), strings: [], strIdx: new Map(), skinKeys: new Set(), modelTypes: new Map(),
         chatSeen: new WeakSet(), players: new Set(), hookInstalled: false, manualStopWorld: null, startedAt: 0,
         t() { return (this.paused ? this.pausedAt : now()) - this.t0 - this.pausedTotal; },
-        newSeg(t) { return { t0: t, strings: [], chunks: [], bt: [], bxyz: [], ents: {}, infos: [], life: [], chat: [], time: [], skins: {}, skinOf: [], models: {}, armor: [], inv: [], fx: { h: [], d: [], c: [] } }; },
+        newSeg(t) { return { t0: t, strings: [], chunks: [], bt: [], bxyz: [], ents: {}, infos: [], life: [], chat: [], time: [], skins: {}, skinOf: [], models: {}, armor: [], inv: [], hits: [], fx: { h: [], d: [], c: [] } }; },
         str(s) {
             if (!s) return -1;
             let i = this.strIdx.get(s);
@@ -16050,6 +16548,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                 else if (tries > 8) this.modelTypes.set(info.type, false);
             }
             const v = this.readEnt(e, info);
+            if (info.kind === 'player') this.sampleHit(e, st, t, g);
             const last = st.last;
             if (last) {
                 let ch = false;
@@ -16062,6 +16561,28 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             buf.push(t); for (const x of v) buf.push(x);
             st.last = v; st.lastT = t;
         },
+        // A hit turns the player red for half a second and that's all the game tells anyone, so whoever stands close
+        // and looks at them gets the credit. Nobody or a guess between two people is saved as -1.
+        // Saved: [time, who, whom, blocks from eye to hitbox * 100, health lost * 10, health left * 10]
+        sampleHit(e, st, t, g) {
+            const hurt = num(e.hurtTime, 0), was = st.hurt || 0, hp = num(call0(e, 'getHealth'), 0) + num(call0(e, 'getAbsorptionAmount'), 0);
+            st.hurt = hurt;
+            if (st.hitRow) { if (hp < st.hitHp) { st.hitRow[4] = Math.round((st.hitHp - hp) * 10); st.hitRow[5] = Math.round(hp * 10); st.hitRow = null; } else if (t - st.hitRow[0] > 400) st.hitRow = null; }
+            if (!(hurt > was && hurt >= 7) || st.last === null) { if (!st.hitRow) st.hp = hp; return; }
+            let by = -1, best = 7, second = 7;
+            for (const [id, o] of this.ents) {
+                const a = o.alive && o.info.kind === 'player' && id !== e.id && (id === (g.player && g.player.id) ? g.player : g.world.entities.get(id));
+                if (!a || !a.pos || entFlags(a) & (FL.SPEC | FL.DEAD)) continue;
+                const dx = Math.max(0, Math.abs(a.pos.x - e.pos.x) - 0.3), dz = Math.max(0, Math.abs(a.pos.z - e.pos.z) - 0.3), eye = a.pos.y + (num(call0(a, 'getEyeHeight'), 1.62) || 1.62);
+                const dy = Math.max(0, e.pos.y - eye, eye - e.pos.y - 1.8), far = Math.hypot(dx, dy, dz);
+                if (far > 6.5 || (far > 1 && Math.abs(wrapPi(Math.atan2(a.pos.x - e.pos.x, a.pos.z - e.pos.z) - num(a.yaw, 0))) > 1)) continue;
+                if (far < best) { second = best; best = far; by = id; } else if (far < second) second = far;
+            }
+            if (by >= 0 && second - best < 0.5) by = -1;
+            const before = Math.max(num(st.hp, hp), hp), row = [Math.round(t), by, e.id, by < 0 ? 0 : Math.round(best * 100), Math.round((before - hp) * 10), Math.round(hp * 10)];
+            this.seg.hits.push(row);
+            st.hitRow = before > hp ? null : row; st.hitHp = before; st.hp = hp;
+        },
         sampleInv(e, st, t, self) {
             const inv = e.inventory; if (!inv) return;
             const slots = [], put = (slot, s) => { const r = invStack(s); if (r) { r.unshift(slot); slots.push(r); } };
@@ -16071,6 +16592,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             if (Array.isArray(inv.armor)) for (let i = 0; i < 4; i++) put(100 + i, inv.armor[i]);
             put(200, Array.isArray(inv.offHand) ? inv.offHand[0] : inv.offHand);
             const o = { s: cur, slots };
+            if (!self) { const hp = call0(e, 'getHealth'); if (typeof hp === 'number' && isFinite(hp)) o.h = Math.round(hp * 2) / 2; }
             if (self) {
                 o.full = 1;
                 const hp = call0(e, 'getHealth'); if (typeof hp === 'number' && isFinite(hp)) o.h = Math.round(hp * 10) / 10;
@@ -16276,6 +16798,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
                     o.infos = x.infos; o.skins = x.skins; o.skinOf = x.skinOf; o.models = x.models;
                     o.armor = x.armor.map(a => [a[0], a[1] - from, a[2], a[3]]);
                     o.inv = (x.inv || []).map(a => [a[0], a[1] - from, a[2]]);
+                    o.hits = (x.hits || []).filter(a => a[0] >= from).map(a => [a[0] - from, ...a.slice(1)]);
                     o.fx = { h: x.fx.h.map((v, i) => i % 6 ? v : v - from), d: x.fx.d, c: x.fx.c };
                     out.push(o);
                 }
@@ -16332,7 +16855,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         if (!meta) throw new Error('Replay not found');
         const raw = await DB.getSegs(id);
         if (!raw.length) throw new Error('This replay has no saved data yet');
-        const R = { id, meta, duration: meta.duration || 0, strings: [], ents: new Map(), chunkSnaps: new Map(), chat: [], time: [], skins: {}, models: {}, selfId: meta.selfId };
+        const R = { id, meta, duration: meta.duration || 0, strings: [], ents: new Map(), chunkSnaps: new Map(), chat: [], time: [], hits: [], skins: {}, models: {}, selfId: meta.selfId };
         const bts = [], bxs = [], fxs = [];
         for (let i = 0; i < raw.length; i++) {
             if (progress) progress(i / raw.length, 'Loading replay');
@@ -16352,6 +16875,7 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             Object.assign(R.models, seg.models || {});
             for (const c of seg.chat || []) R.chat.push(c);
             for (const c of seg.time || []) R.time.push(c);
+            for (const c of seg.hits || []) R.hits.push(c);
             R.duration = Math.max(R.duration, seg.t1 || 0);
             await sleep(0);
         }
@@ -16385,12 +16909,32 @@ input:checked+.bm-tg::before{left:auto;right:3px}
         }
         R.time.sort((a, b) => a[0] - b[0]);
         R.chat.sort((a, b) => a[0] - b[0]);
+        prepHits(R);
         if (!R.duration) R.duration = 1000;
         R.fx = fxs.length ? joinFx(fxs) : null;
         return R;
     }
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
-    // all particles of a replay in the order they show up
+    // combos, and a swing for every hit: the game hardly ever says when somebody else swings
+    function prepHits(R) {
+        R.hits = R.hits.sort((a, b) => a[0] - b[0]).map(([t, by, to, far, lost, left]) => ({ t, by, to, far: far / 100, lost: lost / 10, left: left / 10, combo: 0 }));
+        const runs = new Map();
+        for (const h of R.hits) {
+            runs.delete(h.to);
+            if (h.by < 0) continue;
+            const r = runs.get(h.by), on = r && r.to === h.to && h.t - r.t < 2500;
+            h.combo = on ? r.n + 1 : 1;
+            runs.set(h.by, { to: h.to, t: h.t, n: h.combo });
+            const E = R.ents.get(h.by); if (E) (E.swings || (E.swings = [])).push(h.t - 60);
+        }
+    }
+    const hitsBefore = (R, t) => { let lo = 0, hi = R.hits.length; while (lo < hi) { const m = (lo + hi) >> 1; if (R.hits[m].t <= t) lo = m + 1; else hi = m; } return lo; };
+    function healthAt(E, t) {
+        const L = E.inv; if (!L) return null; let hp = null;
+        let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m][0] <= t) lo = m + 1; else hi = m; }
+        if (lo) hp = L[lo - 1][1].h;
+        return typeof hp === 'number' ? hp : null;
+    }
     function joinFx(list) {
         const all = []; let rows = 0;
         for (const s of list) { let r = 0; for (let i = 0; i < s.h.length; i += 6) { const n = s.h[i + 4]; all.push({ t: s.h[i], end: s.h[i] + s.d[(r + n - 1) * 6] * 50, x: s.h[i + 1], y: s.h[i + 2], z: s.h[i + 3], row: rows + r, n, bit: s.h[i + 5] }); r += n; } rows += r; }
@@ -17619,6 +18163,8 @@ void main() {
             const idle = Math.sin(t / 1000 * 1.3) * 0.04;
             a.rArm.rotation.z += idle; a.lArm.rotation.z -= idle;
             if (s[7] & FL.PUNCH && s.hit >= 0) a.hitAt = s.hit;
+            const hits = a.E.swings;
+            if (hits) { let i = hits.length - 1; while (i >= 0 && hits[i] > t) i--; if (i >= 0 && t - hits[i] < 250) a.hitAt = hits[i]; }
             const since = a.hitAt === undefined ? 1e9 : t - a.hitAt;
             if (s[7] & FL.PUNCH || (since >= 0 && since < 250)) {
                 const p = (((since % 250) + 250) % 250) / 250, k = Math.sin(Math.sqrt(p) * Math.PI);
@@ -17772,6 +18318,37 @@ void main() {
         dispose(scene) { if (this.obj) { scene && scene.remove(this.obj); this.obj.geometry.dispose(); this.obj.material.dispose(); this.obj = null; } this.sig = ''; }
     };
 
+    const HitViz = {
+        live: new Map(), hearts: new Map(),
+        put(scene, map, key, text, color) { const sp = Actors.nameSprite(text, color); if (!sp) return null; scene.add(sp); map.set(key, sp); return sp; },
+        drop(sp) { if (sp.parent) sp.parent.remove(sp); if (sp.material.map) sp.material.map.dispose(); sp.material.dispose(); },
+        clear() { for (const m of [this.live, this.hearts]) { for (const sp of m.values()) this.drop(sp); m.clear(); } },
+        update(C, scene, R, t) {
+            if (!S.showHits || !R.hits.length) { if (this.live.size || this.hearts.size) this.clear(); return; }
+            const s = this.s || (this.s = new Array(F).fill(0)), cam = Viewer.cam, end = hitsBefore(R, t), now = new Set();
+            for (let i = end - 1; i >= 0 && t - R.hits[i].t < 900; i--) {
+                const h = R.hits[i], E = R.ents.get(h.to); if (!h.lost || !E || !entityState(E, h.t, s)) continue;
+                const sp = this.live.get(i) || this.put(scene, this.live, i, '-' + h.lost, h.combo > 2 ? '#ffb02e' : '#ff5555'); if (!sp) return;
+                const k = clamp((t - h.t) / 900, 0, 1), side = i % 2 ? 0.45 : -0.45, big = clamp(Math.hypot(cam.x - s[1], cam.y - s[2], cam.z - s[3]) / 12, 0.6, 3);
+                sp.position.set(s[1] + side * Math.cos(cam.yaw), s[2] + 1.2 + k * 0.9, s[3] - side * Math.sin(cam.yaw));
+                const im = sp.material.map.image; sp.scale.set(im.width / im.height * 0.3 * big, 0.3 * big, 1);
+                sp.material.opacity = 1 - k * k; now.add(i);
+            }
+            for (const [i, sp] of this.live) if (!now.has(i)) { this.drop(sp); this.live.delete(i); }
+            const on = new Set();
+            for (const [id, a] of Actors.items) {
+                if (a.kind !== 'player' || !a.tag || !a.tag.visible || !a.root.visible) continue;
+                const hp = healthAt(a.E, t); if (hp === null) continue;
+                let sp = this.hearts.get(id);
+                if (!sp || sp.hp !== hp) { if (sp) this.drop(sp); sp = this.put(scene, this.hearts, id, hp + ' hp', hp > 12 ? '#7ee787' : hp > 6 ? '#ffe066' : '#ff5555'); if (!sp) return; sp.hp = hp; }
+                const im = sp.material.map.image, k = a.tag.scale.y * 0.85, p = a.root.position;
+                sp.scale.set(im.width / im.height * k, k, 1);
+                sp.position.set(p.x, p.y + a.tag.position.y + a.tag.scale.y * 0.95, p.z); on.add(id);
+            }
+            for (const [id, sp] of this.hearts) if (!on.has(id)) { this.drop(sp); this.hearts.delete(id); }
+        }
+    };
+
     const Particles = {
         group: null, flat: null, bits: null, tex: null, rects: new Map(), shapes: new Map(),
         init(R, C, scene) {
@@ -17885,6 +18462,7 @@ void main() {
             try {
                 tell(0.02, 'Loading');
                 const C = await step(Three.load());
+                await step(document.fonts.load('bold 32px "Miniblox"').catch(() => {}));
                 const R = await step(loadReplay(id, (p, s) => tell(0.05 + p * 0.65, s)));
                 tell(0.75, 'Loading textures');
                 await step(Atlas.load(C));
@@ -17961,6 +18539,7 @@ void main() {
             try { Flash.dispose(); } catch (e) {}
             try { PathViz.dispose(this.scene); } catch (e) {}
             try { WorldView.dispose(); } catch (e) {}
+            try { HitViz.clear(); } catch (e) {}
             try { Actors.dispose(); } catch (e) {}
             try { Particles.dispose(); } catch (e) {}
             if (this.sky) { this.sky.geometry.dispose(); this.sky.material.dispose(); this.sky = null; }
@@ -18079,6 +18658,7 @@ void main() {
             WorldView.sync(t, this.cam.x, this.cam.z, budget);
             Actors.update(t, this.mode === 'follow' && !this.third ? this.follow : null, this.cam);
             Particles.update(t, this.cam);
+            HitViz.update(this.C, this.scene, R, t);
             this.camera.far = Math.max(300, far * 1.6); this.camera.updateProjectionMatrix();
         },
         render() {
@@ -18234,6 +18814,7 @@ void main() {
                 case 'Delete': case 'Backspace': this.deleteSelected(); break;
                 case 'BracketLeft': this.jumpKf(-1); break;
                 case 'BracketRight': this.jumpKf(1); break;
+                case 'KeyN': { const L = this.R.hits, i = e.shiftKey ? hitsBefore(this.R, this.t - 401) - 1 : hitsBefore(this.R, this.t + 401); if (L[i]) { this.playing = false; this.seek(Math.max(0, L[i].t - 400)); } break; }
                 case 'KeyI': this.setIn(e.shiftKey); break;
                 case 'KeyO': this.setOut(e.shiftKey); break;
                 case 'KeyC': this.mode === 'path' ? this.toFree() : this.setMode('path'); break;
@@ -18455,6 +19036,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 .mb-io b{color:var(--yel);font-weight:400;margin-left:2px}
 .mbr-tl{display:block;width:100%;flex:1;min-height:0;cursor:crosshair}
 .mb-chat{position:absolute;left:252px;bottom:216px;max-width:44%;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.mb-hits{position:absolute;left:50%;top:127px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.mb-hits div{background:var(--hud);padding:2px 8px;font-size:11.9px;white-space:nowrap}
+.mb-hits b{font-weight:400;color:#ffe066}
+.mb-hits i{font-style:normal;color:#ffb02e;margin-left:6px}
 .mb-chat div{background:var(--hud);padding:2px 8px;font-size:11.9px;width:fit-content;max-width:100%;overflow-wrap:anywhere}
 .mb-hint{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--hud);padding:7px 13px 7px 8px;pointer-events:none;white-space:nowrap;backdrop-filter:blur(4px)}
 .mb-hint .ib{width:30px;height:30px;border:1px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center}
@@ -18727,7 +19312,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     ['mouseSens', 'Mouse sensitivity', 'range', null, 0.2, 3, 0.05],
                     ['flySpeed', 'Fly speed', 'range', null, 1, 60, 1],
                     ['invertY', 'Invert mouse Y', 'bool'], ['smoothCam', 'Smooth camera', 'bool'],
-                    ['showNames', 'Name tags', 'bool'], ['showParticles', 'Particles', 'bool'], ['showChat', 'Chat', 'bool'], ['showPath', 'Camera path', 'bool'], ['matchExposure', 'Auto exposure', 'bool']
+                    ['showNames', 'Name tags', 'bool'], ['showParticles', 'Particles', 'bool'], ['showChat', 'Chat', 'bool'], ['showHits', 'Hits and health', 'bool'], ['showPath', 'Camera path', 'bool'], ['matchExposure', 'Auto exposure', 'bool']
                 ];
                 const rows = F.map(f => {
                     if (f[0] === 'h') return `<span class="mb-label">${f[1]}</span>`;
@@ -18823,6 +19408,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 this.tab = 'key';
                 this.el.insertAdjacentHTML('beforeend', `
                   <div class="mb-chat"></div>
+                  <div class="mb-hits"></div>
                   <div class="mb-hint"><div class="ib"></div><div><div class="mb-label"></div><div class="tx"></div></div></div>
                   <div class="mb-flash"></div>
                   <div class="mb-panel mb-top">
@@ -18900,7 +19486,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                   <span class="mb-label">Camera</span>
                   ${T('Click', 'Look around (Esc to stop)')}${K('W A S D', 'Fly')}${K('Space Shift', 'Up / down')}
                   ${K('Ctrl', 'Fly 3x faster')}${T('Wheel', 'Fly speed, with Alt the FOV')}${K('Q E', 'Roll')}${K('Z X', 'Zoom in / out')}${K('R', 'Reset roll and zoom')}
-                  ${K('1 - 9', 'Spectate a player')}${K('F', '1st / 3rd person')}${K('0', 'Free camera')}
+                  ${K('1 - 9', 'Spectate a player')}${K('F', '1st / 3rd person')}${K('0', 'Free camera')}${K('N', 'Next hit, Shift for the last one')}
                   <span class="mb-label">Playback</span>
                   ${K('P', 'Play / pause')}${K('Left Right', '5 s back / forward (Shift 1 s, Ctrl 30 s)')}${K(', .', 'One tick back / forward')}${K('Home End', 'Start / end')}
                   <span class="mb-label">Keyframes</span>
@@ -18998,8 +19584,8 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     <div class="mb-row"><span class="l">Textures</span><select class="mb-in" data-live="pack" style="flex:1;min-width:0">${[['', 'Same as the game'], ...Packs.cached.map(p => [p.id, p.name])].map(([v, l]) => `<option value="${esc(v)}"${v === S.pack ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
                     <div class="mb-row"><span class="l">Preview</span><select class="mb-in" data-live="set.previewScale" style="flex:1;min-width:0">${[[1, 'Full resolution'], [0.75, '75%'], [0.5, 'Half (fastest)']].map(([v, l]) => `<option value="${v}"${+S.previewScale === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
                   <div class="mb-sec"><span class="mb-label">Overlays</span>
-                    ${[['showNames', 'Name tags'], ['showParticles', 'Particles'], ['showChat', 'Chat'], ['showPath', 'Camera path']].map(([k, l]) => `<div class="mb-row"><span class="l w">${l}</span>${tog(`data-live="set.${k}"`, S[k])}</div>`).join('')}
-                    <div class="mb-note" style="margin-top:6px">Chat and the camera path don't show up in exported videos.</div></div>`;
+                    ${[['showNames', 'Name tags'], ['showParticles', 'Particles'], ['showChat', 'Chat'], ['showHits', 'Hits and health'], ['showPath', 'Camera path']].map(([k, l]) => `<div class="mb-row"><span class="l w">${l}</span>${tog(`data-live="set.${k}"`, S[k])}</div>`).join('')}
+                    <div class="mb-note" style="margin-top:6px">Chat, the hit list and the camera path don't show up in exported videos.</div></div>`;
             },
             onClick(e) {
                 const tb = e.target.closest('[data-tab]');
@@ -19115,7 +19701,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 if (pb.dataset.ic !== pv) { pb.dataset.ic = pv; pb.innerHTML = ico(pv); }
                 if (V.playing && (V.t > this.v1 || V.t < this.v0)) { const span = this.v1 - this.v0; this.v0 = V.t - span * 0.1; this.v1 = this.v0 + span; }
                 this.drawTimeline();
-                this.updateChat();
+                this.updateChat(); this.updateHits();
                 const locked = document.pointerLockElement === this.canvas;
                 if (V.mode === 'follow') { const E = R.ents.get(V.follow); this.setHint('user', 'Spectating', (E ? Flash.nameOf(V.follow, E.info.name || '#' + V.follow) : '') + ', ' + (V.third ? '3rd' : '1st') + ' person', 'F'); }
                 else if (V.mode === 'walk') this.setHint('walk', Walk.fly ? 'Flying' : 'Walking', locked ? (Flash.build ? 'Left click breaks, right click places' : 'Press Space twice to fly, B to build') : 'Click the view to walk around', locked ? 'G' : 'Click');
@@ -19133,6 +19719,15 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                     const mobs = all.filter(E => E.info.kind !== 'player' && E.info.kind !== 'item').length;
                     this.el.querySelector('.mb-dock.l .stats').innerHTML = `<span class="mb-label" style="font-size:8.5px">World</span><br>${st.meshed} / ${st.loaded} chunks<br>${V.fps} fps, ${mobs} mobs`;
                 }
+            },
+            updateHits() {
+                const box = this.el.querySelector('.mb-hits'), V = Viewer, R = V.R, end = hitsBefore(R, V.t);
+                let start = end; while (S.showHits && start > 0 && end - start < 5 && V.t - R.hits[start - 1].t < 6000) start--;
+                const key = V.exporting ? '' : start + ':' + end;
+                if (key === this.hitsKey) return;
+                this.hitsKey = key;
+                const name = id => { const E = R.ents.get(id); return esc(Flash.nameOf(id, (E && E.info.name) || '#' + id)); };
+                box.innerHTML = V.exporting ? '' : R.hits.slice(start, end).map(h => `<div><b>${h.by < 0 ? 'Someone' : name(h.by)}</b> hit <b>${name(h.to)}</b>${h.lost ? ` for ${h.lost}` : ''}${h.by < 0 ? '' : ` from ${h.far.toFixed(1)} blocks`}${h.combo > 1 ? `<i>${h.combo} in a row</i>` : ''}</div>`).join('');
             },
             updateChat() {
                 const box = this.el.querySelector('.mb-chat'), V = Viewer, chat = V.R.chat;
@@ -19227,6 +19822,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
                 for (let t = Math.max(0, Math.ceil(this.v0 / step) * step); t <= this.v1; t += step) c.fillText(fmtTime(t, step < 1000), X(t) + 4, 10);
                 c.fillStyle = 'rgba(255,255,255,.45)';
                 for (const m of V.R.chat) { if (m[0] < this.v0 || m[0] > this.v1) continue; c.fillRect(Math.round(X(m[0])), RH - 3, 2, 3); }
+                for (const m of V.R.hits) { if (m.t < this.v0 || m.t > this.v1) continue; c.fillStyle = m.by < 0 ? '#ff7b7b' : HITCOL[Math.max(0, this.playerIds().indexOf(m.by)) % HITCOL.length]; c.fillRect(Math.round(X(m.t)), RH + 1, 2, 5); }
                 if (kf.inT != null || kf.outT != null) {
                     c.fillStyle = 'rgba(0,0,0,.38)';
                     if (kf.inT != null) c.fillRect(G, RH, Math.max(0, X(kf.inT) - G), H - RH - ZH);
@@ -19370,11 +19966,14 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
 
     const Library = { refresh() { UI.library.refresh(); } };
     const Files = {
+        async pack(id) {
+            const meta = await DB.getMeta(id), segs = await DB.getSegs(id);
+            return meta && segs.length ? Codec.encode({ kind: 'mbreplay', v: 1, meta, segs: segs.map(s => s instanceof Uint8Array ? s : new Uint8Array(s)) }) : null;
+        },
         async exportReplay(id) {
             try {
-                const meta = await DB.getMeta(id), segs = await DB.getSegs(id);
-                if (!meta || !segs.length) { UI.toast('Nothing saved for this replay yet', 0, true); return; }
-                const u8 = Codec.encode({ kind: 'mbreplay', v: 1, meta, segs: segs.map(s => s instanceof Uint8Array ? s : new Uint8Array(s)) });
+                const meta = await DB.getMeta(id), u8 = await this.pack(id);
+                if (!u8) { UI.toast('Nothing saved for this replay yet', 0, true); return; }
                 download(new Blob([u8], { type: 'application/octet-stream' }), fileSafe(meta.name) + '.mbreplay');
                 UI.toast('Saved ' + fmtBytes(u8.byteLength));
             } catch (e) { UI.toast('Export failed: ' + e.message, 0, true); }
@@ -19940,6 +20539,7 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
     };
     const HUD_COL = { k: '#120808', r: '#e0262e', w: '#ffb3b3', b: '#a8622e', d: '#3b1d10' };
 
+    const HITCOL = ['#5ad1ff', '#ff9f43', '#7ee787', '#f78fb3', '#c8a2ff'];
     const Flash = {
         build: false, slot: 0, invId: null, invKey: '', target: null, box: null, fp: null, hud: null, exportHud: null,
         sm: { yaw: 0, pitch: 0, t: -1e9 }, tmp: new Array(F).fill(0), cssOn: false, palette: null,
@@ -20420,6 +21020,10 @@ body:has(#mbr-viewer) .mb-toasts{top:74px;right:310px}
         clip: () => ClipRec.saveClip(),
         library() { UI.library.show(); },
         list: () => DB.allMeta(),
+        async begin() { if (!Recorder.active) await Recorder.start(); return Recorder.active ? Recorder.id : null; },
+        async finish(title) { if (Recorder.active && title) Recorder.meta.name = title; await Recorder.stop(); await Recorder.flushing; },
+        file: id => Files.pack(id),
+        forget: async id => { if (Recorder.active && Recorder.id === id) await Recorder.stop(); await Recorder.flushing; return DB.del(id); },
         open: id => Viewer.openReplay(id),
         _: { Recorder, ClipRec, Packs, Viewer, WorldView, Actors, Mesher, Tracks, Atlas, DB, Bridge, Three, UI, Exporter, Post, loadReplay, Flash, Walk, Edits, Voxels, Blocks, Icons, FxRec, Particles }
     };
@@ -21744,6 +22348,10 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         }
     }
 
+    const MODS = [['', 'New'], ['ok', 'Approved'], ['no', 'Not approved'], ['off', 'Taken down']];
+    const ODD = [['sends something out', /\bfetch\b|XMLHttpRequest|WebSocket|sendBeacon|EventSource/], ['reads what is saved in the browser', /localStorage|sessionStorage|indexedDB|\.cookie/], ['runs hidden code', /\beval\b|\bFunction\s*\(|\bimport\s*\(|createElement\(\s*['"`]script/], ['has something encoded in it', /\batob\b|fromCharCode|(\\x[0-9a-f]{2}){6}|[A-Za-z0-9+/]{200}/i]];
+    const lookAt = code => { const lines = code.split('\n'); return ODD.map(([what, re]) => { const at = lines.flatMap((l, i) => re.test(l) ? [i + 1] : []); return at.length ? `${what} (line ${at.slice(0, 5).join(', ')}${at.length > 5 ? '...' : ''})` : ''; }).filter(Boolean); };
+
     const TABS = {
         reports(el, ui) {
             const s = ui.section('Reports', 'Deleted by themselves after 60 days.');
@@ -21784,6 +22392,28 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                 p.append(r); s.rows.appendChild(p);
             }
             if (!list.length) none(s, F.ideaShow ? 'None' : 'No new ones');
+            el.appendChild(s);
+        },
+        mods(el, ui) {
+            if (!D.mods) { el.appendChild(ui.section('Community mods', 'The Yeti server doesn\'t have these yet.')); return; }
+            const s = ui.section('Community mods', D.modsOpen ? 'Nobody can use a mod before you approved it. A new version has to be approved again.' : 'Players can\'t send any yet. Once they can, every mod waits here until you approved it.');
+            s.rows.append(select('modShow', 'Show', '', [['', 'New ones'], ...MODS.slice(1), ['all', 'Everything']])); s.rows.lastChild.querySelector('select').addEventListener('change', paint);
+            const list = D.mods.filter(m => F.modShow === 'all' || (m.st || '') === (F.modShow || ''));
+            for (const m of list.slice(0, 100)) {
+                const p = h(`<div class="yt-post"><b>${esc(m.name)}</b><small>From ${esc(m.by)}, ${when(m.at)}, ${(m.size / 1000).toFixed(1)} KB</small>${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`), id = 'mod' + m.id, code = D.code && D.code.id === m.id ? D.code.t : '';
+                if (code) {
+                    const odd = lookAt(code);
+                    p.append(h(`<small style="display:block;margin-top:7px${odd.length ? ';color:#ffd9a0' : ''}">${odd.length ? 'Look at these first: ' + esc(odd.join(', ')) : 'Nothing in it stands out, but read it anyway.'}</small>`),
+                        h(`<pre style="margin:6px 0 0;max-height:320px;overflow:auto;padding:8px;background:rgba(0,0,0,.35);font:12px/1.5 Consolas,monospace;letter-spacing:0;user-select:text">${code.split('\n').map((l, i) => `<span style="opacity:.45">${String(i + 1).padStart(4)}</span>  ${esc(l)}`).join('\n')}</pre>`));
+                }
+                const r = h(`<div class="yt-row"><input class="yt-in" type="text" maxlength="200" placeholder="Why, if you want" style="flex:1"><select class="yt-in" style="width:150px">${MODS.map(([v, l]) => `<option value="${v}"${v === (F[id + 's'] === undefined ? m.st || '' : F[id + 's']) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="yt-btn go" type="button">Save</button></div>`), [a, c, ok] = r.children;
+                a.value = F[id] === undefined ? m.re || '' : F[id]; a.oninput = () => { F[id] = a.value; }; c.onchange = () => { F[id + 's'] = c.value; };
+                ok.onclick = async () => { if (await run('mod', { id: m.id, st: c.value, re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
+                p.append(ui.buttonsRow('', '', [{ label: code ? 'Hide the code' : 'Read the code', onClick: () => { if (code) { D.code = null; paint(); } else run('mod-code', { id: m.id }); } }, ...(code ? [{ label: 'Copy', onClick: () => navigator.clipboard.writeText(code).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }] : []),
+                    { label: 'Ban the player', kind: 'bad', onClick: () => { F.banName = m.by; F.banReport = ''; F.banWhy = 'The mod ' + m.name; tab = 'bans'; paint(); } }, { label: 'Delete', kind: 'bad', onClick: () => { if (confirm(`Delete ${m.name}? This can't be undone.`)) run('mod-del', { id: m.id }, 'Deleted'); } }]), r);
+                s.rows.appendChild(p);
+            }
+            if (!list.length) none(s, F.modShow ? 'None' : 'No new ones');
             el.appendChild(s);
         },
         bans(el, ui) {
@@ -21903,8 +22533,8 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                 if (KEY.v && !busy && !err) queueMicrotask(() => { if (!busy && !D) run('all'); });
                 return;
             }
-            const open = D.reports.filter(r => !r.done).length, bugs = (D.bugs || []).filter(b => !b.done).length, ideas = (D.ideas || []).filter(i => !i.st).length, bar = h('<div class="yt-bar" style="align-items:flex-start"><div class="yt-tabs" style="flex:1"></div><button type="button" class="yt-btn">Reload</button></div>');
-            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
+            const open = D.reports.filter(r => !r.done).length, bugs = (D.bugs || []).filter(b => !b.done).length, ideas = (D.ideas || []).filter(i => !i.st).length, mods = (D.mods || []).filter(m => !m.st).length, bar = h('<div class="yt-bar" style="align-items:flex-start"><div class="yt-tabs" style="flex:1"></div><button type="button" class="yt-btn">Reload</button></div>');
+            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['mods', mods ? `Community mods (${mods})` : 'Community mods'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
             bar.lastChild.onclick = () => run('all'); el.appendChild(bar);
             if (!D.saved) { const w = ui.section(''); w.rows.appendChild(ui.buttonsRow('Nothing is being saved right now', D.error || 'The storage is not connected.', [])); el.appendChild(w); }
             TABS[tab](el, ui);
@@ -22311,15 +22941,18 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     })().catch(e => { framesP = null; throw e; }));
 
     const rooms = new Map();
-    function room(n) {
-        if (rooms.has(n)) return rooms.get(n);
+    function room(n, px) {
+        const s = px >= 64 ? 4 : px >= 32 ? 2 : 1, old = rooms.get(n);
+        if (old && old.w === s * 16) return old;
+        if (old) { delete sheet[n + '.png']; rooms.delete(n); }
         const taken = new Set();
         for (const { frame: f } of Object.values(sheet)) for (let y = f.y >> 4; y < (f.y + f.h) / 16; y++) for (let x = f.x >> 4; x < (f.x + f.w) / 16; x++) taken.add(y * 64 + x);
-        let i = 4095; while (i >= 0 && taken.has(i)) i--;
-        if (i < 0) return null;
-        const f = { n, x: i % 64 * 16, y: (i >> 6) * 16, w: 16, h: 16 };
-        sheet[n + '.png'] = { frame: { x: f.x, y: f.y, w: 16, h: 16 }, sourceSize: { w: 16, h: 16 } };
-        window.spriteMap.set(n, { x: i % 64, y: i >> 6, animation: 1, frameTime: 1, size: 16 });
+        const free = i => { if (i % 64 + s > 64 || (i >> 6) + s > 64) return false; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) if (taken.has(i + y * 64 + x)) return false; return true; };
+        let i = 4095; while (i >= 0 && !free(i)) i--;
+        if (i < 0) return s > 1 ? room(n, 16) : null;
+        const f = { n, x: i % 64 * 16, y: (i >> 6) * 16, w: s * 16, h: s * 16 };
+        sheet[n + '.png'] = { frame: { x: f.x, y: f.y, w: f.w, h: f.h }, sourceSize: { w: f.w, h: f.h } };
+        window.spriteMap.set(n, { x: i % 64, y: i >> 6, animation: 1, frameTime: 1, size: f.w });
         rooms.set(n, f); return f;
     }
 
@@ -22400,7 +23033,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             catch (e) { if (list.length < 2) throw e; Y.WARN('pack ' + p.name, e); }
         }
         if (!packs.length && list.length) throw new Error('none of the packs loaded');
-        const at = new Map(all.map(f => [f.n, f])), mine = art ? [...art.pics].map(([n, p]) => [at.get(n) || room(n), p]).filter(x => x[0]) : [];
+        const at = new Map(all.map(f => [f.n, f])), mine = art ? [...art.pics].map(([n, p]) => [at.get(n) || room(n, p.width), p]).filter(x => x[0]) : [];
         const k = Math.max(1, ...packs.map(x => Math.round(x.k)), ...mine.map(([f, p]) => p.width / f.w)), out = canvas(BASE * k, BASE * k), copy = fix.names ? twins(all, base) : new Map(), pow = (k & (k - 1)) === 0;
         out.drawImage(def, 0, 0, BASE * k, BASE * k);
         const find = n => fix.names && n === 'tipped_arrow' ? null : packs.find(x => x.own.has(n));
@@ -22456,6 +23089,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             for (const [k, v] of p.ytArmor || m.armorOverridesForPack(p)) armor.set(k, { ...armor.get(k), ...v });
             for (const [k, v] of p.ytMobs || m.entityOverridesForPack(p)) mobs.set(k, v);
         }
+        if (art) for (const [k, v] of art.armor) armor.set(k, { ...armor.get(k), ...v });
         if (Y.itemArt) Y.itemArt.use(art);
         await m.applyLocalBlob(list[0] || m.packs.get('default'), blob, { armor, entities: mobs });
     }
@@ -22936,7 +23570,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             for (const [id, tip] of TOOLS) barEl.appendChild(small(id, tip, PEN.tool === id, () => { PEN.tool = id; bar(); }));
             barEl.appendChild(h('<i></i>'));
             for (const n of [1, 2, 3, 4]) { const b = h(`<button type="button" class="yt-btn sm${PEN.size === n ? ' go' : ''}" title="Brush size ${n}"><b style="width:${n * 3 + 1}px;height:${n * 3 + 1}px"></b></button>`); b.onclick = () => { PEN.size = n; bar(); }; barEl.appendChild(b); }
-            if (V.tab === 'skin') { barEl.appendChild(h('<i></i>')); barEl.appendChild(small('mirror', 'Draw on both sides at once', PEN.mirror, () => { PEN.mirror = !PEN.mirror; bar(); })); }
+            if (V.tab === 'skin' || V.tab === 'armor') { barEl.appendChild(h('<i></i>')); barEl.appendChild(small('mirror', 'Draw on both sides at once', PEN.mirror, () => { PEN.mirror = !PEN.mirror; bar(); })); }
             barEl.appendChild(h('<i></i>'));
             stepEl = [small('undo', 'Undo (Ctrl+Z)', false, () => now.back('undo', 'redo')), small('redo', 'Redo (Ctrl+Y)', false, () => now.back('redo', 'undo'))];
             barEl.append(...stepEl); steps();
@@ -23043,30 +23677,36 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     const wearIt = id => { S.on = id; saveSkins(); if (id && (Y.data('equip') || {}).skin) Y.cosmetics.wearSkin(''); };
     Y.on('equip', k => { if (k === 'skin' && S.on && (Y.data('equip') || {}).skin) { wearIt(''); putOn(); } });
 
-    const I = read('yeti.items', { pics: {}, named: [] }), MOST = 60;
+    const I = read('yeti.items', { pics: {}, named: [], armor: {}, names: {} }), MOST = 60;
     const tidy = s => s.replace(/\\/g, '').replace(/\s+/g, ' ').trim(), plain = name => tidy(Y.strip(name)).toLowerCase();
     const also = name => tidy(Y.bareText(name)).toLowerCase(), same = (a, b) => plain(a) === plain(b) || also(a) === also(b);
     let art = null, artKey = 0;
     const flipped = im => { const c = canvas(im.width, im.height); c.translate(im.width, 0); c.scale(-1, 1); c.drawImage(im, 0, 0); return c.canvas; };
     async function loadArt() {
-        const my = ++artKey, pics = new Map(), names = new Map();
+        const my = ++artKey, pics = new Map(), names = new Map(), hands = new Map(), armor = new Map();
         const add = async (n, url) => { try { pics.set(n, await picture(url)); return true; } catch (e) { return false; } };
         if (mod._on) {
             for (const [n, url] of Object.entries(I.pics)) await add(n, url);
             for (const [i, d] of I.named.entries()) {
                 const t = 'yeti_item_' + i; if (!await add(t, d.png)) continue;
-                for (const n of d.items) { if (!names.has(n)) names.set(n, new Map()); const by = names.get(n), k = also(d.name); by.set(plain(d.name), t); if (k && !by.has(k)) by.set(k, t); }
+                for (const n of d.items) { const to = d.tex === n + HAND ? hands : names; if (!to.has(n)) to.set(n, new Map()); const by = to.get(n), k = also(d.name); by.set(plain(d.name), t); if (k && !by.has(k)) by.set(k, t); }
                 if (d.items.includes('fishing_rod')) pics.set(t + '_hand', flipped(pics.get(t)));
             }
+            for (const [n, url] of Object.entries(I.armor)) { const [, m, i] = /^(.+)_layer_([12])$/.exec(n); armor.set(m, { ...armor.get(m), ['layer' + i]: url }); }
             if (pics.size) await itemsReady();
             for (const n of alone()) if (names.has(n) && !pics.has(n)) await add(n, usual[n].icon);
+            for (const n of spears()) if (names.has(n) || hands.has(n) || pics.has(n + HAND)) {
+                if (!pics.has(n)) await add(n, usual[n].icon);
+                if (!pics.has(n + HAND)) await add(n + HAND, usual[n].inHand);
+            }
         }
         if (my !== artKey) return;
-        art = pics.size ? { key: String(my), pics, names } : null;
+        art = pics.size || armor.size ? { key: String(my), pics, names, hands, armor } : null;
         if (Y.packs && Y.packs.stack) await Y.packs.stack.apply();
     }
     async function itemsReady() { for (let i = 0; i < 60 && Y.items.state !== 'ready'; i++) { Y.items.load(); await new Promise(r => setTimeout(r, 500)); } }
 
+    const HAND = '_in_hand';
     let files = null, usual = {};
     function alone() {
         if (!files && Y.items.state === 'ready') {
@@ -23077,20 +23717,29 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         }
         return Object.keys(usual).filter(n => !usual[n].inHand);
     }
+    const spears = () => { alone(); return Object.keys(usual).filter(n => usual[n].inHand); };
+    const held = () => /getItemMesh/.test(new Error().stack);
 
     const asking = new Set(); let bows = null;
+    const warm = n => { try { const st = new Y.items.ItemStack(Y.items.registry.getItemByName(n)); Y.items.draw(canvas(16), 0, 0, st, 16, false); } catch (e) {} };
     const textureOf = (by, st) => { const n = st && st.data && st.data.display && st.data.display.Name; return n && (by.get(plain(n)) || by.get(also(n))) || ''; };
     function useArt(a) {
         for (const x of asking) { delete x.getRenderLayers; delete x.getTextureName; }
         asking.clear();
         for (const n of alone()) if (a && a.pics.has(n)) delete files[n]; else files[n] = usual[n];
+        for (const n of spears()) if (!a || !a.pics.has(n)) files[n] = usual[n]; else if (a.pics.has(n + HAND)) delete files[n]; else { files[n] = { icon: I.pics[n], inHand: usual[n].inHand }; warm(n); }
         if (bows) bows();
+        if (a && Y.items.state === 'ready') for (const n of spears()) {
+            if (!a.pics.has(n + HAND)) continue;
+            const x = Y.items.registry.getItemByName(n), icon = st => a.names.has(n) && textureOf(a.names.get(n), st) || n, hand = st => a.hands.has(n) && textureOf(a.hands.get(n), st) || n + HAND;
+            x.getTextureName = icon; x.getRenderLayers = st => [{ texture: held() ? hand(st) : icon(st) }]; asking.add(x);
+        }
         if (!a || !a.names.size || Y.items.state !== 'ready') return;
         const get = n => Y.items.registry.getItemByName(n);
         for (const [n, by] of a.names) {
-            const x = get(n); if (!x) continue;
+            const x = get(n); if (!x || asking.has(x)) continue;
             const layers = x.getRenderLayers, tex = x.getTextureName, hand = n === 'fishing_rod' ? '_hand' : '';
-            x.getRenderLayers = function (st) { const t = textureOf(by, st); return t ? [st.data.color ? { texture: t + hand, tint: 0xffffff } : { texture: t + hand }] : layers.apply(this, arguments); };
+            x.getRenderLayers = function (st) { let t = textureOf(by, st); if (t && hand && held()) t += hand; return t ? [st.data.color ? { texture: t, tint: 0xffffff } : { texture: t }] : layers.apply(this, arguments); };
             x.getTextureName = function (st) { return textureOf(by, st) || tex.apply(this, arguments); };
             asking.add(x);
         }
@@ -23107,6 +23756,17 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
+    const real = new Map(), usualName = (x, st) => String((real.get(x) || x.getDisplayName).call(x, st) || x.name.replace(/_/g, ' '));
+    async function rename() {
+        const all = mod._on ? Object.entries(I.names) : [];
+        if (all.length) await itemsReady();
+        for (const x of real.keys()) delete x.getDisplayName;
+        real.clear();
+        if (Y.items.state !== 'ready') return;
+        for (const [n, name] of all) { const x = Y.items.registry.getItemByName(n); if (!x) continue; real.set(x, x.getDisplayName); x.getDisplayName = () => name; }
+    }
+
+    const sides = b => { try { const t = b.getInventoryModel().textures || {}; return [...new Set(Object.values(t).map(v => { for (let i = 0; i < 5 && v && v[0] === '#'; i++) v = t[v.slice(1)]; return v; }))].filter(v => v && !/_overlay$/.test(v)); } catch (e) { return []; } };
     let list = null;
     async function items() {
         if (list) return list;
@@ -23116,14 +23776,29 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         for (const name of names) {
             try {
                 const x = it.registry.getItemByName(name), st = new it.ItemStack(x), T = it.describe(st); if (!T) continue;
-                let tex = '', only = false;
+                let tex = '', only = false; const label = Y.strip(usualName(x, st));
+                if (usual[name] && usual[name].inHand) {
+                    out.set(name, { name, tex: name, only, items: [name], at: 0, label, pair: name + HAND });
+                    out.set(name + HAND, { name, tex: name + HAND, only, items: [name], at: 0, label: label + ' in your hand', pair: name });
+                    continue;
+                }
                 if (own.includes(name)) tex = name;
                 else if (T.kind === 'atlas') tex = at.get(key(...T.backgroundPosition.split(' ').map(parseFloat), parseFloat(T.backgroundSize)));
                 else if (T.kind === 'canvas' && !x.isItemBlock()) { const l = x.getRenderLayers(st); if (l.every(o => known.has(o.texture))) { only = l.length > 1 || l[0].tint != null; tex = only ? '*' + name : l[0].texture; } }
+                else if (T.kind === 'canvas' && !x.drawAsBlock()) { const n = x.getTextureName(st); if (known.has(n)) tex = n; }
+                else if (x.block && known.size) {
+                    for (const n of sides(x.block)) {
+                        if (!known.has(n)) continue;
+                        if (out.has(n)) { out.get(n).items.push(name); continue; }
+                        const o = it.registry.getItemByName(n);
+                        out.set(n, { name, tex: n, only, items: [name], at: 0, block: true, label: o ? Y.strip(usualName(o, new it.ItemStack(o))) : n.replace(/_/g, ' ').replace(/\b[a-z]/g, c => c.toUpperCase()) });
+                    }
+                    continue;
+                }
                 if (!tex) continue;
                 if (out.has(tex)) { out.get(tex).items.push(name); continue; }
                 const first = [/sword|^mace/, /bow$|trident|shield/, /axe|shovel|hoe|rod|shears|flint/, /helmet|chestplate|leggings|boots|elytra/].findIndex(r => r.test(name));
-                out.set(tex, { name, tex, only, items: [name], at: first >= 0 ? first : /spawn_egg/.test(name) ? 10 : x.block ? 9 : 5, label: Y.strip(String((st.getDisplayName && st.getDisplayName()) || name.replace(/_/g, ' '))) });
+                out.set(tex, { name, tex, only, items: [name], at: first >= 0 ? first : /spawn_egg/.test(name) ? 10 : x.block ? 9 : 5, label });
             } catch (e) {}
         }
         return (list = [...out.values()].sort((a, b) => a.at - b.at));
@@ -23133,6 +23808,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     const saved = x => x.as ? (called(x).find(d => same(d.name, x.as)) || {}).png : I.pics[x.tex];
     async function normal(x) {
         if (x.only) { const c = canvas(Y.packs.stack.on.length ? 32 : 16); Y.items.draw(c, 0, 0, new Y.items.ItemStack(Y.items.registry.getItemByName(x.name)), c.canvas.width, false); return c.canvas; }
+        if (x.pair) return picture(usual[x.name][x.tex === x.name ? 'icon' : 'inHand']);
         return alone().includes(x.tex) ? picture(usual[x.tex].icon) : Y.packs.stack.plain(x.tex);
     }
     async function openItem(x, as) {
@@ -23150,7 +23826,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     }
     let preview = null;
     async function keepItem(url, x = itOpen) {
-        const before = { pics: { ...I.pics }, named: I.named.slice() }, i = x.as ? I.named.findIndex(d => d.tex === x.tex && same(d.name, x.as)) : -1; if (dirty === x) dirty = null;
+        const before = { ...I, pics: { ...I.pics }, named: I.named.slice() }, i = x.as ? I.named.findIndex(d => d.tex === x.tex && same(d.name, x.as)) : -1; if (dirty === x) dirty = null;
         if (!x.as) { if (url) I.pics[x.tex] = url; else delete I.pics[x.tex]; }
         else if (!url) { if (i >= 0) I.named.splice(i, 1); }
         else if (i >= 0) I.named[i] = { ...I.named[i], png: url };
@@ -23160,9 +23836,77 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         if (url && !mod._on) Y.mods.setOn(mod, true);
         await loadArt(); return true;
     }
-    async function useDrawing() { const x = dirty; if (x && it && await keepItem(it.all.canvas.toDataURL(), x)) Y.toast((x.as ? `${x.label} "${tidy(Y.strip(x.as))}"` : x.label) + ' is changed in the game now'); }
+    async function useDrawing() { useArmor(); const x = dirty; if (x && it && await keepItem(it.all.canvas.toDataURL(), x)) Y.toast((x.as ? `${x.label} "${tidy(Y.strip(x.as))}"` : x.label) + ' is changed in the game now'); }
     Y.on('menu', open => { if (!open) useDrawing(); });
-    Y.on('tick', () => { if (dirty && !(box && box.isConnected && V.tab === 'item')) useDrawing(); });
+    Y.on('tick', () => { if (dirty && !(box && box.isConnected && /item|block/.test(V.tab)) || unworn && !(box && box.isConnected && V.tab === 'armor')) useDrawing(); });
+
+    const PIECES = { helmet: ['Helmet', 1, [0, 0, 32, 16], [[0, 0, 8, 8, 8]]], chestplate: ['Chestplate', 1, [16, 16, 40, 16], [[16, 16, 8, 12, 4], [40, 16, 4, 12, 4]]], leggings: ['Leggings', 2, [0, 16, 40, 16], [[0, 16, 4, 12, 4], [16, 16, 8, 12, 4]]], boots: ['Boots', 1, [0, 16, 16, 16], [[0, 16, 4, 12, 4]]] };
+    const boxSide = (s, b) => F.rect(s, b[0], b[1], b[2], b[3], b[4]), across = s => s === 'left' ? 'right' : s === 'right' ? 'left' : s;
+    const A = { mat: 'iron', piece: 'chestplate', key: '', pics: [], b: null, areas: null, twins: null }; let unworn = '';
+    const armorKey = i => `${A.mat}_layer_${i}`, mats = () => Object.keys((Y.skins() || {}).armor || {});
+    function cut() {
+        A.areas = new Int16Array(4096).fill(-1); A.twins = new Int32Array(4096).fill(-1);
+        PIECES[A.piece][3].forEach((q, i) => SIDES.forEach((s, j) => {
+            const [x, y, w, hh] = boxSide(s, q), other = boxSide(across(s), q);
+            for (let b = 0; b < hh; b++) for (let a = 0; a < w; a++) { A.areas[(y + b) * 64 + x + a] = i * 6 + j; A.twins[(y + b) * 64 + x + a] = (other[1] + b) * 64 + other[0] + w - 1 - a; }
+        }));
+    }
+    async function armorPic(i) {
+        const c = canvas(64), url = I.armor[armorKey(i)], m = Y.skins().armor[A.mat], im = url ? await picture(url) : m[i === 1 ? 'atlasMat' : 'atlasMat2'].map.image;
+        c.drawImage(im, 0, 0, 64, 64 * im.height / im.width); return c.canvas;
+    }
+    async function openArmor() {
+        const i = PIECES[A.piece][1], key = armorKey(i); cut();
+        if (A.key !== key) {
+            const mat = A.mat, pics = [await armorPic(1), await armorPic(2)]; if (mat !== A.mat) return;
+            A.pics = pics; A.key = key;
+            A.b = A.b || board({
+                n: 64, area: (x, y) => A.areas[y * 64 + x], view: () => PIECES[A.piece][2], twin: (x, y) => { const t = A.twins[y * 64 + x]; return t < 0 ? null : [t % 64, Math.floor(t / 64)]; },
+                drawn() { A.fresh = true; }, changed() { unworn = A.b.undo.length || I.armor[A.key] ? A.key : ''; }
+            });
+            A.b.set(pics[i - 1]);
+        }
+        redraw();
+    }
+    let plainSkin = null; const doll = canvas(64);
+    function dress() {
+        if (!plainSkin) { plainSkin = canvas(64); for (const p of ids) for (const s of SIDES) { plainSkin.fillStyle = p === 'head' ? '#8d929d' : '#7c818c'; plainSkin.fillRect(...side(p, 0, s, false)); } }
+        const over = canvas(64), pic = i => A.b && A.key === armorKey(i) ? A.b.all.canvas : A.pics[i - 1];
+        const put = (im, from, p) => { for (const s of SIDES) { const left = /L$/.test(p), a = boxSide(left ? across(s) : s, from), b = side(p, 1, s, false); over.save(); if (left) { over.translate(b[0] * 2 + b[2], 0); over.scale(-1, 1); } over.drawImage(im, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]); over.restore(); } };
+        const LEG = [0, 16, 4, 12, 4], BODY = [16, 16, 8, 12, 4], ARM = [40, 16, 4, 12, 4], one = pic(1), two = pic(2); if (!one || !two) return;
+        put(two, BODY, 'body'); put(one, BODY, 'body'); for (const l of ['L', 'R']) { put(two, LEG, 'leg' + l); put(one, LEG, 'leg' + l); put(one, ARM, 'arm' + l); } put(one, PIECES.helmet[3][0], 'head');
+        if (A.mat === 'leather') { const c = canvas(64); c.drawImage(over.canvas, 0, 0); over.globalCompositeOperation = 'multiply'; over.fillStyle = '#a06540'; over.fillRect(0, 0, 64, 64); over.globalCompositeOperation = 'destination-in'; over.drawImage(c.canvas, 0, 0); }
+        doll.clearRect(0, 0, 64, 64); doll.drawImage(plainSkin.canvas, 0, 0); doll.drawImage(over.canvas, 0, 0); F.fresh(doll.canvas);
+    }
+    async function keepArmor(key, url) {
+        const before = { ...I.armor }; if (url) I.armor[key] = url; else delete I.armor[key];
+        if (!write('yeti.items', I)) { I.armor = before; return false; }
+        if (url && !mod._on) Y.mods.setOn(mod, true);
+        await loadArt(); return true;
+    }
+    async function useArmor() {
+        const key = unworn; if (!key || key !== A.key) return; unworn = '';
+        const c = canvas(64, 32); c.drawImage(A.b.all.canvas, 0, 0);
+        if (await keepArmor(key, c.canvas.toDataURL())) Y.toast('The armor is changed in the game now');
+    }
+    function drawArmor() {
+        const all = mats(); if (!all.length) { box.appendChild(h('<div class="yt-empty">Still loading, try again in a second</div>')); setTimeout(() => { if (box && box.isConnected && V.tab === 'armor') redraw(); }, 1500); return; }
+        const i = PIECES[A.piece][1]; if (A.key !== armorKey(i)) { openArmor().catch(e => Y.WARN('armor', e)); return; }
+        const b = now = A.b, two = h('<div class="yt-ed"><div class="l"></div><div class="r"></div></div>'), [l, r] = two.children, mine = !!I.armor[A.key];
+        const go = async f => { await useArmor(); f(); openArmor(); }, cap = m => m[0].toUpperCase() + m.slice(1);
+        const top = h('<div class="yt-edrow"></div>'); top.append(tabs(all.map(m => [m, cap(m)]), () => A.mat, m => go(() => { A.mat = m; })));
+        const pick = h('<div class="yt-edrow"></div>'); pick.append(tabs(Object.keys(PIECES).map(p => [p, PIECES[p][0]]), () => A.piece, p => PIECES[p][1] === i ? (A.piece = p, openArmor()) : go(() => { A.piece = p; })));
+        barEl = h('<div class="yt-edbar"></div>'); colEl = h('<div class="yt-edcol"></div>');
+        const flat = h('<div class="yt-edbox"></div>'), row = h('<div class="yt-edrow"></div>'); flat.appendChild(b.flat(440, 300)); l.append(barEl, flat, colEl, row);
+        const st = F.stage({ w: 224, h: 330, yaw: 0.45, up: 0.2, box: [-0.75, 0.75, -0.98, 1.23], shadow: false, look() { if (A.fresh) { A.fresh = false; dress(); } return { skin: { cv: doll.canvas, k: 1, slim: false } }; } });
+        A.fresh = true; const stand = h('<div class="yt-eddoll"></div>'); stand.appendChild(st.cv); r.appendChild(stand);
+        const use = button('Use it', async () => { use.disabled = true; use.querySelector('span').textContent = 'One moment'; unworn = A.key; await useArmor(); redraw(); }, 'go'); row.append(use);
+        if (mine) row.append(button('Back to normal', async () => { unworn = ''; await keepArmor(A.key, ''); A.key = ''; openArmor(); }));
+        row.append(button('Open a picture', () => choose('image/png', im => { if (im.naturalWidth % 64 || im.naturalHeight * 2 !== im.naturalWidth && im.naturalHeight !== im.naturalWidth) throw new Error(`Armor is 64x32, this picture is ${im.naturalWidth}x${im.naturalHeight}`); const c = canvas(64); c.drawImage(im, 0, 0, 64, 64 * im.naturalHeight / im.naturalWidth); b.set(c.canvas, true); unworn = A.key; b.draw(); }), '', 'img'),
+            button('Save as a file', () => { const c = canvas(64, 32); c.drawImage(b.all.canvas, 0, 0); download(c.canvas, A.key); }, '', 'down'));
+        box.append(top, pick, two, h('<div class="yt-foot">This is the armor on players, for the icons go to Items. You see it on everybody who wears it, nobody else does. Helmet, chestplate and boots are one picture, so they are used together. Leather is gray here because the game colors it in.</div>'));
+        bar(); b.draw();
+    }
 
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
@@ -23265,9 +24009,17 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         inp.onkeydown = e => { if (e.key === 'Enter') add(); };
         more.append(inp, button('Add a name', add)); row.appendChild(more); return row;
     }
-    function drawItems() {
+    function nameRow(x) {
+        const n = x.name, row = h('<div class="yt-edrow"></div>'), inp = h(`<input class="yt-in" type="text" maxlength="80" value="${esc(I.names[n] || '')}" placeholder="${esc(usualLabel(n))}" title="What this item is called for you">`);
+        const save = async v => { if (v) I.names[n] = v; else delete I.names[n]; if (!write('yeti.items', I)) return; if (v && !mod._on) Y.mods.setOn(mod, true); await rename(); Y.toast(v ? `It's called ${tidy(Y.strip(v))} now` : 'It has its normal name again'); redraw(); };
+        inp.onkeydown = e => { if (e.key === 'Enter') save(inp.value.trim()); };
+        row.append(inp, button('Rename', () => save(inp.value.trim()))); if (I.names[n]) row.append(button('Normal name', () => save('')));
+        return row;
+    }
+    const usualLabel = n => { const x = Y.items.registry.getItemByName(n); return Y.strip(usualName(x, new Y.items.ItemStack(x))); };
+    function drawItems(blocks) {
         const st = Y.packs && Y.packs.stack;
-        if (!st || Y.items.state !== 'ready' || !Y.packs.game.ready) { box.appendChild(h('<div class="yt-empty">Still loading, try again in a second</div>')); if (Y.items.load) Y.items.load(); setTimeout(() => { if (box && box.isConnected && V.tab === 'item' && !grid) redraw(); }, 1500); return; }
+        if (!st || Y.items.state !== 'ready' || !Y.packs.game.ready) { box.appendChild(h('<div class="yt-empty">Still loading, try again in a second</div>')); if (Y.items.load) Y.items.load(); setTimeout(() => { if (box && box.isConnected && /item|block/.test(V.tab) && !grid) redraw(); }, 1500); return; }
         const two = h('<div class="yt-ed"><div class="r"></div><div class="l"></div></div>'), [r, l] = two.children;
         const inp = h('<input class="yt-in" type="text" placeholder="Search" style="width:100%">'); inp.value = V.q; grid = h('<div class="yt-editems"></div>');
         const fill = () => {
@@ -23276,36 +24028,40 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
                 const k = keyOf(x, as), b = h(`<button type="button" class="${V.item === k ? 'on' : ''}${as || I.pics[x.tex] ? ' mine' : ''}" title="${esc(title)}">${icon}</button>`);
                 b.onclick = () => { if (V.item === k && itOpen) return; useDrawing(); openItem(x, as); }; grid.appendChild(b);
             };
-            for (const d of I.named) {
+            for (const d of blocks ? [] : I.named) {
                 const x = list.find(o => o.tex === d.tex); if (!x || q && !x.label.toLowerCase().includes(q) && !plain(d.name).includes(q)) continue;
                 const s = new Y.items.ItemStack(Y.items.registry.getItemByName(x.name)); s.setDisplayName(d.name);
                 tile(x, d.name, Y.items.html(s, 30), `${x.label} "${tidy(Y.strip(d.name))}"`);
             }
-            const show = list.filter(x => !q || x.label.toLowerCase().includes(q) || x.name.includes(q)).sort((a, b) => !!I.pics[b.tex] - !!I.pics[a.tex]);
-            for (const x of show) tile(x, '', Y.items.named(x.name, 30), x.label);
+            const show = list.filter(x => !!x.block === !!blocks).filter(x => !q || I.names[x.name] && plain(I.names[x.name]).includes(q) || x.label.toLowerCase().includes(q) || x.name.includes(q)).sort((a, b) => !!I.pics[b.tex] - !!I.pics[a.tex]);
+            for (const x of show) if (x.tex === x.name || !x.pair) tile(x, '', Y.items.named(x.name, 30), x.label);
             if (!grid.firstChild) grid.appendChild(h('<div class="yt-empty">Nothing here</div>'));
         };
         inp.oninput = () => { V.q = inp.value; fill(); };
         r.append(inp, grid); grid.fill = fill;
         items().then(() => { if (grid && grid.isConnected) fill(); }, e => Y.WARN('item list', e));
-        const x = itOpen;
+        const x = itOpen && !!itOpen.block === !!blocks ? itOpen : null;
         if (x && x.only && !x.as) {
-            l.append(namesRow(x), h(`<div class="yt-edbox"><div class="yt-empty">${esc(x.label)} is made of several pictures, so it can only look different by name. Add the name above.</div></div>`));
+            l.append(namesRow(x), h(`<div class="yt-edbox"><div class="yt-empty">${esc(x.label)} is made of several pictures, so it can only look different by name. Add the name above.</div></div>`), nameRow(x));
         } else if (it && x) {
             now = it; barEl = h('<div class="yt-edbar"></div>'); colEl = h('<div class="yt-edcol"></div>');
             const flat = h('<div class="yt-edbox"></div>'), slot = h('<div class="yt-edslot"></div>'), small = canvas(it.n), row = h('<div class="yt-edrow"></div>'), mine = !!saved(x);
             slot.appendChild(small.canvas); preview = () => { small.clearRect(0, 0, it.n, it.n); small.drawImage(it.all.canvas, 0, 0); };
-            flat.appendChild(it.flat(448, 336)); l.append(namesRow(x), barEl, flat, colEl);
+            flat.appendChild(it.flat(448, 336));
+            if (x.pair) { const pair = h('<div class="yt-edrow"></div>'); pair.append(tabs([[x.name, 'Inventory'], [x.name + HAND, 'In your hand']], () => x.tex, t => { useDrawing(); openItem(list.find(o => o.tex === t), x.as); })); l.append(pair); }
+            if (!x.block) l.append(namesRow(x));
+            l.append(barEl, flat, colEl);
             row.append(slot, h(`<div style="flex:1;min-width:90px"><b style="font-weight:400;font-size:15px">${esc(x.label)}</b><br><small style="opacity:.7">${x.as ? `Only if it's called "${esc(short(x.as))}"` : it.n + 'x' + it.n + (mine ? ', yours is on' : '')}</small></div>`));
             const use = button('Use it', async () => { use.disabled = true; use.querySelector('span').textContent = 'One moment'; dirty = x; await useDrawing(); if (itOpen === x) redraw(); }, 'go');
             row.append(use);
             if (mine) row.append(button(x.as ? 'Delete' : 'Back to normal', async () => { await keepItem(''); await openItem(x, ''); }));
             row.append(button('Open a picture', () => choose('image/*', im => { useItem(fit(im), true); dirty = x; redraw(); }), '', 'img'), button('Save as a file', () => download(it.all.canvas, x.as || x.name), '', 'down'));
-            l.appendChild(row); bar(); it.draw();
-        } else l.appendChild(h('<div class="yt-edbox"><div class="yt-empty">Pick an item to paint it</div></div>'));
-        box.append(two, h('<div class="yt-foot">Only you see your items. They go on top of the resource packs you use. A drawing goes into the game when you press Use it or close the menu.<br>Add a name to change only the items that are called that, like one you renamed in an anvil. It has to be the whole name, but colors and capital letters don\'t matter.</div>'));
-        const n = Object.keys(I.pics).length + I.named.length;
-        if (n) { const a = h('<div class="yt-edrow" style="margin-top:8px"></div>'); let sure = false; const b = button(`Put all ${n} back to normal`, async () => { if (!sure) { sure = true; b.querySelector('span').textContent = 'Really? Your drawings get deleted'; return; } I.pics = {}; I.named = []; dirty = null; write('yeti.items', I); await loadArt(); if (itOpen) await openItem(itOpen, ''); redraw(); }, 'bad'); a.appendChild(b); box.appendChild(a); }
+            l.append(row, nameRow(x)); bar(); it.draw();
+        } else l.appendChild(h('<div class="yt-edbox"><div class="yt-empty">Pick ' + (blocks ? 'a block' : 'an item') + ' to paint it</div></div>'));
+        if (blocks) box.append(two, h('<div class="yt-foot">Only you see your blocks. They look like this in the world too, and so does everything else with the same picture, like stairs and slabs.</div>'));
+        else box.append(two, h('<div class="yt-foot">Only you see your items. They go on top of the resource packs you use. A drawing goes into the game when you press Use it or close the menu.<br>Add a name to change only the items that are called that, like one you renamed in an anvil. It has to be the whole name, but colors and capital letters don\'t matter.</div>'));
+        const n = Object.keys(I.pics).length + I.named.length + Object.keys(I.names).length;
+        if (n) { const a = h('<div class="yt-edrow" style="margin-top:8px"></div>'); let sure = false; const b = button(`Put all ${n} back to normal`, async () => { if (!sure) { sure = true; b.querySelector('span').textContent = 'Really? Your drawings get deleted'; return; } I.pics = {}; I.named = []; I.names = {}; dirty = null; write('yeti.items', I); rename(); await loadArt(); if (itOpen) await openItem(itOpen, ''); redraw(); }, 'bad'); a.appendChild(b); box.appendChild(a); }
     }
     function fit(im) {
         const w = im.naturalWidth, hh = im.naturalHeight, m = Math.max(w, hh), n = m <= 16 ? 16 : m <= 32 ? 32 : 64, k = Math.min(1, n / m), c = canvas(n);
@@ -23317,8 +24073,8 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     function draw() {
         const sc = box.closest('.yt-scroll'), top = sc ? sc.scrollTop : 0;
         box.innerHTML = ''; now = null; barEl = colEl = stepEl = tileEl = grid = preview = null;
-        const t = tabs([['skin', 'Skin'], ['item', 'Items']], () => V.tab, k => { V.tab = k; draw(); }); t.style.marginBottom = '10px'; box.appendChild(t);
-        V.tab === 'skin' ? drawSkin() : drawItems();
+        const t = tabs([['skin', 'Skin'], ['item', 'Items'], ['block', 'Blocks'], ['armor', 'Armor']], () => V.tab, k => { useDrawing(); V.tab = k; draw(); }); t.style.marginBottom = '10px'; box.appendChild(t);
+        if (V.tab === 'skin') drawSkin(); else if (V.tab === 'armor') drawArmor(); else drawItems(V.tab === 'block');
         if (sc) sc.scrollTop = top;
     }
     Y.menu.addPage({
@@ -23330,9 +24086,9 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
     });
     const mod = Y.define({
         id: 'editor', name: 'Skin and Item Editor', item: 'item_frame', cat: 'visual', defaultOn: true, page: 'editor',
-        desc: 'Paint your own skin and items. Only you see them.', options: [],
-        enable() { queueMicrotask(() => { if (S.on) putOn(); if (Object.keys(I.pics).length || I.named.length) loadArt(); }); },
-        disable() { putOn(); loadArt(); }
+        desc: 'Paint your own skin, items, blocks and armor, and give items another name. Only you see them.', options: [],
+        enable() { queueMicrotask(() => { if (S.on) putOn(); if (Object.keys(I.pics).length || I.named.length || Object.keys(I.armor).length) loadArt(); if (Object.keys(I.names).length) rename(); }); },
+        disable() { putOn(); loadArt(); rename(); }
     });
     Y.editor = { state: V, skins: S, items: I, wear: id => { wearIt(id); return putOn(); }, open: openSkin, add: addSkin, blank, listItems: items, openItem, keepItem, board: () => now, worn: () => worn, pen: PEN };
 })();
@@ -23772,8 +24528,8 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     }
     const mod = Y.define({
         id: 'offline', name: 'Appear Offline', item: 'ender_eye', cat: 'utility', defaultOn: false,
-        desc: 'Asks Miniblox not to tell your friends when you come online. People on the same planet still see you.',
-        enable() { again(); }, disable() { again(); }
+        desc: 'Your friends don\'t get a message when you come online, and in the friends list of other YetiClient players you stay offline (needs Yeti Online). Friends without YetiClient can still see which world you are in.',
+        enable() { again(); tell(); }, disable() { again(); tell(); }
     });
 
     const send = WebSocket.prototype.send;
@@ -23781,6 +24537,228 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (typeof data === 'string' && mod._on && data.startsWith('40{')) data = data.replace('"hidePresence":false', '"hidePresence":true');
         return send.call(this, data);
     };
+
+    const online = () => { const m = Y.mods.get('online'); return !!(Y.online && m && m._on && Y.online.address() && (!Y.legal || Y.legal.ok())); };
+    const hashes = new Map();
+    async function hash(id) {
+        if (!hashes.has(id)) hashes.set(id, [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('offline ' + id)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join(''));
+        return hashes.get(id);
+    }
+    const myId = () => { try { return Y.game().player.profile.uuid || ''; } catch (e) { return ''; } };
+
+    let told = '', at = 0;
+    const post = (u, on) => fetch(Y.online.address() + '/hide', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: Y.online.myKey(), u, on }), credentials: 'omit', cache: 'no-store', keepalive: true });
+    async function tell() {
+        if (!Y.online || !Y.online.address()) return;
+        const id = mod._on && online() ? myId() : '';
+        at = Date.now();
+        try {
+            if (told && told !== id) { const old = told; told = ''; await post(await hash(old), false); }
+            if (id) { const r = await post(await hash(id), true); if (r.ok) told = id; }
+        } catch (e) {}
+    }
+    setInterval(() => { if (mod._on ? Date.now() - at > (told ? 120000 : 20000) || told !== myId() && Date.now() - at > 5000 : told) tell(); }, 3000);
+
+    let hidden = new Map(), asked = 0, full = null;
+    async function look() {
+        if (!online()) { hidden = new Map(); return; }
+        if (Date.now() - asked < 20000) return;
+        asked = Date.now();
+        try {
+            const r = await fetch(Y.online.address() + '/hidden', { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(2500) });
+            if (r.ok) hidden = new Map(await r.json());
+        } catch (e) {}
+    }
+    async function clean(s) {
+        if (s && s.active) full = s; else if (!s || !s.unchanged || !full) return s;
+        const list = full.active.map(f => ({ ...f }));
+        for (const f of list) {
+            const from = f.uuid && (f.liveServerId || f.liveServerName) && hidden.get(await hash(f.uuid)); if (!from) continue;
+            const seen = Date.parse(f.lastSeen) || from;
+            Object.assign(f, { liveServerName: '', liveServerId: '', joinable: false, joinTime: 0, away: false, lastSeen: new Date(Math.min(seen, from)).toISOString() });
+        }
+        return { ...full, active: list };
+    }
+    (async () => {
+        const c = await Y.part(v => typeof v === 'function' && Object.prototype.hasOwnProperty.call(v, 'userRequest'));
+        if (!c || c.__ytOffline) return;
+        c.__ytOffline = true;
+        const ask = c.userRequest;
+        c.userRequest = function (path, body, ...more) {
+            if (path !== '/friends/status') return ask.call(this, path, body, ...more);
+            return look().then(() => ask.call(this, path, full ? body : {}, ...more)).then(clean);
+        };
+    })().catch(e => Y.WARN('offline', e));
+})();
+
+;
+
+// src/mods/gamehud.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.gameHud) return;
+
+    const root = () => document.querySelector('#react > div:has(> canvas)');
+    const fixed = e => getComputedStyle(e).position === 'fixed';
+    const INFO = /^\d+ FPS$|^\d+\s*ms( ±|$)|^XYZ -?\d|^\d+ CPS$/;
+    function info() {
+        const r = root(); if (!r) return null;
+        for (const e of r.children) if (e.childElementCount && !e.firstElementChild.childElementCount && INFO.test(e.firstElementChild.textContent.trim()) && fixed(e)) return e;
+        return null;
+    }
+    function minimap() {
+        const r = root(); if (!r) return null;
+        for (const e of r.children) { const c = e.firstElementChild; if (c && c.tagName === 'CANVAS' && c.clientWidth < innerWidth * 0.8 && fixed(e)) return e; }
+        return null;
+    }
+    const chat = () => {
+        const all = [...document.querySelectorAll('[data-chat-ui]:not([role="dialog"])')], line = all.find(e => e.querySelector('input'));
+        return [line, all.find(e => e !== line)];
+    };
+    const switchOff = (...names) => () => { const s = Y.settings(); for (const n of names) if (s && s[n]) s[n].value = false; };
+    const PARTS = [
+        { id: 'mb-info', label: 'Miniblox info', from: 'left top', find: info, off: switchOff('showFps', 'showCoordinates', 'showCps', 'showNetwork') },
+        { id: 'mb-map', label: 'Minimap', from: 'right top', find: minimap, off: switchOff('showMinimap') },
+        { id: 'mb-kills', label: 'Kill feed', from: 'right top', empty: [384, 44], find: () => document.querySelector('[data-scope="toast"][data-part="group"][data-placement="top-end"]'), off: switchOff('showKillFeed') },
+        { id: 'mb-hotbar', label: 'Hotbar', from: 'center bottom', find: () => document.querySelector('[data-bottom-hud] > [data-hud-touch], [data-bottom-hud] div[data-hud-touch]') },
+        { id: 'mb-chat', label: 'Chat', from: 'left bottom', find: () => chat()[0], more: () => chat()[1] }
+    ];
+
+    function box(part) {
+        const r = part.el.getBoundingClientRect();
+        if (!part.empty || r.width > 1) return r;
+        const s = (saved(part.id) || {}).s || 1, w = part.empty[0] * s;
+        return { left: r.right - w, top: r.top, width: w, height: part.empty[1] * s };
+    }
+    const saved = id => Y.hud.saved(id);
+    function put(part) {
+        const e = part.el, p = saved(part.id); if (!e) return;
+        const at = p && (p.dx || p.dy) ? `${(p.dx * 100).toFixed(3)}vw ${(p.dy * 100).toFixed(3)}vh` : '', size = p && p.s && p.s !== 1 ? String(p.s) : '';
+        move(e, at, size, part.from);
+        const log = part.more && part.more(); if (!log) return;
+        const wide = at || size ? `${(100 - (p.dx || 0) * 100) / (p.s || 1)}vw` : '';
+        if (e.__wide !== wide) e.style.maxWidth = e.__wide = wide;
+        const a = getComputedStyle(e), b = getComputedStyle(log), px = v => parseFloat(v) || 0;
+        move(log, at, size, `${px(a.left) - px(b.left)}px calc(100% + ${px(b.bottom) - px(a.bottom)}px)`);
+    }
+    function move(e, at, size, from) {
+        if (e.style.translate !== at) e.style.translate = at;
+        if (e.style.scale !== size) { e.style.scale = size; e.style.transformOrigin = size ? from : ''; }
+    }
+    function look() {
+        for (const part of PARTS) {
+            if (!part.el || !part.el.isConnected || part.el.closest('#react') === null) part.el = saved(part.id) || Y.hud.editing ? part.find() : null;
+            put(part);
+        }
+    }
+    let n = 0;
+    Y.on('tick', () => { if (Y.inWorld() && (Y.hud.editing || ++n % 5 === 0)) look(); });
+
+    for (const part of PARTS) Y.hud.add({
+        id: part.id, label: part.label, bg: false, off: part.off,
+        render: editing => editing && part.el && part.el.isConnected && (part.empty || part.el.offsetWidth) ? `<span class="yt-dim">${part.label}</span>` : null,
+        after(el) { this.place(el); },
+        place(el) {
+            put(part);
+            if (!part.el) return;
+            const r = box(part), s = el.style;
+            s.position = 'absolute'; s.boxSizing = 'border-box';
+            s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px';
+        },
+        drop(x, y, p) {
+            const r = box(part);
+            p.dx = (p.dx || 0) + (x - r.left) / innerWidth; p.dy = (p.dy || 0) + (y - r.top) / innerHeight;
+        }
+    });
+    Y.gameHud = { parts: PARTS };
+})();
+
+;
+
+// src/mods/plus.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.__plus) return;
+    Y.__plus = true;
+    const { esc, h } = Y;
+    const GOLD = '#ffd24a';
+    const PERKS = [
+        ['Cosmetics', [
+            ['leather_chestplate', 'Your own skins', 'Every YetiClient player sees them'],
+            ['item_frame', 'Your own capes', 'Any picture you like'],
+            ['clock', 'Animated capes', 'Capes that move'],
+            ['armor_stand', 'Your own emotes', 'Make them and use them in game'],
+            ['ender_chest', 'New ones monthly', 'Cosmetics only Yeti+ gets']]],
+        ['Planets', [
+            ['sea_lantern', 'Always on', 'Your PC keeps your planet open while it\'s on'],
+            ['compass', 'Download worlds', 'Keep a copy of your own planets'],
+            ['chest', 'Send worlds', 'Give a copy to a friend'],
+            ['grass_block', 'Minecraft worlds', 'Upload one and play it here']]],
+        ['Client', [
+            ['ender_pearl', 'Early access', 'Try new mods and updates first'],
+            ['command_block', 'More mod uploads', 'More slots and a quicker review'],
+            ['writable_book', 'Vote', 'Help pick what gets made next'],
+            ['oak_sign', 'Quicker help', 'Your Discord tickets get answered first'],
+            ['name_tag', 'Badge and role', 'Next to your name and in the Discord']]]
+    ];
+    const style = () => {
+        if (document.getElementById('yt-plus-css')) return;
+        const s = document.createElement('style'); s.id = 'yt-plus-css';
+        s.textContent = `
+.yt-plus{display:flex;align-items:center;gap:20px;margin:0 0 17px;padding:16px 20px;background:rgba(255,210,74,.07);border:2px solid rgba(255,210,74,.45)}
+.yt-plus .pic{position:relative;flex:none;line-height:0;padding:0 13px 6px 0}
+.yt-plus .pic svg+svg{position:absolute;right:0;bottom:0}
+.yt-plus b{display:block;font-weight:normal;font-size:27px;line-height:1.1}
+.yt-plus b i{font-style:normal;color:${GOLD}}
+.yt-plus small{display:block;margin-top:5px;font-size:12.6px;line-height:1.4;opacity:.85}
+.yt-plus .soon{margin-left:auto;flex:none;padding:7px 12px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);font-size:13px;color:rgba(255,255,255,.75)}
+.yt-perks{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:6.8px}
+.yt-perk{display:flex;align-items:center;gap:11px;min-height:62px;padding:7px 11px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12)}
+.yt-perk .ic{width:32px;flex:none;display:flex;justify-content:center}
+.yt-perk b{display:block;font-weight:normal;font-size:13.6px;line-height:1.2}
+.yt-perk small{display:block;margin-top:3px;font-size:11px;letter-spacing:.7px;line-height:1.3;opacity:.7}
+.yt-soon{height:100%;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.yt-soon b{font-weight:normal;font-size:25.5px}
+.yt-soon small{font-size:12.6px;opacity:.7}`;
+        document.head.appendChild(s);
+    };
+
+    Y.menu.addPage({
+        id: 'plus', label: 'Yeti+', icon: 'plus', color: GOLD, group: 'mods', order: 6,
+        render(el, ui) {
+            style();
+            el.appendChild(h(`<div class="yt-plus"><div class="pic">${ui.icon('yeti', '#e8f6ff', 62)}${ui.icon('plus', GOLD, 25)}</div><div><b>Yeti<i>+</i></b><small>More for your planets and your looks. Nothing in it helps you win a fight.</small></div><div class="soon">Coming soon</div></div>`));
+            for (const [name, perks] of PERKS) {
+                const s = ui.section(name), box = h('<div class="yt-perks"></div>');
+                for (const [item, what, text] of perks) box.appendChild(h(`<div class="yt-perk"><div class="ic">${Y.items.named(item, 30) || ui.icon('star', GOLD, 24)}</div><div><b>${esc(what)}</b><small>${esc(text)}</small></div></div>`));
+                s.rows.appendChild(box); el.appendChild(s);
+            }
+        }
+    });
+
+    Y.menu.addPage({
+        id: 'modshop', label: 'Community Mods', icon: 'users', color: '#8fd8ff', group: 'mods', order: 7,
+        render(el, ui) {
+            style();
+            el.appendChild(h(`<div class="yt-soon">${ui.icon('users', '#8fd8ff', 54)}<b>Coming soon</b><small>Mods made by other players, and a place to share yours.</small></div>`));
+        }
+    });
 })();
 
 ;
@@ -23994,4 +24972,4 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 
 ;
 
-// End of YetiClient 1.19.0. Copyright (c) 2026 Venin. All rights reserved.
+// End of YetiClient 1.20.0. Copyright (c) 2026 Venin. All rights reserved.

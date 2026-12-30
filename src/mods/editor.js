@@ -137,7 +137,7 @@
             for (const [id, tip] of TOOLS) barEl.appendChild(small(id, tip, PEN.tool === id, () => { PEN.tool = id; bar(); }));
             barEl.appendChild(h('<i></i>'));
             for (const n of [1, 2, 3, 4]) { const b = h(`<button type="button" class="yt-btn sm${PEN.size === n ? ' go' : ''}" title="Brush size ${n}"><b style="width:${n * 3 + 1}px;height:${n * 3 + 1}px"></b></button>`); b.onclick = () => { PEN.size = n; bar(); }; barEl.appendChild(b); }
-            if (V.tab === 'skin') { barEl.appendChild(h('<i></i>')); barEl.appendChild(small('mirror', 'Draw on both sides at once', PEN.mirror, () => { PEN.mirror = !PEN.mirror; bar(); })); }
+            if (V.tab === 'skin' || V.tab === 'armor') { barEl.appendChild(h('<i></i>')); barEl.appendChild(small('mirror', 'Draw on both sides at once', PEN.mirror, () => { PEN.mirror = !PEN.mirror; bar(); })); }
             barEl.appendChild(h('<i></i>'));
             stepEl = [small('undo', 'Undo (Ctrl+Z)', false, () => now.back('undo', 'redo')), small('redo', 'Redo (Ctrl+Y)', false, () => now.back('redo', 'undo'))];
             barEl.append(...stepEl); steps();
@@ -244,30 +244,36 @@
     const wearIt = id => { S.on = id; saveSkins(); if (id && (Y.data('equip') || {}).skin) Y.cosmetics.wearSkin(''); };
     Y.on('equip', k => { if (k === 'skin' && S.on && (Y.data('equip') || {}).skin) { wearIt(''); putOn(); } });
 
-    const I = read('yeti.items', { pics: {}, named: [] }), MOST = 60;
+    const I = read('yeti.items', { pics: {}, named: [], armor: {}, names: {} }), MOST = 60;
     const tidy = s => s.replace(/\\/g, '').replace(/\s+/g, ' ').trim(), plain = name => tidy(Y.strip(name)).toLowerCase();
     const also = name => tidy(Y.bareText(name)).toLowerCase(), same = (a, b) => plain(a) === plain(b) || also(a) === also(b);
     let art = null, artKey = 0;
     const flipped = im => { const c = canvas(im.width, im.height); c.translate(im.width, 0); c.scale(-1, 1); c.drawImage(im, 0, 0); return c.canvas; };
     async function loadArt() {
-        const my = ++artKey, pics = new Map(), names = new Map();
+        const my = ++artKey, pics = new Map(), names = new Map(), hands = new Map(), armor = new Map();
         const add = async (n, url) => { try { pics.set(n, await picture(url)); return true; } catch (e) { return false; } };
         if (mod._on) {
             for (const [n, url] of Object.entries(I.pics)) await add(n, url);
             for (const [i, d] of I.named.entries()) {
                 const t = 'yeti_item_' + i; if (!await add(t, d.png)) continue;
-                for (const n of d.items) { if (!names.has(n)) names.set(n, new Map()); const by = names.get(n), k = also(d.name); by.set(plain(d.name), t); if (k && !by.has(k)) by.set(k, t); }
+                for (const n of d.items) { const to = d.tex === n + HAND ? hands : names; if (!to.has(n)) to.set(n, new Map()); const by = to.get(n), k = also(d.name); by.set(plain(d.name), t); if (k && !by.has(k)) by.set(k, t); }
                 if (d.items.includes('fishing_rod')) pics.set(t + '_hand', flipped(pics.get(t)));
             }
+            for (const [n, url] of Object.entries(I.armor)) { const [, m, i] = /^(.+)_layer_([12])$/.exec(n); armor.set(m, { ...armor.get(m), ['layer' + i]: url }); }
             if (pics.size) await itemsReady();
             for (const n of alone()) if (names.has(n) && !pics.has(n)) await add(n, usual[n].icon);
+            for (const n of spears()) if (names.has(n) || hands.has(n) || pics.has(n + HAND)) {
+                if (!pics.has(n)) await add(n, usual[n].icon);
+                if (!pics.has(n + HAND)) await add(n + HAND, usual[n].inHand);
+            }
         }
         if (my !== artKey) return;
-        art = pics.size ? { key: String(my), pics, names } : null;
+        art = pics.size || armor.size ? { key: String(my), pics, names, hands, armor } : null;
         if (Y.packs && Y.packs.stack) await Y.packs.stack.apply();
     }
     async function itemsReady() { for (let i = 0; i < 60 && Y.items.state !== 'ready'; i++) { Y.items.load(); await new Promise(r => setTimeout(r, 500)); } }
 
+    const HAND = '_in_hand';
     let files = null, usual = {};
     function alone() {
         if (!files && Y.items.state === 'ready') {
@@ -278,20 +284,29 @@
         }
         return Object.keys(usual).filter(n => !usual[n].inHand);
     }
+    const spears = () => { alone(); return Object.keys(usual).filter(n => usual[n].inHand); };
+    const held = () => /getItemMesh/.test(new Error().stack);
 
     const asking = new Set(); let bows = null;
+    const warm = n => { try { const st = new Y.items.ItemStack(Y.items.registry.getItemByName(n)); Y.items.draw(canvas(16), 0, 0, st, 16, false); } catch (e) {} };
     const textureOf = (by, st) => { const n = st && st.data && st.data.display && st.data.display.Name; return n && (by.get(plain(n)) || by.get(also(n))) || ''; };
     function useArt(a) {
         for (const x of asking) { delete x.getRenderLayers; delete x.getTextureName; }
         asking.clear();
         for (const n of alone()) if (a && a.pics.has(n)) delete files[n]; else files[n] = usual[n];
+        for (const n of spears()) if (!a || !a.pics.has(n)) files[n] = usual[n]; else if (a.pics.has(n + HAND)) delete files[n]; else { files[n] = { icon: I.pics[n], inHand: usual[n].inHand }; warm(n); }
         if (bows) bows();
+        if (a && Y.items.state === 'ready') for (const n of spears()) {
+            if (!a.pics.has(n + HAND)) continue;
+            const x = Y.items.registry.getItemByName(n), icon = st => a.names.has(n) && textureOf(a.names.get(n), st) || n, hand = st => a.hands.has(n) && textureOf(a.hands.get(n), st) || n + HAND;
+            x.getTextureName = icon; x.getRenderLayers = st => [{ texture: held() ? hand(st) : icon(st) }]; asking.add(x);
+        }
         if (!a || !a.names.size || Y.items.state !== 'ready') return;
         const get = n => Y.items.registry.getItemByName(n);
         for (const [n, by] of a.names) {
-            const x = get(n); if (!x) continue;
+            const x = get(n); if (!x || asking.has(x)) continue;
             const layers = x.getRenderLayers, tex = x.getTextureName, hand = n === 'fishing_rod' ? '_hand' : '';
-            x.getRenderLayers = function (st) { const t = textureOf(by, st); return t ? [st.data.color ? { texture: t + hand, tint: 0xffffff } : { texture: t + hand }] : layers.apply(this, arguments); };
+            x.getRenderLayers = function (st) { let t = textureOf(by, st); if (t && hand && held()) t += hand; return t ? [st.data.color ? { texture: t, tint: 0xffffff } : { texture: t }] : layers.apply(this, arguments); };
             x.getTextureName = function (st) { return textureOf(by, st) || tex.apply(this, arguments); };
             asking.add(x);
         }
@@ -308,6 +323,17 @@
 
     // Part of YetiClient, (c) 2026 Venin. Copying it needs written permission, see LICENSE.
 
+    const real = new Map(), usualName = (x, st) => String((real.get(x) || x.getDisplayName).call(x, st) || x.name.replace(/_/g, ' '));
+    async function rename() {
+        const all = mod._on ? Object.entries(I.names) : [];
+        if (all.length) await itemsReady();
+        for (const x of real.keys()) delete x.getDisplayName;
+        real.clear();
+        if (Y.items.state !== 'ready') return;
+        for (const [n, name] of all) { const x = Y.items.registry.getItemByName(n); if (!x) continue; real.set(x, x.getDisplayName); x.getDisplayName = () => name; }
+    }
+
+    const sides = b => { try { const t = b.getInventoryModel().textures || {}; return [...new Set(Object.values(t).map(v => { for (let i = 0; i < 5 && v && v[0] === '#'; i++) v = t[v.slice(1)]; return v; }))].filter(v => v && !/_overlay$/.test(v)); } catch (e) { return []; } };
     let list = null;
     async function items() {
         if (list) return list;
@@ -317,14 +343,29 @@
         for (const name of names) {
             try {
                 const x = it.registry.getItemByName(name), st = new it.ItemStack(x), T = it.describe(st); if (!T) continue;
-                let tex = '', only = false;
+                let tex = '', only = false; const label = Y.strip(usualName(x, st));
+                if (usual[name] && usual[name].inHand) {
+                    out.set(name, { name, tex: name, only, items: [name], at: 0, label, pair: name + HAND });
+                    out.set(name + HAND, { name, tex: name + HAND, only, items: [name], at: 0, label: label + ' in your hand', pair: name });
+                    continue;
+                }
                 if (own.includes(name)) tex = name;
                 else if (T.kind === 'atlas') tex = at.get(key(...T.backgroundPosition.split(' ').map(parseFloat), parseFloat(T.backgroundSize)));
                 else if (T.kind === 'canvas' && !x.isItemBlock()) { const l = x.getRenderLayers(st); if (l.every(o => known.has(o.texture))) { only = l.length > 1 || l[0].tint != null; tex = only ? '*' + name : l[0].texture; } }
+                else if (T.kind === 'canvas' && !x.drawAsBlock()) { const n = x.getTextureName(st); if (known.has(n)) tex = n; }
+                else if (x.block && known.size) {
+                    for (const n of sides(x.block)) {
+                        if (!known.has(n)) continue;
+                        if (out.has(n)) { out.get(n).items.push(name); continue; }
+                        const o = it.registry.getItemByName(n);
+                        out.set(n, { name, tex: n, only, items: [name], at: 0, block: true, label: o ? Y.strip(usualName(o, new it.ItemStack(o))) : n.replace(/_/g, ' ').replace(/\b[a-z]/g, c => c.toUpperCase()) });
+                    }
+                    continue;
+                }
                 if (!tex) continue;
                 if (out.has(tex)) { out.get(tex).items.push(name); continue; }
                 const first = [/sword|^mace/, /bow$|trident|shield/, /axe|shovel|hoe|rod|shears|flint/, /helmet|chestplate|leggings|boots|elytra/].findIndex(r => r.test(name));
-                out.set(tex, { name, tex, only, items: [name], at: first >= 0 ? first : /spawn_egg/.test(name) ? 10 : x.block ? 9 : 5, label: Y.strip(String((st.getDisplayName && st.getDisplayName()) || name.replace(/_/g, ' '))) });
+                out.set(tex, { name, tex, only, items: [name], at: first >= 0 ? first : /spawn_egg/.test(name) ? 10 : x.block ? 9 : 5, label });
             } catch (e) {}
         }
         return (list = [...out.values()].sort((a, b) => a.at - b.at));
@@ -334,6 +375,7 @@
     const saved = x => x.as ? (called(x).find(d => same(d.name, x.as)) || {}).png : I.pics[x.tex];
     async function normal(x) {
         if (x.only) { const c = canvas(Y.packs.stack.on.length ? 32 : 16); Y.items.draw(c, 0, 0, new Y.items.ItemStack(Y.items.registry.getItemByName(x.name)), c.canvas.width, false); return c.canvas; }
+        if (x.pair) return picture(usual[x.name][x.tex === x.name ? 'icon' : 'inHand']);
         return alone().includes(x.tex) ? picture(usual[x.tex].icon) : Y.packs.stack.plain(x.tex);
     }
     async function openItem(x, as) {
@@ -351,7 +393,7 @@
     }
     let preview = null;
     async function keepItem(url, x = itOpen) {
-        const before = { pics: { ...I.pics }, named: I.named.slice() }, i = x.as ? I.named.findIndex(d => d.tex === x.tex && same(d.name, x.as)) : -1; if (dirty === x) dirty = null;
+        const before = { ...I, pics: { ...I.pics }, named: I.named.slice() }, i = x.as ? I.named.findIndex(d => d.tex === x.tex && same(d.name, x.as)) : -1; if (dirty === x) dirty = null;
         if (!x.as) { if (url) I.pics[x.tex] = url; else delete I.pics[x.tex]; }
         else if (!url) { if (i >= 0) I.named.splice(i, 1); }
         else if (i >= 0) I.named[i] = { ...I.named[i], png: url };
@@ -361,9 +403,77 @@
         if (url && !mod._on) Y.mods.setOn(mod, true);
         await loadArt(); return true;
     }
-    async function useDrawing() { const x = dirty; if (x && it && await keepItem(it.all.canvas.toDataURL(), x)) Y.toast((x.as ? `${x.label} "${tidy(Y.strip(x.as))}"` : x.label) + ' is changed in the game now'); }
+    async function useDrawing() { useArmor(); const x = dirty; if (x && it && await keepItem(it.all.canvas.toDataURL(), x)) Y.toast((x.as ? `${x.label} "${tidy(Y.strip(x.as))}"` : x.label) + ' is changed in the game now'); }
     Y.on('menu', open => { if (!open) useDrawing(); });
-    Y.on('tick', () => { if (dirty && !(box && box.isConnected && V.tab === 'item')) useDrawing(); });
+    Y.on('tick', () => { if (dirty && !(box && box.isConnected && /item|block/.test(V.tab)) || unworn && !(box && box.isConnected && V.tab === 'armor')) useDrawing(); });
+
+    const PIECES = { helmet: ['Helmet', 1, [0, 0, 32, 16], [[0, 0, 8, 8, 8]]], chestplate: ['Chestplate', 1, [16, 16, 40, 16], [[16, 16, 8, 12, 4], [40, 16, 4, 12, 4]]], leggings: ['Leggings', 2, [0, 16, 40, 16], [[0, 16, 4, 12, 4], [16, 16, 8, 12, 4]]], boots: ['Boots', 1, [0, 16, 16, 16], [[0, 16, 4, 12, 4]]] };
+    const boxSide = (s, b) => F.rect(s, b[0], b[1], b[2], b[3], b[4]), across = s => s === 'left' ? 'right' : s === 'right' ? 'left' : s;
+    const A = { mat: 'iron', piece: 'chestplate', key: '', pics: [], b: null, areas: null, twins: null }; let unworn = '';
+    const armorKey = i => `${A.mat}_layer_${i}`, mats = () => Object.keys((Y.skins() || {}).armor || {});
+    function cut() {
+        A.areas = new Int16Array(4096).fill(-1); A.twins = new Int32Array(4096).fill(-1);
+        PIECES[A.piece][3].forEach((q, i) => SIDES.forEach((s, j) => {
+            const [x, y, w, hh] = boxSide(s, q), other = boxSide(across(s), q);
+            for (let b = 0; b < hh; b++) for (let a = 0; a < w; a++) { A.areas[(y + b) * 64 + x + a] = i * 6 + j; A.twins[(y + b) * 64 + x + a] = (other[1] + b) * 64 + other[0] + w - 1 - a; }
+        }));
+    }
+    async function armorPic(i) {
+        const c = canvas(64), url = I.armor[armorKey(i)], m = Y.skins().armor[A.mat], im = url ? await picture(url) : m[i === 1 ? 'atlasMat' : 'atlasMat2'].map.image;
+        c.drawImage(im, 0, 0, 64, 64 * im.height / im.width); return c.canvas;
+    }
+    async function openArmor() {
+        const i = PIECES[A.piece][1], key = armorKey(i); cut();
+        if (A.key !== key) {
+            const mat = A.mat, pics = [await armorPic(1), await armorPic(2)]; if (mat !== A.mat) return;
+            A.pics = pics; A.key = key;
+            A.b = A.b || board({
+                n: 64, area: (x, y) => A.areas[y * 64 + x], view: () => PIECES[A.piece][2], twin: (x, y) => { const t = A.twins[y * 64 + x]; return t < 0 ? null : [t % 64, Math.floor(t / 64)]; },
+                drawn() { A.fresh = true; }, changed() { unworn = A.b.undo.length || I.armor[A.key] ? A.key : ''; }
+            });
+            A.b.set(pics[i - 1]);
+        }
+        redraw();
+    }
+    let plainSkin = null; const doll = canvas(64);
+    function dress() {
+        if (!plainSkin) { plainSkin = canvas(64); for (const p of ids) for (const s of SIDES) { plainSkin.fillStyle = p === 'head' ? '#8d929d' : '#7c818c'; plainSkin.fillRect(...side(p, 0, s, false)); } }
+        const over = canvas(64), pic = i => A.b && A.key === armorKey(i) ? A.b.all.canvas : A.pics[i - 1];
+        const put = (im, from, p) => { for (const s of SIDES) { const left = /L$/.test(p), a = boxSide(left ? across(s) : s, from), b = side(p, 1, s, false); over.save(); if (left) { over.translate(b[0] * 2 + b[2], 0); over.scale(-1, 1); } over.drawImage(im, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]); over.restore(); } };
+        const LEG = [0, 16, 4, 12, 4], BODY = [16, 16, 8, 12, 4], ARM = [40, 16, 4, 12, 4], one = pic(1), two = pic(2); if (!one || !two) return;
+        put(two, BODY, 'body'); put(one, BODY, 'body'); for (const l of ['L', 'R']) { put(two, LEG, 'leg' + l); put(one, LEG, 'leg' + l); put(one, ARM, 'arm' + l); } put(one, PIECES.helmet[3][0], 'head');
+        if (A.mat === 'leather') { const c = canvas(64); c.drawImage(over.canvas, 0, 0); over.globalCompositeOperation = 'multiply'; over.fillStyle = '#a06540'; over.fillRect(0, 0, 64, 64); over.globalCompositeOperation = 'destination-in'; over.drawImage(c.canvas, 0, 0); }
+        doll.clearRect(0, 0, 64, 64); doll.drawImage(plainSkin.canvas, 0, 0); doll.drawImage(over.canvas, 0, 0); F.fresh(doll.canvas);
+    }
+    async function keepArmor(key, url) {
+        const before = { ...I.armor }; if (url) I.armor[key] = url; else delete I.armor[key];
+        if (!write('yeti.items', I)) { I.armor = before; return false; }
+        if (url && !mod._on) Y.mods.setOn(mod, true);
+        await loadArt(); return true;
+    }
+    async function useArmor() {
+        const key = unworn; if (!key || key !== A.key) return; unworn = '';
+        const c = canvas(64, 32); c.drawImage(A.b.all.canvas, 0, 0);
+        if (await keepArmor(key, c.canvas.toDataURL())) Y.toast('The armor is changed in the game now');
+    }
+    function drawArmor() {
+        const all = mats(); if (!all.length) { box.appendChild(h('<div class="yt-empty">Still loading, try again in a second</div>')); setTimeout(() => { if (box && box.isConnected && V.tab === 'armor') redraw(); }, 1500); return; }
+        const i = PIECES[A.piece][1]; if (A.key !== armorKey(i)) { openArmor().catch(e => Y.WARN('armor', e)); return; }
+        const b = now = A.b, two = h('<div class="yt-ed"><div class="l"></div><div class="r"></div></div>'), [l, r] = two.children, mine = !!I.armor[A.key];
+        const go = async f => { await useArmor(); f(); openArmor(); }, cap = m => m[0].toUpperCase() + m.slice(1);
+        const top = h('<div class="yt-edrow"></div>'); top.append(tabs(all.map(m => [m, cap(m)]), () => A.mat, m => go(() => { A.mat = m; })));
+        const pick = h('<div class="yt-edrow"></div>'); pick.append(tabs(Object.keys(PIECES).map(p => [p, PIECES[p][0]]), () => A.piece, p => PIECES[p][1] === i ? (A.piece = p, openArmor()) : go(() => { A.piece = p; })));
+        barEl = h('<div class="yt-edbar"></div>'); colEl = h('<div class="yt-edcol"></div>');
+        const flat = h('<div class="yt-edbox"></div>'), row = h('<div class="yt-edrow"></div>'); flat.appendChild(b.flat(440, 300)); l.append(barEl, flat, colEl, row);
+        const st = F.stage({ w: 224, h: 330, yaw: 0.45, up: 0.2, box: [-0.75, 0.75, -0.98, 1.23], shadow: false, look() { if (A.fresh) { A.fresh = false; dress(); } return { skin: { cv: doll.canvas, k: 1, slim: false } }; } });
+        A.fresh = true; const stand = h('<div class="yt-eddoll"></div>'); stand.appendChild(st.cv); r.appendChild(stand);
+        const use = button('Use it', async () => { use.disabled = true; use.querySelector('span').textContent = 'One moment'; unworn = A.key; await useArmor(); redraw(); }, 'go'); row.append(use);
+        if (mine) row.append(button('Back to normal', async () => { unworn = ''; await keepArmor(A.key, ''); A.key = ''; openArmor(); }));
+        row.append(button('Open a picture', () => choose('image/png', im => { if (im.naturalWidth % 64 || im.naturalHeight * 2 !== im.naturalWidth && im.naturalHeight !== im.naturalWidth) throw new Error(`Armor is 64x32, this picture is ${im.naturalWidth}x${im.naturalHeight}`); const c = canvas(64); c.drawImage(im, 0, 0, 64, 64 * im.naturalHeight / im.naturalWidth); b.set(c.canvas, true); unworn = A.key; b.draw(); }), '', 'img'),
+            button('Save as a file', () => { const c = canvas(64, 32); c.drawImage(b.all.canvas, 0, 0); download(c.canvas, A.key); }, '', 'down'));
+        box.append(top, pick, two, h('<div class="yt-foot">This is the armor on players, for the icons go to Items. You see it on everybody who wears it, nobody else does. Helmet, chestplate and boots are one picture, so they are used together. Leather is gray here because the game colors it in.</div>'));
+        bar(); b.draw();
+    }
 
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
@@ -466,9 +576,17 @@
         inp.onkeydown = e => { if (e.key === 'Enter') add(); };
         more.append(inp, button('Add a name', add)); row.appendChild(more); return row;
     }
-    function drawItems() {
+    function nameRow(x) {
+        const n = x.name, row = h('<div class="yt-edrow"></div>'), inp = h(`<input class="yt-in" type="text" maxlength="80" value="${esc(I.names[n] || '')}" placeholder="${esc(usualLabel(n))}" title="What this item is called for you">`);
+        const save = async v => { if (v) I.names[n] = v; else delete I.names[n]; if (!write('yeti.items', I)) return; if (v && !mod._on) Y.mods.setOn(mod, true); await rename(); Y.toast(v ? `It's called ${tidy(Y.strip(v))} now` : 'It has its normal name again'); redraw(); };
+        inp.onkeydown = e => { if (e.key === 'Enter') save(inp.value.trim()); };
+        row.append(inp, button('Rename', () => save(inp.value.trim()))); if (I.names[n]) row.append(button('Normal name', () => save('')));
+        return row;
+    }
+    const usualLabel = n => { const x = Y.items.registry.getItemByName(n); return Y.strip(usualName(x, new Y.items.ItemStack(x))); };
+    function drawItems(blocks) {
         const st = Y.packs && Y.packs.stack;
-        if (!st || Y.items.state !== 'ready' || !Y.packs.game.ready) { box.appendChild(h('<div class="yt-empty">Still loading, try again in a second</div>')); if (Y.items.load) Y.items.load(); setTimeout(() => { if (box && box.isConnected && V.tab === 'item' && !grid) redraw(); }, 1500); return; }
+        if (!st || Y.items.state !== 'ready' || !Y.packs.game.ready) { box.appendChild(h('<div class="yt-empty">Still loading, try again in a second</div>')); if (Y.items.load) Y.items.load(); setTimeout(() => { if (box && box.isConnected && /item|block/.test(V.tab) && !grid) redraw(); }, 1500); return; }
         const two = h('<div class="yt-ed"><div class="r"></div><div class="l"></div></div>'), [r, l] = two.children;
         const inp = h('<input class="yt-in" type="text" placeholder="Search" style="width:100%">'); inp.value = V.q; grid = h('<div class="yt-editems"></div>');
         const fill = () => {
@@ -477,36 +595,40 @@
                 const k = keyOf(x, as), b = h(`<button type="button" class="${V.item === k ? 'on' : ''}${as || I.pics[x.tex] ? ' mine' : ''}" title="${esc(title)}">${icon}</button>`);
                 b.onclick = () => { if (V.item === k && itOpen) return; useDrawing(); openItem(x, as); }; grid.appendChild(b);
             };
-            for (const d of I.named) {
+            for (const d of blocks ? [] : I.named) {
                 const x = list.find(o => o.tex === d.tex); if (!x || q && !x.label.toLowerCase().includes(q) && !plain(d.name).includes(q)) continue;
                 const s = new Y.items.ItemStack(Y.items.registry.getItemByName(x.name)); s.setDisplayName(d.name);
                 tile(x, d.name, Y.items.html(s, 30), `${x.label} "${tidy(Y.strip(d.name))}"`);
             }
-            const show = list.filter(x => !q || x.label.toLowerCase().includes(q) || x.name.includes(q)).sort((a, b) => !!I.pics[b.tex] - !!I.pics[a.tex]);
-            for (const x of show) tile(x, '', Y.items.named(x.name, 30), x.label);
+            const show = list.filter(x => !!x.block === !!blocks).filter(x => !q || I.names[x.name] && plain(I.names[x.name]).includes(q) || x.label.toLowerCase().includes(q) || x.name.includes(q)).sort((a, b) => !!I.pics[b.tex] - !!I.pics[a.tex]);
+            for (const x of show) if (x.tex === x.name || !x.pair) tile(x, '', Y.items.named(x.name, 30), x.label);
             if (!grid.firstChild) grid.appendChild(h('<div class="yt-empty">Nothing here</div>'));
         };
         inp.oninput = () => { V.q = inp.value; fill(); };
         r.append(inp, grid); grid.fill = fill;
         items().then(() => { if (grid && grid.isConnected) fill(); }, e => Y.WARN('item list', e));
-        const x = itOpen;
+        const x = itOpen && !!itOpen.block === !!blocks ? itOpen : null;
         if (x && x.only && !x.as) {
-            l.append(namesRow(x), h(`<div class="yt-edbox"><div class="yt-empty">${esc(x.label)} is made of several pictures, so it can only look different by name. Add the name above.</div></div>`));
+            l.append(namesRow(x), h(`<div class="yt-edbox"><div class="yt-empty">${esc(x.label)} is made of several pictures, so it can only look different by name. Add the name above.</div></div>`), nameRow(x));
         } else if (it && x) {
             now = it; barEl = h('<div class="yt-edbar"></div>'); colEl = h('<div class="yt-edcol"></div>');
             const flat = h('<div class="yt-edbox"></div>'), slot = h('<div class="yt-edslot"></div>'), small = canvas(it.n), row = h('<div class="yt-edrow"></div>'), mine = !!saved(x);
             slot.appendChild(small.canvas); preview = () => { small.clearRect(0, 0, it.n, it.n); small.drawImage(it.all.canvas, 0, 0); };
-            flat.appendChild(it.flat(448, 336)); l.append(namesRow(x), barEl, flat, colEl);
+            flat.appendChild(it.flat(448, 336));
+            if (x.pair) { const pair = h('<div class="yt-edrow"></div>'); pair.append(tabs([[x.name, 'Inventory'], [x.name + HAND, 'In your hand']], () => x.tex, t => { useDrawing(); openItem(list.find(o => o.tex === t), x.as); })); l.append(pair); }
+            if (!x.block) l.append(namesRow(x));
+            l.append(barEl, flat, colEl);
             row.append(slot, h(`<div style="flex:1;min-width:90px"><b style="font-weight:400;font-size:15px">${esc(x.label)}</b><br><small style="opacity:.7">${x.as ? `Only if it's called "${esc(short(x.as))}"` : it.n + 'x' + it.n + (mine ? ', yours is on' : '')}</small></div>`));
             const use = button('Use it', async () => { use.disabled = true; use.querySelector('span').textContent = 'One moment'; dirty = x; await useDrawing(); if (itOpen === x) redraw(); }, 'go');
             row.append(use);
             if (mine) row.append(button(x.as ? 'Delete' : 'Back to normal', async () => { await keepItem(''); await openItem(x, ''); }));
             row.append(button('Open a picture', () => choose('image/*', im => { useItem(fit(im), true); dirty = x; redraw(); }), '', 'img'), button('Save as a file', () => download(it.all.canvas, x.as || x.name), '', 'down'));
-            l.appendChild(row); bar(); it.draw();
-        } else l.appendChild(h('<div class="yt-edbox"><div class="yt-empty">Pick an item to paint it</div></div>'));
-        box.append(two, h('<div class="yt-foot">Only you see your items. They go on top of the resource packs you use. A drawing goes into the game when you press Use it or close the menu.<br>Add a name to change only the items that are called that, like one you renamed in an anvil. It has to be the whole name, but colors and capital letters don\'t matter.</div>'));
-        const n = Object.keys(I.pics).length + I.named.length;
-        if (n) { const a = h('<div class="yt-edrow" style="margin-top:8px"></div>'); let sure = false; const b = button(`Put all ${n} back to normal`, async () => { if (!sure) { sure = true; b.querySelector('span').textContent = 'Really? Your drawings get deleted'; return; } I.pics = {}; I.named = []; dirty = null; write('yeti.items', I); await loadArt(); if (itOpen) await openItem(itOpen, ''); redraw(); }, 'bad'); a.appendChild(b); box.appendChild(a); }
+            l.append(row, nameRow(x)); bar(); it.draw();
+        } else l.appendChild(h('<div class="yt-edbox"><div class="yt-empty">Pick ' + (blocks ? 'a block' : 'an item') + ' to paint it</div></div>'));
+        if (blocks) box.append(two, h('<div class="yt-foot">Only you see your blocks. They look like this in the world too, and so does everything else with the same picture, like stairs and slabs.</div>'));
+        else box.append(two, h('<div class="yt-foot">Only you see your items. They go on top of the resource packs you use. A drawing goes into the game when you press Use it or close the menu.<br>Add a name to change only the items that are called that, like one you renamed in an anvil. It has to be the whole name, but colors and capital letters don\'t matter.</div>'));
+        const n = Object.keys(I.pics).length + I.named.length + Object.keys(I.names).length;
+        if (n) { const a = h('<div class="yt-edrow" style="margin-top:8px"></div>'); let sure = false; const b = button(`Put all ${n} back to normal`, async () => { if (!sure) { sure = true; b.querySelector('span').textContent = 'Really? Your drawings get deleted'; return; } I.pics = {}; I.named = []; I.names = {}; dirty = null; write('yeti.items', I); rename(); await loadArt(); if (itOpen) await openItem(itOpen, ''); redraw(); }, 'bad'); a.appendChild(b); box.appendChild(a); }
     }
     function fit(im) {
         const w = im.naturalWidth, hh = im.naturalHeight, m = Math.max(w, hh), n = m <= 16 ? 16 : m <= 32 ? 32 : 64, k = Math.min(1, n / m), c = canvas(n);
@@ -518,8 +640,8 @@
     function draw() {
         const sc = box.closest('.yt-scroll'), top = sc ? sc.scrollTop : 0;
         box.innerHTML = ''; now = null; barEl = colEl = stepEl = tileEl = grid = preview = null;
-        const t = tabs([['skin', 'Skin'], ['item', 'Items']], () => V.tab, k => { V.tab = k; draw(); }); t.style.marginBottom = '10px'; box.appendChild(t);
-        V.tab === 'skin' ? drawSkin() : drawItems();
+        const t = tabs([['skin', 'Skin'], ['item', 'Items'], ['block', 'Blocks'], ['armor', 'Armor']], () => V.tab, k => { useDrawing(); V.tab = k; draw(); }); t.style.marginBottom = '10px'; box.appendChild(t);
+        if (V.tab === 'skin') drawSkin(); else if (V.tab === 'armor') drawArmor(); else drawItems(V.tab === 'block');
         if (sc) sc.scrollTop = top;
     }
     Y.menu.addPage({
@@ -531,9 +653,9 @@
     });
     const mod = Y.define({
         id: 'editor', name: 'Skin and Item Editor', item: 'item_frame', cat: 'visual', defaultOn: true, page: 'editor',
-        desc: 'Paint your own skin and items. Only you see them.', options: [],
-        enable() { queueMicrotask(() => { if (S.on) putOn(); if (Object.keys(I.pics).length || I.named.length) loadArt(); }); },
-        disable() { putOn(); loadArt(); }
+        desc: 'Paint your own skin, items, blocks and armor, and give items another name. Only you see them.', options: [],
+        enable() { queueMicrotask(() => { if (S.on) putOn(); if (Object.keys(I.pics).length || I.named.length || Object.keys(I.armor).length) loadArt(); if (Object.keys(I.names).length) rename(); }); },
+        disable() { putOn(); loadArt(); rename(); }
     });
     Y.editor = { state: V, skins: S, items: I, wear: id => { wearIt(id); return putOn(); }, open: openSkin, add: addSkin, blank, listItems: items, openItem, keepItem, board: () => now, worn: () => worn, pen: PEN };
 })();

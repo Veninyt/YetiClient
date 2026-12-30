@@ -18,7 +18,7 @@
         return;
     }
 
-    const VERSION = '1.19.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
+    const VERSION = '1.20.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
     const troubles = [];
@@ -748,7 +748,7 @@ select.yt-in option{background:#14151f;color:#fff}
 .yt-hel.bg{background:rgba(0,0,0,var(--yt-hud-bg,.32))}
 #yeti-hud.edit .yt-hel{outline:2px dashed rgba(255,255,255,.55);cursor:move;min-width:30px;min-height:18px}
 #yeti-hud.edit .yt-hel:hover{outline-color:#7fd8d0}
-.yt-hudbar{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;background:rgba(15,16,26,.78);border:3px solid rgba(255,255,255,.28);pointer-events:auto;align-items:center;font-size:13px}
+.yt-hudbar{position:fixed;z-index:1;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px 10px;background:rgba(15,16,26,.78);border:3px solid rgba(255,255,255,.28);pointer-events:auto;align-items:center;font-size:13px}
 .yt-tbl{width:100%;border-collapse:collapse;font-size:12.8px}
 .yt-tbl td,.yt-tbl th{padding:5px 8px;text-align:left;border-bottom:2px solid rgba(255,255,255,.08)}
 .yt-tbl th{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;opacity:.8;font-weight:600}
@@ -1310,6 +1310,7 @@ select.yt-in option{background:#14151f;color:#fff}
             this.el.addEventListener('contextmenu', e => {
                 const o = this.at(e); if (!o) return;
                 e.preventDefault(); e.stopPropagation();
+                if (o.off) { o.off(); toast(o.label + ' is off'); return; }
                 const m = o.mod && mods.get(o.mod); if (m && !m.always) { Mods.setOn(m, false); toast(m.name + ' is off'); }
             });
             window.addEventListener('mousemove', e => this.move(e));
@@ -1343,7 +1344,7 @@ select.yt-in option{background:#14151f;color:#fff}
                 const on = this.active(o);
                 let html = null;
                 if (on) { try { html = o.render ? o.render(this.editing) : null; } catch (e) { html = null; } }
-                if ((html == null || html === '') && this.editing && on) html = `<span class="yt-dim">${esc(o.label || o.id)}</span>`;
+                if ((html == null || html === '') && this.editing && on && !o.place) html = `<span class="yt-dim">${esc(o.label || o.id)}</span>`;
                 if (html == null || html === '') { if (o.el) { o.el.remove(); o.el = null; other = true; } continue; }
                 if (!o.el) { o.el = h(`<div class="yt-hel${o.bg !== false ? ' bg' : ''}" data-hud="${esc(o.id)}"></div>`); o.el.style.order = o.order || 50; this.place(o); other = true; }
                 else if (this.layoutSoon) this.place(o);
@@ -1390,6 +1391,7 @@ select.yt-in option{background:#14151f;color:#fff}
             hit[0].style.marginTop = Math.round((g.bottom + 8 - hit[1].top) / (+hit[0].style.zoom || 1)) + 'px';
         },
         place(o) {
+            if (o.place) { if (o.el.parentNode !== this.el) this.el.appendChild(o.el); o.place(o.el); return; }
             const p = Store.d.hud[o.id], st = o.el.style, moved = !!(p && p.moved);
             const home = moved ? this.el : this.box[o.anchor || 'tl'];
             if (o.el.parentNode !== home) home.appendChild(o.el);
@@ -1398,6 +1400,7 @@ select.yt-in option{background:#14151f;color:#fff}
             st.left = moved ? clamp(p.x, 0, 1) * 100 + '%' : ''; st.top = moved ? clamp(p.y, 0, 1) * 100 + '%' : '';
             st.transform = moved ? `translate(${p.ax ? -100 : 0}%,${p.ay ? -100 : 0}%)` : '';
         },
+        saved: id => Store.d.hud[id],
         layout() { this.layoutSoon = true; for (const o of huds) if (o.el) this.place(o); },
         edit(on) {
             this.editing = on;
@@ -1433,6 +1436,7 @@ select.yt-in option{background:#14151f;color:#fff}
             if (Math.abs(x) < 8) x = 0; if (Math.abs(W - r.width - x) < 8) x = W - r.width;
             if (Math.abs(x + r.width / 2 - W / 2) < 8) x = W / 2 - r.width / 2;
             if (Math.abs(y) < 8) y = 0; if (Math.abs(H - r.height - y) < 8) y = H - r.height;
+            if (o.drop) { o.drop(x, y, Store.d.hud[o.id] || (Store.d.hud[o.id] = {})); this.place(o); return; }
             const ax = x + r.width / 2 > W / 2 ? 1 : 0, ay = y + r.height / 2 > H / 2 ? 1 : 0;
             Store.d.hud[o.id] = { s: (Store.d.hud[o.id] || {}).s, moved: true, ax, ay, x: (x + ax * r.width) / W, y: (y + ay * r.height) / H };
             this.place(o);

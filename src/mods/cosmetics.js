@@ -255,6 +255,14 @@
         g.setIndex(idx); g.computeVertexNormals();
         return g;
     }
+    function solid(b, m) {
+        const C = THREE, head = m.meshes && m.meshes.head, skin = head && head.material; if (!C || !skin || !skin.map) return null;
+        const tex = new C.Texture(b.atlas); tex.magFilter = tex.minFilter = 1003; tex.generateMipmaps = false; tex.colorSpace = skin.map.colorSpace; tex.needsUpdate = true;
+        const mat = skin.clone(); mat.map = tex; mat.side = 2; mat.alphaTest = 0.5; mat.transparent = false; mat.needsUpdate = true;
+        const mesh = new C.Mesh(hatGeometry(C, b), mat); mesh.castShadow = true;
+        litLike(mesh, () => m.meshes && m.meshes.head);
+        return mesh;
+    }
     function dropHat(m) {
         const s = HATS_ON.get(m); if (!s) return;
         HATS_ON.delete(m);
@@ -267,12 +275,7 @@
         if (!d || !m.headPivot || !head) { dropHat(m); return; }
         let s = HATS_ON.get(m);
         if (!s) {
-            const C = THREE, b = Y.hatData.build(d), skin = head.material;
-            if (!skin || !skin.map) return;
-            const tex = new C.Texture(b.atlas); tex.magFilter = tex.minFilter = 1003; tex.generateMipmaps = false; tex.colorSpace = skin.map.colorSpace; tex.needsUpdate = true;
-            const mat = skin.clone(); mat.map = tex; mat.side = 2; mat.alphaTest = 0.5; mat.transparent = false; mat.needsUpdate = true;
-            const mesh = new C.Mesh(hatGeometry(C, b), mat); mesh.castShadow = true;
-            litLike(mesh, () => m.meshes && m.meshes.head);
+            const b = Y.hatData.build(d), mesh = solid(b, m); if (!mesh) return;
             if (!me) onlyIf(mesh, () => seen(m) && !m.lodFar);
             HATS_ON.set(m, s = { mesh, id, look: b, theirs: null });
         }
@@ -771,5 +774,5 @@
         });
     }
     Y.on('earned', () => { styleCss(); syncCape(); syncHat(); redraw(); if (Y.online) Y.emit('equip', 'cape'); });
-    Y.cosmetics = { capes: CAPES, hats: HATS, equip, wear, wearHat, wearSkin, sync: syncCape, onCapes: CAPES_ON, onHats: HATS_ON, outfit, shown, event: EVENT, preview };
+    Y.cosmetics = { capes: CAPES, hats: HATS, equip, wear, wearHat, wearSkin, sync: syncCape, onCapes: CAPES_ON, onHats: HATS_ON, outfit, shown, event: EVENT, preview, solid };
 })();
