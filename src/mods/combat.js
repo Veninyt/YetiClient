@@ -15,14 +15,15 @@
     const P = () => { const g = G(); return g && g.player; };
     const now = () => performance.now();
 
-    const X = { hb: null, tags: null, tried: 0 };
+    const X = { hb: null, tags: null, spot: null, tried: 0 };
     async function find() {
-        if (X.hb && X.tags) return;
+        if (X.hb && X.tags && X.spot) return;
         if (Date.now() - X.tried < 4000) return;
         X.tried = Date.now();
         try {
             const ns = await Y.importModule(await Y.indexReady());
             for (const v of Y.exportsOf(ns)) {
+                if (!X.spot && typeof v === 'function' && v.prototype && typeof v.prototype.setInt === 'function' && typeof v.prototype.cellPos === 'function') { try { X.spot = new v(0, 0, 0); } catch (e) {} }
                 if (!v || typeof v !== 'object') continue;
                 try {
                     if (!X.hb && 'showHitboxes' in v && 'hidePlayers' in v) X.hb = v;
@@ -38,8 +39,9 @@
     const health = e => { try { if (typeof e.getHealth === 'function') return num(e.getHealth(), NaN); } catch (er) {} return num(e && e.health, NaN); };
     const maxHealth = e => { try { if (typeof e.getMaxHealth === 'function') return num(e.getMaxHealth(), 20); } catch (er) {} return num(e && e.maxHealth, 20) || 20; };
     const absorb = e => { try { if (typeof e.getAbsorptionAmount === 'function') return num(e.getAbsorptionAmount(), 0); } catch (er) {} return num(e && e.absorptionAmount, 0); };
+    const unseen = e => { try { return !!(e.isInvisible && e.isInvisible()); } catch (er) { return false; } };
     function hittable(e, me) {
-        if (!e || !me || e.id === me.id || e.dead) return false;
+        if (!e || !me || e.id === me.id || e.dead || unseen(e)) return false;
         try { if (typeof e.canBeCollidedWith === 'function' && !e.canBeCollidedWith()) return false; } catch (er) {}
         try { if (e.mode && e.mode.isSpectator && e.mode.isSpectator()) return false; } catch (er) {}
         const hp = health(e);
@@ -60,6 +62,17 @@
         const hw = w / 2;
         const dx = Math.max(x - hw - e.x, 0, e.x - x - hw), dy = Math.max(y - e.y, 0, e.y - y - h), dz = Math.max(z - hw - e.z, 0, e.z - z - hw);
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    function inSight(eye, e) {
+        const w = G().world, at = X.spot; if (!at) return false;
+        return [0.9, 0.5, 0.1].some(part => {
+            const dx = e.pos.x - eye.x, dy = e.pos.y + num(e.height, 1.8) * part - eye.y, dz = e.pos.z - eye.z, n = Math.ceil(Math.hypot(dx, dy, dz) * 4);
+            for (let i = 1; i < n; i++) {
+                at.setInt(Math.floor(eye.x + dx * i / n), Math.floor(eye.y + dy * i / n), Math.floor(eye.z + dz * i / n));
+                if (w.getBlockState(at).getBlock().getLightOpacity() > 14) return false;
+            }
+            return true;
+        });
     }
     function targeted(me) {
         try { const o = G().controller.objectMouseOver, e = o && o.entity; return e && hittable(e, me) ? e : null; } catch (er) { return null; }
@@ -108,6 +121,7 @@
         mat.vertexShader = vs; mat.fragmentShader = fs; mat.needsUpdate = true;
         const submit = r.submit;
         r.submit = function (pos, w, h) {
+            try { frameState(); const e = F.byPos.get(pos); if (e && e !== F.me && unseen(e)) return; } catch (e) {}
             const i = this.count;
             submit.call(this, pos, w, h);
             let c = null;
@@ -191,7 +205,7 @@ svg.yt-xhb{transition:transform 80ms linear}`;
         for (const [pos, e] of f.byPos) {
             if (!hittable(e, f.me) || (xh.o.players && !isPlayer(e))) continue;
             const w = num(e.width, 0.6), h = num(e.height, 1.8);
-            if (boxDist(f.eye, pos.x, pos.y, pos.z, w, h) <= f.reach) return true;
+            if (boxDist(f.eye, pos.x, pos.y, pos.z, w, h) <= f.reach && inSight(f.eye, e)) return true;
         }
         return false;
     }
@@ -254,7 +268,7 @@ svg.yt-xhb{transition:transform 80ms linear}`;
             if (ids) for (const id of ids) { const e = ents.get(id) || ents.get(+id); if (e) { ent = e; break; } }
             let bar = div.querySelector(':scope > .yt-hpb');
             const hpv = ent ? health(ent) : NaN, max = ent ? maxHealth(ent) : 0;
-            const show = ent && Number.isFinite(hpv) && max > 0 && (isPlayer(ent) || o.mobs) && !(o.hideFull && hpv >= max && absorb(ent) <= 0);
+            const show = ent && !unseen(ent) && Number.isFinite(hpv) && max > 0 && (isPlayer(ent) || o.mobs) && !(o.hideFull && hpv >= max && absorb(ent) <= 0);
             if (!show) { if (bar) bar.remove(); continue; }
             if (!bar) {
                 bar = Y.h('<div class="yt-hpb"><div class="yt-hpbar"><i class="yt-hpfill"></i><i class="yt-hpabs"></i></div></div>');

@@ -1,5 +1,5 @@
 /*!
- * YetiClient 1.20.0
+ * YetiClient 1.21.0
  * Copyright (c) 2026 Venin. All rights reserved.
  * https://github.com/Veninyt/YetiClient
  *
@@ -37,7 +37,7 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         return;
     }
 
-    const VERSION = '1.20.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
+    const VERSION = '1.21.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
     const troubles = [];
@@ -520,13 +520,22 @@ const YETI_BUNDLE = {"id":"client","name":"YetiClient"};
         },
         _enable(m) { m._on = true; try { m.enable && m.enable(); } catch (e) { WARN(m.id + ' enable', e); } HUD.sync(); },
         _disable(m) { m._on = false; try { m.disable && m.disable(); } catch (e) { WARN(m.id + ' disable', e); } HUD.sync(); },
+        allowed(o, v) {
+            if (v === undefined || !o) return v;
+            if (o.type === 'range') return typeof v === 'number' && Number.isFinite(v) ? clamp(v, o.min, o.max) : undefined;
+            if (o.type === 'select') return o.choices.some(c => String(c[0]) === String(v)) ? v : undefined;
+            if (o.type === 'bool') return typeof v === 'boolean' ? v : undefined;
+            return v;
+        },
         opt(m, id) {
             const o = (m.options || []).find(x => x.id === id);
-            const st = Store.d.opt[m.id];
-            if (st && st[id] !== undefined) return st[id];
+            const st = Store.d.opt[m.id], v = this.allowed(o, st ? st[id] : undefined);
+            if (v !== undefined) return v;
             return o ? (typeof o.def === 'object' && o.def !== null ? JSON.parse(JSON.stringify(o.def)) : o.def) : undefined;
         },
         setOpt(m, id, v) {
+            const o = (m.options || []).find(x => x.id === id);
+            if (v !== undefined && o && (v = this.allowed(o, v)) === undefined) return;
             (Store.d.opt[m.id] || (Store.d.opt[m.id] = {}))[id] = v; Store.save();
             m.o[id] = v;
             try { m.onOption && m.onOption(id, v); } catch (e) { WARN(m.id + ' option', e); }
@@ -1601,7 +1610,7 @@ select.yt-in option{background:#14151f;color:#fff}
 })();
 
 })();
-window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"Last changed on December 25, 2026\n\nYetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.\n\n# Not an official Miniblox thing\nYetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub or Google. Their names belong to them.\nMiniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula\n\n# Your age\nIf you are under 13, ask a parent or guardian to read this and agree for you before you use the online parts. Voice chat is only for people who are 13 or older.\n\n# Play fair\n- Don't use YetiClient to cheat, to bully people or to break Miniblox's rules.\n- If a planet or an event doesn't allow mods, turn the client off there. What happens on your Miniblox account is up to you.\n- Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.\n- No harassment, threats, hate or sexual content in voice chat.\n- Only rate places you really played, and only report things that really happened.\n- Don't spam players with kits or group invites, and don't put anything rude into a kit's name.\n\n# Reports and bans\nYou can report a player in the menu. Venin reads every report, and a report alone never bans anybody.\nSomebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports, suggestions, sending kits and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.\nVoice chat has an auto mod. It runs on your own computer and listens for slurs while you talk. Normal swearing is fine. The first three times you get a warning and are muted for 5 minutes, and after that voice chat is off for you for a week. Warnings are forgotten after 30 days without a new one. Don't change the client to get around it. It can make mistakes: if it got you wrong, say so on the Discord, and Venin takes it back.\nA ban never touches the rest of YetiClient, your files or your Miniblox account.\n\n# What Venin can do from the server\nSo there are no surprises, this is all of it:\n- post news and send a short message to everybody in a world\n- run events, and give or take back what you get from them\n- read reports, bug reports and suggestions, and answer suggestions\n- ban players from the online parts and see who is online\n- see who agreed to these terms, and when somebody took it back\n- delete ratings that aren't real\n- turn a mod off for everybody, for example when a Miniblox update broke it. You see a message with the reason, and it comes back by itself\nWhat the server can't do: run code on your computer, see your screen, your chat, your files or your passwords, or change your settings in any other way. If you turn Yeti Online off, none of this reaches you.\n\n# Events and badges\nThe capes, hats, name styles, emotes and badge colors from events are a thank you for being there, or a prize for winning. They are free, they aren't worth money and you can't sell or trade them. They can be taken back if somebody cheated to get them.\nIf you have Yeti Online off or you are banned from it, you can still use what you won, but only you see it.\n\n# Your own things\nSongs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.\nIf you send a suggestion, Venin may use the idea in YetiClient for free. There is no promise that it gets made.\nFor Spotify and YouTube Music, their own terms count. Signing in to Spotify needs Spotify Premium and your own free Spotify app.\n\n# What you may do with YetiClient\n- Use it for free, on as many computers as you like.\n- Make videos, streams and screenshots with it, also ones that earn money.\n- Share the link to it.\nWithout permission from Venin you may not sell it, upload it somewhere else, publish a changed copy of it, take out the credits or say that you made it. This doesn't take away rights the law gives you, and it doesn't cover the parts made by other people. Those have their own licences, see Credits.\n\n# Updates\nYetiClient looks for new versions on GitHub. If you let it into its folder, it can also install them. Both can be turned off on the GitHub page.\n\n# No promises\nYetiClient is free and you get it as it is, without a warranty. A Miniblox update can break it at any time, and the online parts can change or stop. As far as the law allows, Venin is not responsible for damage from using it, like lost replays or trouble with your account. Where the law doesn't allow a limit like that, there is none.\n\n# If this changes\nWhen something important changes in these terms or in the Privacy Policy, the client asks you again.\n\n# Questions\nAsk on the Discord: https://discord.gg/WgjUGPK3Gj\n","PRIVACY":"Last changed on December 25, 2026\n\nThere are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.\n\n# Stays on your computer\nYour settings, statistics, maps, waypoints, replays, songs, pictures and resource packs are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.\n- Chat Log: if you turn it on, the chat you see is saved there too, for as many days as you pick. You can delete a day or everything on its page.\n- Account Switcher: when you add an account, the extension keeps that account's Miniblox login (a cookie, not your password), its name, skin and rank. This is kept in the extension's own storage, where websites can't read it. It is only used to log you in to miniblox.io on this computer. Remove an account from the list to delete it, or remove the extension to delete all of them.\n\n# When you agree\nIf you agree to the terms and to this page, the Yeti server saves your player name, which version you agreed to and when. If you take it back, your client sends one last message and the server saves that time too. Only Venin can see this list. A scrambled copy of the random key from your browser is kept with it, so nobody else can take it back for you.\nThis is sent the first time you are in a world after agreeing, also when only voice chat is on. Saying no is not sent anywhere. The entry is deleted a year after you took it back, or sooner if you ask.\n\n# Yeti Online\nThis only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:\n- your player name, the way other players see it\n- the id of the world you are in, and which game or planet it belongs to\n- which skin, cape, hat and name style from the Cosmetics page you wear, how big the cape and the hat are, and when you start or stop an emote\n- a random key your browser made up, so nobody else can use your name at the same time\nOther YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is never sent.\nWho is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.\nWith Appear Offline on, the server also gets a scrambled form of your Miniblox account id, so friends with YetiClient see you as offline. It forgets that 5 minutes after you stop playing.\nYou can turn this off with the Yeti Online mod.\n\n# News, events and ratings\n- News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.\n- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners. What you got is also remembered in your browser, so it works with Yeti Online off or during a ban. Then only you see it.\n- Looking for prizes: with Yeti Online off, there is a button that asks the server once what you won. That sends your player name and the key from your browser.\n- Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.\n\n# Reports\nIf you report a player, the server saves their name, yours, the reason, what you wrote and where it happened. Only Venin can read reports. The player isn't told who reported them. Reports are deleted after 60 days.\n\n# Bug reports and suggestions\nIf you send one, the server saves your player name, what you wrote, a scrambled copy of the key from your browser and the day. With a bug report you can also send details: the version of YetiClient, your browser, which mods are on and the last errors. You see all of that before you send it, and you can leave it out. Only Venin can read them. Bug reports are deleted after 90 days, suggestions after a year.\n\n# Kits you send to somebody\nIf you send a kit to another player, the server saves the items in it, its name, your player name and theirs, until they delete it or for two weeks. Only that player can load it. You can turn off getting kits, or block a player, on the Kits page.\n\n# Bans and IP addresses\nEvery site you visit sees your IP address, and so does the Yeti server. It never saves the address itself. It turns it into a scrambled code that can't be read back without a secret key, and uses that code for two things:\n- Counting requests, to stop spam. Forgotten after a minute, or after a day at most for things like reports.\n- Bans. For up to a day, the server remembers in its memory which name, browser key and connection belong together, all of them scrambled except the name. Only when somebody is banned or reported is that saved with the ban or the report.\nA ban is saved with the player name, the reason, when it ends and those codes. It is deleted 30 days after it ended, or right away when it is taken back.\n\n# Voice chat\nVoice chat is off until you turn it on. While it is on, it sends these to a relay:\n- your voice, while you are talking\n- your player name, where you are and which players are near you\n- a code made from the id of your world\n- the name and password of a voice group, if you use one, and who you invite to it\n- a random key your browser made up\nThe relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key, and which world you were in last, so a ban can reach you right away. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.\n\n# The auto mod in voice chat\nWhile you talk in voice chat, a small speech model in your own browser listens for slurs. It only listens to you, not to the others. Nothing you say is saved or sent for this, not as sound and not as text.\nIf it hears a slur, your browser tells the relay that there was one, but not what was said. Then this is saved: your player name, the scrambled copy of your voice key, how many warnings you have, when the last one was, and when a mute or a ban ends. Venin can see that list and take a warning back. An entry is deleted 30 days after the last warning or after the ban ended.\nThe speech model is about 24 MB. Your browser downloads it from GitHub the first time you talk to somebody, and keeps it.\n\n# Music\n- Spotify links play in Spotify's own player, with Spotify's cookies.\n- If you sign in to your Spotify account, you do that on Spotify's own page. YetiClient never sees your password. The sign-in is saved in your browser and only goes to Spotify, never to the Yeti server. Sign out on the Music page to delete it. You can also take it back in your Spotify account under Manage apps.\n- YouTube Music links play in YouTube's own player, with YouTube's cookies. YouTube's terms and Google's privacy policy count for it: https://www.youtube.com/t/terms and https://policies.google.com/privacy\n- Lyrics come from LRCLIB (lrclib.net). While the lyrics page or the Lyrics mod is on, the client sends it the name, artist and length of the song you play, or what you type into its search. Nothing else about you goes along, but like every site it sees your IP address.\nNothing from Spotify, YouTube or LRCLIB is loaded before you use it.\n\n# Other sites the client talks to\n- GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.\n- Modrinth (modrinth.com): when you open Resource Packs. It gets what you search for.\nThe Yeti server runs at Render (render.com). What it has to remember, and the voice relay, are at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.\n\n# Children\nIf you are under 13, a parent or guardian has to agree before you use the online parts, and voice chat is not for you yet. Parents can ask on the Discord what is stored about their child and have it deleted.\n\n# Your rights\nThe online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.\nYou can ask what is stored about you and have it deleted. Rewards, ratings, reports, suggestions, kits and the note that you agreed go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.\n\n# Who is responsible\nVenin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj\n","COPYRIGHT":"Copyright (c) 2026 Venin. All rights reserved.\n\nThis covers YetiClient and the smaller Yeti extensions: the code, the menus, the Yeti, and the capes, hats and backgrounds in the Yeti groups.\n\n# The source code\nAll of YetiClient is open to read, the installed files too. Nothing in it is scrambled. It's also on GitHub, where you can build it yourself: https://github.com/Veninyt/YetiClient\nBeing able to read it doesn't make it free to take. The rules are here: https://github.com/Veninyt/YetiClient/blob/main/LICENSE\n\n# You need permission to\n- sell any of it\n- upload it somewhere else, or publish a changed copy\n- use its code or art in your own project\n- scramble it, rename things in it or have it rewritten, and pass that on\n- take out the credits, a copyright notice or the marks in the code, or say that you made it\nAsk Venin on the Discord: https://discord.gg/WgjUGPK3Gj\n\n# When somebody copies it anyway\nVenin can report the copy to GitHub, the Chrome Web Store, Discord or wherever it is and have it taken down. Did you find one? Send the link on the Discord.\n\n# What doesn't belong to Venin\nSome art and animations come from other people, and some of it is free for everybody. They are all listed under Credits. Nothing on this page changes their licences.\nMiniblox, its textures, sounds and characters belong to Miniblox Inc. The client doesn't come with any of them, it only shows what the game has loaded already.\nResource packs, songs and player skins belong to the people who made them.\n\n# Is something of yours in here?\nWrite on the Discord what it is and where you found it. If it shouldn't be in here, it will be taken out.\n","CREDITS":"YetiClient is made by Venin. Copyright (c) 2026 Venin. All rights reserved.\nThe things below are by other people and stay theirs.\n\n# Emotes\n- Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app\n- Carnegie Mellon University: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.\n- Bruce Hahne turned the Carnegie Mellon recordings into BVH files: https://github.com/una-dinosauria/cmu-mocap\n\n# Effect icons\n- VoxeLibre, based on Pixel Perfection by XSSheep: https://github.com/VoxeLibre/VoxeLibre\n- Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/\n- The pictures are unchanged. You can use them too, under the same licence. They are in the folder \"licences\" of the extension.\n\n# Skins\n- kokumei on Planet Minecraft, free to use with credit: https://www.planetminecraft.com/member/kokumei/\n- That is every skin except Crimson. They are the skins from these pages, unchanged:\n- Spider Zip: https://www.planetminecraft.com/skin/y2k-6098110/\n- Rugby Stripes: https://www.planetminecraft.com/skin/y2k-6092235/\n- Bunny Knit: https://www.planetminecraft.com/skin/bunny-6100850/\n- Purple Star: https://www.planetminecraft.com/skin/plaids-5933540/\n- Ginger Cardigan: https://www.planetminecraft.com/skin/aesthetic-6099136/\n- Skull Tee: https://www.planetminecraft.com/skin/skull-5863453/\n- Bones Zip: https://www.planetminecraft.com/skin/skeleton-5863460/\n- Tech Fleece: https://www.planetminecraft.com/skin/tech-fleece-5878714/\n- Star Belt: https://www.planetminecraft.com/skin/star-5878733/\n- Green Stripes: https://www.planetminecraft.com/skin/uwuu3/\n- White Hair: https://www.planetminecraft.com/skin/e-girl-5929294/\n- Green Jacket: https://www.planetminecraft.com/skin/grunge-5928255/\n- Camo Pants: https://www.planetminecraft.com/skin/e-girl-5881938/\n- Graphic Tee: https://www.planetminecraft.com/skin/plaids-5863534/\n- Crimson: the name in the picture is discra. Venin added it.\n\n# Capes\n- Art Institute of Chicago, CC0: https://www.artic.edu/open-access\n- Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org\n- NASA, JPL-Caltech and the Hubble and Webb telescopes (ESA, CSA, STScI): https://images.nasa.gov. NASA has nothing to do with YetiClient.\n- Pixel art by ansimuz, MatiasVME, Shepardskin, zwonky and Screaming Brain Studios, CC0: https://opengameart.org\n- Kenney, CC0: https://kenney.nl\n- Flags from Flagpedia, public domain: https://flagpedia.net\n\n# Resource packs and music\n- Resource packs come from Modrinth and belong to their authors: https://modrinth.com\n- The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it\n- Spotify links play in Spotify's own player: https://open.spotify.com\n- YouTube Music links play in YouTube's own player: https://music.youtube.com\n- Lyrics come from LRCLIB, where people add them for everyone. The words belong to whoever wrote them: https://lrclib.net\n\n# Auto mod in voice chat\n- Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine\n- The files are from onnx-community: https://huggingface.co/onnx-community/moonshine-tiny-ONNX\n- ONNX Runtime by Microsoft runs it, MIT licence: https://github.com/microsoft/onnxruntime\n\n# Ideas\nThese Minecraft mods gave ideas for YetiClient. None of their code is in it.\n- FireClient\n- Flashback and ReplayMod\n- Xaero's World Map\n- Shulker Box Tooltip\n- Distant Horizons\n- Simple Voice Chat\n\n# The game\nMiniblox is made by Miniblox Inc.: https://miniblox.io\n"});
+window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"Last changed on January 1, 2027\n\nYetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.\n\n# Not an official Miniblox thing\nYetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub, Google, Ko-fi or PayPal. Their names belong to them.\nMiniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula\n\n# Your age\nIf you are under 13, ask a parent or guardian to read this and agree for you before you use the online parts. Voice chat is only for people who are 13 or older.\n\n# Play fair\n- Don't use YetiClient to cheat, to bully people or to break Miniblox's rules.\n- If a planet or an event doesn't allow mods, turn the client off there. What happens on your Miniblox account is up to you.\n- Don't attack or flood the Yeti server or the voice chat, and don't pretend to be somebody else on them.\n- No harassment, threats, hate or sexual content in voice chat.\n- Only rate places you really played, and only report things that really happened.\n- Don't spam players with kits or group invites, and don't put anything rude into a kit's name.\n\n# Reports and bans\nYou can report a player in the menu. Venin reads every report, and a report alone never bans anybody.\nSomebody who breaks these rules can be banned from the online parts: Yeti Online, events, ratings, reports, suggestions, sending kits and voice chat. A ban can cover the name, the browser and the internet connection, and it can be for a while or for good. You see the reason and when it ends. If you share your connection with somebody who got banned, or you think it was a mistake, ask on the Discord and Venin looks at it again.\nVoice chat has an auto mod. It runs on your own computer and listens for slurs while you talk. Normal swearing is fine. The first three times you get a warning and are muted for 5 minutes, and after that voice chat is off for you for a week. Warnings are forgotten after 30 days without a new one. Don't change the client to get around it. It can make mistakes: if it got you wrong, say so on the Discord, and Venin takes it back.\nA ban never touches the rest of YetiClient, your files or your Miniblox account.\n\n# What Venin can do from the server\nSo there are no surprises, this is all of it:\n- post news and send a short message to everybody in a world\n- run events, and give or take back what you get from them\n- read reports, bug reports and suggestions, and answer suggestions\n- look at skins, capes and emotes players upload, and approve or delete them\n- see which payments came in and for which player, and give or take back Yeti+\n- ban players from the online parts and see who is online\n- see who agreed to these terms, and when somebody took it back\n- delete ratings that aren't real\n- turn a mod off for everybody, for example when a Miniblox update broke it. You see a message with the reason, and it comes back by itself\nWhat the server can't do: run code on your computer, see your screen, your chat, your files or your passwords, or change your settings in any other way. If you turn Yeti Online off, none of this reaches you.\n\n# Events and badges\nThe capes, hats, name styles, emotes and badge colors from events are a thank you for being there, or a prize for winning. They are free, they aren't worth money and you can't sell or trade them. They can be taken back if somebody cheated to get them.\nIf you have Yeti Online off or you are banned from it, you can still use what you won, but only you see it.\n\n# Yeti+\nYeti+ is extra and you never need it. It has cosmetics and tools in it, and nothing that helps you win a fight. If you are under 18, ask a parent or guardian before you pay for anything.\n- You pay on Ko-fi, and Ko-fi and the payment company behind it handle the money. Venin never sees your card.\n- 1 month from the shop is one payment and doesn't renew. Yeti+ turns off when the month is over. If you buy another one before that, the time gets added.\n- Lifetime is one payment. You get what Yeti+ has on the day you buy it, for as long as YetiClient exists and it works on Miniblox. Things added later may not be part of it.\n- The cosmetics you got in a month stay yours when Yeti+ ends. Your own skins, capes and emotes stop showing until you have it again.\n- The server finds your payment by the email Ko-fi has for it. Type it in under \"Paid already?\" on the Yeti+ page, or ask on the Discord if that doesn't work.\n- If something went wrong with a payment, ask on the Discord first. When a payment is given back, Yeti+ for it ends. Rights the law gives you as a buyer stay as they are.\n- Tips are a thank you. They come with a badge color and nothing else.\nYeti+ is for one player, you can't sell it or pass it on.\n\n# Skins, capes and emotes you upload\nOnly upload things you made or are allowed to use. Nothing rude, sexual, hateful or scary, no photos of people and nothing that shows where somebody lives or who they are. Venin looks at every one before others see it and can say no or delete it later. By uploading it you allow YetiClient to show it to other players, until you delete it. Somebody who keeps uploading bad things can be banned from the online parts.\n\n# Community Mods\nMods from other players are made by them and not by Venin. Venin reads them before they get in, but can't promise that they work or have no mistakes. If you send one, it has to be your own code or code you are allowed to share, and it can't be a cheat or try to get around the limits mods have. By sending it you allow YetiClient to give it to other players, until you delete it. Venin can say no or take it down.\n\n# Copying worlds\nOnly copy planets and worlds that are yours, or that you have permission for. A map somebody else built belongs to them, also if you have the file.\n\n# Your own things\nSongs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.\nIf you send a suggestion, Venin may use the idea in YetiClient for free. There is no promise that it gets made.\nFor Spotify and YouTube Music, their own terms count. Signing in to Spotify needs Spotify Premium and your own free Spotify app.\n\n# What you may do with YetiClient\n- Use it for free, on as many computers as you like.\n- Make videos, streams and screenshots with it, also ones that earn money.\n- Share the link to it.\nWithout permission from Venin you may not sell it, upload it somewhere else, publish a changed copy of it, take out the credits or say that you made it. This doesn't take away rights the law gives you, and it doesn't cover the parts made by other people. Those have their own licences, see Credits.\n\n# Updates\nYetiClient looks for new versions on GitHub. If you let it into its folder, it can also install them. Both can be turned off on the GitHub page.\n\n# No promises\nYetiClient is free and you get it as it is, without a warranty. A Miniblox update can break it at any time, and the online parts can change or stop. As far as the law allows, Venin is not responsible for damage from using it, like lost replays or trouble with your account. Where the law doesn't allow a limit like that, there is none.\n\n# If this changes\nWhen something important changes in these terms or in the Privacy Policy, the client asks you again.\n\n# Questions\nAsk on the Discord: https://discord.gg/WgjUGPK3Gj\n","PRIVACY":"Last changed on January 1, 2027\n\nThere are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.\n\n# Stays on your computer\nYour settings, statistics, maps, waypoints, replays, songs, pictures and resource packs are saved in your browser, as part of the site data of miniblox.io. Removing the extension doesn't delete them. Clearing the site data of miniblox.io does.\n- Chat Log: if you turn it on, the chat you see is saved there too, for as many days as you pick. You can delete a day or everything on its page.\n- Account Switcher: when you add an account, the extension keeps that account's Miniblox login (a cookie, not your password), its name, skin and rank. This is kept in the extension's own storage, where websites can't read it. It is only used to log you in to miniblox.io on this computer. Remove an account from the list to delete it, or remove the extension to delete all of them.\n\n# When you agree\nIf you agree to the terms and to this page, the Yeti server saves your player name, which version you agreed to and when. If you take it back, your client sends one last message and the server saves that time too. Only Venin can see this list. A scrambled copy of the random key from your browser is kept with it, so nobody else can take it back for you.\nThis is sent the first time you are in a world after agreeing, also when only voice chat is on. Saying no is not sent anywhere. The entry is deleted a year after you took it back, or sooner if you ask.\n\n# Yeti Online\nThis only runs after you agreed to it. While you are in a world, the client sends these to the Yeti server:\n- your player name, the way other players see it\n- the id of the world you are in, and which game or planet it belongs to\n- which skin, cape, hat and name style from the Cosmetics page you wear, how big the cape and the hat are, and when you start or stop an emote\n- a random key your browser made up, so nobody else can use your name at the same time\nOther YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is not sent, unless you upload it with Yeti+.\nWho is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.\nWith Appear Offline on, the server also gets a scrambled form of your Miniblox account id, so friends with YetiClient see you as offline. It forgets that 5 minutes after you stop playing.\nYou can turn this off with the Yeti Online mod.\n\n# News, events and ratings\n- News: the client asks the Yeti server for new posts and events. That tells the server nothing besides your IP address.\n- Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners. What you got is also remembered in your browser, so it works with Yeti Online off or during a ban. Then only you see it.\n- Looking for prizes: with Yeti Online off, there is a button that asks the server once what you won. That sends your player name and the key from your browser.\n- Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.\n\n# Yeti+\nIf you pay or tip on Ko-fi, Ko-fi tells the server about it: the name and the message you typed in there, your email, the amount, what you bought and your Discord id if you connected Discord there. The server looks for your code in the message and then forgets the message. It saves the order number, the amount, what it was, the day, the name from Ko-fi, the player it was for and your Discord id. Your email is only saved as a scrambled code, to recognize the payment of the next month. The address itself is not saved on the server, but Ko-fi shows it to Venin.\nWhen you have Yeti+, the server also saves until when, a scrambled copy of the key from your browser, and which monthly cosmetics you got. Payments are deleted after about 13 months, and Yeti+ a year after it ended.\n- Your code: opening the Yeti+ page sends your player name and the key from your browser, and the server makes a code for them. It is deleted after a year.\n- Finding a payment: if you type in your email or order number there, it is sent to the server once, compared and not saved.\n- Your own skins, capes and emotes: the picture or the movements, the name you gave it and your player name. After Venin approved one, everybody who has its address can load it. It is saved until you delete it.\n- Votes: your player name and what you picked, until the next vote starts.\n- Discord role: if you use /yetiplus on the Discord, or connected Discord on Ko-fi, the server saves your Discord id with your player name and tells Discord to give you the role or take it away.\nKo-fi (ko-fi.com) and PayPal have their own privacy policies.\n\n# Community Mods\nOpening the page loads the list from the Yeti server. If you send a mod, the server saves its name, text and code, your player name and a scrambled copy of the key from your browser, until you delete it. After Venin approved it everybody can read and use it. Mods you get run on your computer, cut off from the internet and from your account. They only see how you are doing in the game, like your position, health and FPS.\n\n# Worlds\nCopying a planet, opening a Minecraft world and making a script from it happens on your computer. None of it is sent anywhere.\n\n# Reports\nIf you report a player, the server saves their name, yours, the reason, what you wrote and where it happened. Only Venin can read reports. The player isn't told who reported them. Reports are deleted after 60 days.\n\n# Bug reports and suggestions\nIf you send one, the server saves your player name, what you wrote, a scrambled copy of the key from your browser and the day. With a bug report you can also send details: the version of YetiClient, your browser, which mods are on and the last errors. You see all of that before you send it, and you can leave it out. Only Venin can read them. Bug reports are deleted after 90 days, suggestions after a year.\n\n# Kits you send to somebody\nIf you send a kit to another player, the server saves the items in it, its name, your player name and theirs, until they delete it or for two weeks. Only that player can load it. You can turn off getting kits, or block a player, on the Kits page.\n\n# Bans and IP addresses\nEvery site you visit sees your IP address, and so does the Yeti server. It never saves the address itself. It turns it into a scrambled code that can't be read back without a secret key, and uses that code for two things:\n- Counting requests, to stop spam. Forgotten after a minute, or after a day at most for things like reports.\n- Bans. For up to a day, the server remembers in its memory which name, browser key and connection belong together, all of them scrambled except the name. Only when somebody is banned or reported is that saved with the ban or the report.\nA ban is saved with the player name, the reason, when it ends and those codes. It is deleted 30 days after it ended, or right away when it is taken back.\n\n# Voice chat\nVoice chat is off until you turn it on. While it is on, it sends these to a relay:\n- your voice, while you are talking\n- your player name, where you are and which players are near you\n- a code made from the id of your world\n- the name and password of a voice group, if you use one, and who you invite to it\n- a random key your browser made up\nThe relay passes your voice on right away and doesn't record it. Players never see each other's IP address. To make sure nobody takes your name, the relay saves your player name together with a scrambled copy of the key, and which world you were in last, so a ban can reach you right away. Another player can take the name after 30 days without use, and you can ask on the Discord to have the entry deleted sooner. When you connect, the relay also checks if you are banned.\n\n# The auto mod in voice chat\nWhile you talk in voice chat, a small speech model in your own browser listens for slurs. It only listens to you, not to the others. Nothing you say is saved or sent for this, not as sound and not as text.\nIf it hears a slur, your browser tells the relay that there was one, but not what was said. Then this is saved: your player name, the scrambled copy of your voice key, how many warnings you have, when the last one was, and when a mute or a ban ends. Venin can see that list and take a warning back. An entry is deleted 30 days after the last warning or after the ban ended.\nThe speech model is about 24 MB. Your browser downloads it from GitHub the first time you talk to somebody, and keeps it.\n\n# Music\n- Spotify links play in Spotify's own player, with Spotify's cookies.\n- If you sign in to your Spotify account, you do that on Spotify's own page. YetiClient never sees your password. The sign-in is saved in your browser and only goes to Spotify, never to the Yeti server. Sign out on the Music page to delete it. You can also take it back in your Spotify account under Manage apps.\n- YouTube Music links play in YouTube's own player, with YouTube's cookies. YouTube's terms and Google's privacy policy count for it: https://www.youtube.com/t/terms and https://policies.google.com/privacy\n- Lyrics come from LRCLIB (lrclib.net). While the lyrics page or the Lyrics mod is on, the client sends it the name, artist and length of the song you play, or what you type into its search. Nothing else about you goes along, but like every site it sees your IP address.\nNothing from Spotify, YouTube or LRCLIB is loaded before you use it.\n\n# Other sites the client talks to\n- GitHub (github.com): every few hours the client asks for the newest version there. You can turn this off on the GitHub page.\n- Modrinth (modrinth.com): when you open Resource Packs. It gets what you search for.\nThe Yeti server runs at Render (render.com). What it has to remember, and the voice relay, are at Cloudflare (cloudflare.com). Like every site you visit, all of these see your IP address. What they do with it is in their own privacy policies.\n\n# Children\nIf you are under 13, a parent or guardian has to agree before you use the online parts, and voice chat is not for you yet. Parents can ask on the Discord what is stored about their child and have it deleted.\n\n# Your rights\nThe online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.\nYou can ask what is stored about you and have it deleted. Rewards, ratings, reports, suggestions, kits, Yeti+ with everything you uploaded, and the note that you agreed go right away. That there was a payment stays until it is a year old, without your name. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.\n\n# Who is responsible\nVenin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj\n","COPYRIGHT":"Copyright (c) 2026 Venin. All rights reserved.\n\nThis covers YetiClient and the smaller Yeti extensions: the code, the menus, the Yeti, and the capes, hats and backgrounds in the Yeti groups.\n\n# The source code\nAll of YetiClient is open to read, the installed files too. Nothing in it is scrambled. It's also on GitHub, where you can build it yourself: https://github.com/Veninyt/YetiClient\nBeing able to read it doesn't make it free to take. The rules are here: https://github.com/Veninyt/YetiClient/blob/main/LICENSE\n\n# You need permission to\n- sell any of it\n- upload it somewhere else, or publish a changed copy\n- use its code or art in your own project\n- scramble it, rename things in it or have it rewritten, and pass that on\n- take out the credits, a copyright notice or the marks in the code, or say that you made it\nAsk Venin on the Discord: https://discord.gg/WgjUGPK3Gj\n\n# When somebody copies it anyway\nVenin can report the copy to GitHub, the Chrome Web Store, Discord or wherever it is and have it taken down. Did you find one? Send the link on the Discord.\n\n# What doesn't belong to Venin\nSome art and animations come from other people, and some of it is free for everybody. They are all listed under Credits. Nothing on this page changes their licences.\nMiniblox, its textures, sounds and characters belong to Miniblox Inc. The client doesn't come with any of them, it only shows what the game has loaded already.\nResource packs, songs and player skins belong to the people who made them.\n\n# Is something of yours in here?\nWrite on the Discord what it is and where you found it. If it shouldn't be in here, it will be taken out.\n","CREDITS":"YetiClient is made by Venin. Copyright (c) 2026 Venin. All rights reserved.\nThe things below are by other people and stay theirs.\n\n# Emotes\n- Mesh2Motion, CC0: https://github.com/Mesh2Motion/mesh2motion-app\n- Carnegie Mellon University: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.\n- Bruce Hahne turned the Carnegie Mellon recordings into BVH files: https://github.com/una-dinosauria/cmu-mocap\n\n# Effect icons\n- VoxeLibre, based on Pixel Perfection by XSSheep: https://github.com/VoxeLibre/VoxeLibre\n- Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/\n- The pictures are unchanged. You can use them too, under the same licence. They are in the folder \"licences\" of the extension.\n\n# Skins\n- kokumei on Planet Minecraft, free to use with credit: https://www.planetminecraft.com/member/kokumei/\n- That is every skin except Crimson. They are the skins from these pages, unchanged:\n- Spider Zip: https://www.planetminecraft.com/skin/y2k-6098110/\n- Rugby Stripes: https://www.planetminecraft.com/skin/y2k-6092235/\n- Bunny Knit: https://www.planetminecraft.com/skin/bunny-6100850/\n- Purple Star: https://www.planetminecraft.com/skin/plaids-5933540/\n- Ginger Cardigan: https://www.planetminecraft.com/skin/aesthetic-6099136/\n- Skull Tee: https://www.planetminecraft.com/skin/skull-5863453/\n- Bones Zip: https://www.planetminecraft.com/skin/skeleton-5863460/\n- Tech Fleece: https://www.planetminecraft.com/skin/tech-fleece-5878714/\n- Star Belt: https://www.planetminecraft.com/skin/star-5878733/\n- Green Stripes: https://www.planetminecraft.com/skin/uwuu3/\n- White Hair: https://www.planetminecraft.com/skin/e-girl-5929294/\n- Green Jacket: https://www.planetminecraft.com/skin/grunge-5928255/\n- Camo Pants: https://www.planetminecraft.com/skin/e-girl-5881938/\n- Graphic Tee: https://www.planetminecraft.com/skin/plaids-5863534/\n- Crimson: the name in the picture is discra. Venin added it.\n\n# Capes\n- Art Institute of Chicago, CC0: https://www.artic.edu/open-access\n- Paintings from Wikimedia Commons, public domain: https://commons.wikimedia.org\n- NASA, JPL-Caltech and the Hubble and Webb telescopes (ESA, CSA, STScI): https://images.nasa.gov. NASA has nothing to do with YetiClient.\n- Pixel art by ansimuz, MatiasVME, Shepardskin, zwonky and Screaming Brain Studios, CC0: https://opengameart.org\n- Kenney, CC0: https://kenney.nl\n- Flags from Flagpedia, public domain: https://flagpedia.net\n\n# Resource packs and music\n- Resource packs come from Modrinth and belong to their authors: https://modrinth.com\n- The 32x Texture Pack Fixer enlarges leftover textures the way Scale2x by Andrea Mazzoleni does: https://www.scale2x.it\n- Spotify links play in Spotify's own player: https://open.spotify.com\n- YouTube Music links play in YouTube's own player: https://music.youtube.com\n- Lyrics come from LRCLIB, where people add them for everyone. The words belong to whoever wrote them: https://lrclib.net\n\n# Auto mod in voice chat\n- Moonshine by Useful Sensors turns speech into words, MIT licence: https://github.com/moonshine-ai/moonshine\n- The files are from onnx-community: https://huggingface.co/onnx-community/moonshine-tiny-ONNX\n- ONNX Runtime by Microsoft runs it, MIT licence: https://github.com/microsoft/onnxruntime\n\n# Ideas\nThese Minecraft mods gave ideas for YetiClient. None of their code is in it.\n- FireClient\n- Flashback and ReplayMod\n- Xaero's World Map\n- Shulker Box Tooltip\n- Distant Horizons\n- Simple Voice Chat\n\n# The game\nMiniblox is made by Miniblox Inc.: https://miniblox.io\n"});
 
 // src/mods/legal.js
 /*
@@ -1616,7 +1625,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     const Y = window.__YETI__;
     if (!Y || Y.legal || !Y.texts) return;
     const { esc, h } = Y;
-    const VERSION = 4;
+    const VERSION = 5;
     const ONLINE = ['online', 'voice'];
 
     const ok = () => (Y.data('terms') || {}).v === VERSION;
@@ -1629,7 +1638,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const voice = !Y.mods.get('online');
         const again = (Y.data('terms') || {}).v;
         const o = Y.offer({ id: 'terms', title: again ? 'The terms and the privacy policy changed' : voice ? 'Voice chat needs your OK' : 'Play together with other YetiClient players?',
-            text: again ? (again < 2 ? 'New are events, ratings, reports and bans, and Spotify and YouTube in the music player. ' : again < 3 && !voice ? 'New: the Yeti server saves your player name and when you agreed or took it back, and only Venin sees that list. ' : '') + 'Voice chat has an auto mod now. While you talk it listens for slurs, on your own computer, and nothing you say is saved or sent for it. The online parts wait until you agree.' : (voice ? 'It sends your voice, your name and where you are to the voice chat relay. You have to be 13 or older.' : 'They see your Yeti skin, cape, hat and emotes, and you see theirs. For that, and for events, ratings and reports, the client sends your name and your world to the Yeti server. It also saves when you agreed.') + ' If you are fine with that, agree to the Terms and the Privacy Policy.',
+            text: again ? (again < 2 ? 'New are events, ratings, reports and bans, and Spotify and YouTube in the music player. ' : again < 3 && !voice ? 'New: the Yeti server saves your player name and when you agreed or took it back, and only Venin sees that list. ' : '') + (again < 4 ? 'Voice chat has an auto mod now. While you talk it listens for slurs, on your own computer, and nothing you say is saved or sent for it. ' : '') + (voice ? '' : 'New is Yeti+, with what gets saved when you pay for it or upload something. ') + 'The online parts wait until you agree.' : (voice ? 'It sends your voice, your name and where you are to the voice chat relay. You have to be 13 or older.' : 'They see your Yeti skin, cape, hat and emotes, and you see theirs. For that, and for events, ratings and reports, the client sends your name and your world to the Yeti server. It also saves when you agreed.') + ' If you are fine with that, agree to the Terms and the Privacy Policy.',
             actions: [{ label: 'Agree', kind: 'go', onClick: agree }, { label: 'No thanks', onClick: refuse }, { label: 'Read them', onClick: () => { tab = 'PRIVACY'; asked = false; Y.menu.open('legal'); } }] });
         card = o && o.el;
     }
@@ -3786,10 +3795,11 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         const out = {}; for (const k of Object.keys(v).slice(0, 100)) if (!/^(__proto__|constructor|prototype)$/.test(k)) out[k] = tidyData(v[k], deep + 1);
         return out;
     }
+    const tidyFx = l => (Array.isArray(l) ? l : []).slice(0, 30).filter(e => e && Number.isInteger(e.i) && e.i > 0 && e.i < 100 && e.s > 0).map(e => ({ i: e.i, a: clamp(Math.round(+e.a) || 0, 0, 255), s: clamp(Math.round(+e.s), 1, 1e6) }));
     function tidyKit(k) {
         const whole = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v) || a));
         const list = (l, max) => (Array.isArray(l) ? l : []).slice(0, max).map(s => s && typeof s === 'object' && /^[a-z0-9_:.-]{1,64}$/i.test(s.n) ? { n: s.n, c: whole(s.c, 1, 64), d: whole(s.d, 0, 100000), data: s.data && typeof s.data === 'object' && !Array.isArray(s.data) ? tidyData(s.data, 0) : null } : null);
-        const out = k && typeof k === 'object' ? { main: list(k.main, 36), armor: list(k.armor, 4), off: list(k.off, 2), t: +k.t || Date.now() } : null;
+        const out = k && typeof k === 'object' ? { main: list(k.main, 36), armor: list(k.armor, 4), off: list(k.off, 2), fx: tidyFx(k.fx), t: +k.t || Date.now() } : null;
         return out && kitCount(out) ? out : null;
     }
     const saveKits = k => Y.data('kits', k);
@@ -3802,7 +3812,36 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
     function snapInv() {
         const p = P(); if (!p || !p.inventory) return null;
         const inv = p.inventory;
-        return { main: (inv.main || []).map(snapStack), armor: (inv.armor || []).map(snapStack), off: (inv.offHand || []).map(snapStack), t: Date.now() };
+        return { main: (inv.main || []).map(snapStack), armor: (inv.armor || []).map(snapStack), off: (inv.offHand || []).map(snapStack), fx: snapFx(p), t: Date.now() };
+    }
+    function snapFx(p) {
+        const out = [];
+        try { for (const e of p.activePotionsMap.values()) out.push({ i: e.getPotionID(), a: e.getAmplifier(), s: Math.ceil(e.getDuration() / 20) }); } catch (e) { Y.WARN('kit effects', e); }
+        return tidyFx(out);
+    }
+    let fxNames = null, fxForm = 0;
+    const FX = [(who, n, e) => `/effect ${who} ${n} ${e.s} ${e.a}`, (who, n, e) => `/effect give ${who} ${n} ${e.s} ${e.a}`];
+    const hasFx = e => { try { const x = [...P().activePotionsMap.values()].find(v => v.getPotionID() === e.i); return !!x && x.getAmplifier() >= e.a && x.getDuration() / 20 > e.s - 5; } catch (er) { return false; } };
+    async function sendFx(e, n) {
+        const cmd = FX[fxForm](P().profile.username, n, e);
+        Y.chat.send(cmd);
+        try { const l = G().chat.inputHistory; if (l[l.length - 1] === cmd) l.pop(); } catch (er) {}
+        for (let i = 0; i < 10 && !hasFx(e); i++) await new Promise(r => setTimeout(r, 120));
+        return hasFx(e);
+    }
+    async function giveFx(list) {
+        if (!list || !list.length) return;
+        if (!await Y.cheatsOn()) { Y.toast('The items are in, but effects need cheats to be on here', 4000); return; }
+        if (!fxNames) { const T = Y.exportsOf(await Y.importModule(await Y.indexReady())).find(v => typeof v === 'function' && v.moveSpeed && v.moveSpeed.location); fxNames = new Map(Object.values(T || {}).filter(x => x && x.id && x.location).map(x => [x.id, x.location])); }
+        let missed = 0;
+        for (const e of list) {
+            const n = fxNames.get(e.i); if (!Y.inWorld()) return;
+            if (!n) { missed++; continue; }
+            if (hasFx(e) || await sendFx(e, n)) continue;
+            if (missed === 0) { fxForm = 1 - fxForm; if (await sendFx(e, n)) continue; fxForm = 1 - fxForm; }
+            missed++;
+        }
+        if (missed) Y.toast(missed === list.length ? 'The items are in, but the server didn\'t give you the effects' : `The server didn't give you ${missed} of the effects`, 4000);
     }
     async function applyKit(k) {
         if (!creative()) throw new Error('kits only load in creative mode');
@@ -3829,18 +3868,20 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
         try { ctrl.giveHotbarItem(W.getItemByName('stone') || W.getItemByName((k.main.find(Boolean) || {}).n)); }
         finally { if (inv.sendInventoryToServer !== orig) inv.sendInventoryToServer = orig; }
         inv.currentItem = slot; try { G().info.selectedSlot = slot; } catch (e) {}
+        await giveFx(k.fx);
     }
     const kitCount = k => [...(k.main || []), ...(k.armor || []), ...(k.off || [])].filter(Boolean).length;
+    const fxCount = k => { const n = (k.fx || []).length; return n ? ` and ${n} effect${n > 1 ? 's' : ''}` : ''; };
     const Kits = {
         save(name) { const s = snapInv(); if (!s) throw new Error('join a world first'); const all = kits(); all[name] = s; saveKits(all); return s; },
         async load(name) { const k = kits()[name]; if (!k) throw new Error('no kit called "' + name + '"'); await applyKit(k); },
         del(name) { const all = kits(); if (!all[name]) return false; delete all[name]; saveKits(all); return true; },
         async undo() { if (!undoInv) throw new Error('nothing to undo'); const u = undoInv; await applyKit(u); undoInv = null; },
-        list: () => Object.keys(kits()).sort(), get: name => kits()[name], use: applyKit, tidy: tidyKit, count: k => kitCount(k),
+        list: () => Object.keys(kits()).sort(), get: name => kits()[name], use: applyKit, tidy: tidyKit, count: k => kitCount(k), fxCount,
         put(name, k) { const all = kits(), base = String(name || 'kit').trim().replace(/\s+/g, '_').slice(0, 40) || 'kit'; let n = base; for (let i = 2; Object.hasOwn(all, n); i++) n = base + '_' + i; all[n] = k; saveKits(all); return n; }
     };
     Y.kits = Kits;
-    Y.define({ id: 'kits', name: 'Kits', item: 'chest', cat: 'utility', always: true, page: 'kits', desc: 'Saves creative inventories.' });
+    Y.define({ id: 'kits', name: 'Kits', item: 'chest', cat: 'utility', always: true, page: 'kits', desc: 'Saves creative inventories, with the effects you have.' });
     Y.menu.addPage({
         id: 'kits', label: 'Kits', icon: 'chest', color: '#e0a85a', group: 'mods', order: 30,
         render(el, ui) {
@@ -3854,7 +3895,7 @@ window.__YETI__ && (window.__YETI__.texts = window.__YETI__.texts || {"TERMS":"L
             if (!names.length) s.rows.appendChild(h('<div class="yt-empty">No kits yet. They work in creative, and /fkit load &lt;name&gt; loads one from chat.</div>'));
             for (const n of names) {
                 const k = all[n];
-                s.rows.appendChild(ui.buttonsRow(n, kitCount(k) + ' items, saved ' + new Date(k.t || Date.now()).toLocaleDateString(), [
+                s.rows.appendChild(ui.buttonsRow(n, kitCount(k) + ' items' + fxCount(k) + ', saved ' + new Date(k.t || Date.now()).toLocaleDateString(), [
                     { label: 'Load', kind: 'go', onClick: async () => { try { await Kits.load(n); Y.toast('Loaded ' + n); } catch (e) { Y.toast('Could not load: ' + e.message); } } },
                     { label: 'Share', onClick: () => { sharing = sharing === n ? '' : n; Y.menu._keepScroll = true; Y.menu.refresh(); } },
                     { label: 'Delete', kind: 'bad', onClick: () => { if (confirm('Delete kit ' + n + '?')) { Kits.del(n); Y.menu.refresh(); } } }
@@ -4717,14 +4758,15 @@ window.__YETI__ && (window.__YETI__.effectArt = {
     const P = () => { const g = G(); return g && g.player; };
     const now = () => performance.now();
 
-    const X = { hb: null, tags: null, tried: 0 };
+    const X = { hb: null, tags: null, spot: null, tried: 0 };
     async function find() {
-        if (X.hb && X.tags) return;
+        if (X.hb && X.tags && X.spot) return;
         if (Date.now() - X.tried < 4000) return;
         X.tried = Date.now();
         try {
             const ns = await Y.importModule(await Y.indexReady());
             for (const v of Y.exportsOf(ns)) {
+                if (!X.spot && typeof v === 'function' && v.prototype && typeof v.prototype.setInt === 'function' && typeof v.prototype.cellPos === 'function') { try { X.spot = new v(0, 0, 0); } catch (e) {} }
                 if (!v || typeof v !== 'object') continue;
                 try {
                     if (!X.hb && 'showHitboxes' in v && 'hidePlayers' in v) X.hb = v;
@@ -4740,8 +4782,9 @@ window.__YETI__ && (window.__YETI__.effectArt = {
     const health = e => { try { if (typeof e.getHealth === 'function') return num(e.getHealth(), NaN); } catch (er) {} return num(e && e.health, NaN); };
     const maxHealth = e => { try { if (typeof e.getMaxHealth === 'function') return num(e.getMaxHealth(), 20); } catch (er) {} return num(e && e.maxHealth, 20) || 20; };
     const absorb = e => { try { if (typeof e.getAbsorptionAmount === 'function') return num(e.getAbsorptionAmount(), 0); } catch (er) {} return num(e && e.absorptionAmount, 0); };
+    const unseen = e => { try { return !!(e.isInvisible && e.isInvisible()); } catch (er) { return false; } };
     function hittable(e, me) {
-        if (!e || !me || e.id === me.id || e.dead) return false;
+        if (!e || !me || e.id === me.id || e.dead || unseen(e)) return false;
         try { if (typeof e.canBeCollidedWith === 'function' && !e.canBeCollidedWith()) return false; } catch (er) {}
         try { if (e.mode && e.mode.isSpectator && e.mode.isSpectator()) return false; } catch (er) {}
         const hp = health(e);
@@ -4762,6 +4805,17 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         const hw = w / 2;
         const dx = Math.max(x - hw - e.x, 0, e.x - x - hw), dy = Math.max(y - e.y, 0, e.y - y - h), dz = Math.max(z - hw - e.z, 0, e.z - z - hw);
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    function inSight(eye, e) {
+        const w = G().world, at = X.spot; if (!at) return false;
+        return [0.9, 0.5, 0.1].some(part => {
+            const dx = e.pos.x - eye.x, dy = e.pos.y + num(e.height, 1.8) * part - eye.y, dz = e.pos.z - eye.z, n = Math.ceil(Math.hypot(dx, dy, dz) * 4);
+            for (let i = 1; i < n; i++) {
+                at.setInt(Math.floor(eye.x + dx * i / n), Math.floor(eye.y + dy * i / n), Math.floor(eye.z + dz * i / n));
+                if (w.getBlockState(at).getBlock().getLightOpacity() > 14) return false;
+            }
+            return true;
+        });
     }
     function targeted(me) {
         try { const o = G().controller.objectMouseOver, e = o && o.entity; return e && hittable(e, me) ? e : null; } catch (er) { return null; }
@@ -4810,6 +4864,7 @@ window.__YETI__ && (window.__YETI__.effectArt = {
         mat.vertexShader = vs; mat.fragmentShader = fs; mat.needsUpdate = true;
         const submit = r.submit;
         r.submit = function (pos, w, h) {
+            try { frameState(); const e = F.byPos.get(pos); if (e && e !== F.me && unseen(e)) return; } catch (e) {}
             const i = this.count;
             submit.call(this, pos, w, h);
             let c = null;
@@ -4893,7 +4948,7 @@ svg.yt-xhb{transition:transform 80ms linear}`;
         for (const [pos, e] of f.byPos) {
             if (!hittable(e, f.me) || (xh.o.players && !isPlayer(e))) continue;
             const w = num(e.width, 0.6), h = num(e.height, 1.8);
-            if (boxDist(f.eye, pos.x, pos.y, pos.z, w, h) <= f.reach) return true;
+            if (boxDist(f.eye, pos.x, pos.y, pos.z, w, h) <= f.reach && inSight(f.eye, e)) return true;
         }
         return false;
     }
@@ -4956,7 +5011,7 @@ svg.yt-xhb{transition:transform 80ms linear}`;
             if (ids) for (const id of ids) { const e = ents.get(id) || ents.get(+id); if (e) { ent = e; break; } }
             let bar = div.querySelector(':scope > .yt-hpb');
             const hpv = ent ? health(ent) : NaN, max = ent ? maxHealth(ent) : 0;
-            const show = ent && Number.isFinite(hpv) && max > 0 && (isPlayer(ent) || o.mobs) && !(o.hideFull && hpv >= max && absorb(ent) <= 0);
+            const show = ent && !unseen(ent) && Number.isFinite(hpv) && max > 0 && (isPlayer(ent) || o.mobs) && !(o.hideFull && hpv >= max && absorb(ent) <= 0);
             if (!show) { if (bar) bar.remove(); continue; }
             if (!bar) {
                 bar = Y.h('<div class="yt-hpb"><div class="yt-hpbar"><i class="yt-hpfill"></i><i class="yt-hpabs"></i></div></div>');
@@ -5178,7 +5233,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
 
     const ICONS = { Settings: 'gear', Social: 'users', Messages: 'chat', Planets: 'planet', Achievements: 'cup', Shop: 'cart', Rankings: 'medal', Unblocked: 'globe', Discord: 'headset', News: 'news' };
     const ORDER = ['Planets', 'Social', 'Messages', 'Achievements', 'Rankings', 'Shop'];
-    let root = null, data = null, sig = '', tab = 'home', find = '', shownAt = 0, bad = false;
+    let root = null, data = null, sig = '', tab = 'home', find = '', shownAt = 0, bad = false, late = false;
     const RATED = 'Rated', hasRated = () => !!(Y.hub && Y.hub.ratings());
     const press = el => { if (el && el.isConnected) el.click(); };
     function open(t) {
@@ -5314,13 +5369,15 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     function hide() { html.classList.remove('ytm', 'ytm-pic', 'ytm-dlg'); if (root) root.remove(); givePictures(); }
     function sync() {
         const d = mod._on && !bad && fits() && !Y.inWorld() ? dash() : null;
-        if (!d) { hide(); shownAt = 0; return; }
+        if (!d) { hide(); shownAt = 0; late = false; return; }
+        const next = read(), ready = !!next && next.nav.length > 0 && next.secs.length > 0;
+        if (late && !ready) return;
+        late = false;
         if (!root) build();
         html.classList.add('ytm'); html.classList.toggle('ytm-pic', !!mod.o.pic); html.classList.toggle('ytm-dlg', !!mod.o.windows);
-        const next = read();
         if (!shownAt) shownAt = Date.now();
-        if (!next || !next.nav.length || !next.secs.length) {
-            if (Date.now() - shownAt > 9000) { bad = true; hide(); Y.WARN('main menu: could not read the page'); }
+        if (!ready) {
+            if (Date.now() - shownAt > 9000) { late = true; hide(); Y.WARN('main menu: nothing to show yet, using Miniblox\'s own'); }
             return;
         }
         if (root.parentElement !== d.parentElement) { d.after(root); sig = ''; }
@@ -5742,7 +5799,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     const Y = window.__YETI__;
     if (!Y || Y.skin || !Y.figure) return;
     const F = Y.figure, G = () => Y.game(), LIST = Y.skinList;
-    const byId = id => LIST.find(s => s.id === id);
+    const byId = id => LIST.find(s => s.id === id) || (Y.own ? Y.own.skin(id) : undefined);
 
     function look(s, then) {
         if (s.look) return s.look;
@@ -5824,7 +5881,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     }
 
     let painted = null;
-    const picked = () => mod._on ? byId((Y.data('equip') || {}).skin) : null;
+    const picked = () => { const id = mod._on ? (Y.data('equip') || {}).skin : ''; return !id || String(id).startsWith('own-') && !(Y.own && Y.own.owns(id)) ? null : byId(id); };
     function sync() {
         const g = G(); if (!g || !g.world || !g.player || !Y.skins() || !Y.inWorld()) { ON.clear(); told.clear(); return; }
         const want = new Map(), say = new Map(), real = g.player.profile.cosmetics, here = m => m.entity && (m === g.player.mesh || (g.world.entities.get(m.entity.id) || {}).mesh === m);
@@ -5865,6 +5922,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     Y.on('tick', sync);
     Y.on('others', sync);
     Y.on('equip', k => { if (k === 'skin') all(); });
+    Y.on('own-art', x => { if (x.kind === 'skin') all(); }); Y.on('plus', all);
     draw(); hook().catch(e => Y.WARN('skins', e));
     Y.skin = { list: LIST, find: byId, look, paint, on: ON, mod };
 })();
@@ -6071,150 +6129,150 @@ window.__YETI__ && (window.__YETI__.capeData = [
     {"id":"dots","name":"Dots","group":"Patterns","base":"#3d6986","dark":"#213949","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABAAQMAAABSl6cZAAAABlBMVEX04E0qXYy0D4rbAAAAQElEQVR42u2MsQ3AMAzDVPUw6bTkMx0W2F2yFfkgCweCILS0RNP00wBA/NijR7NSqW1omqf+haYmU6lsf/+H/wdw70kc6Ww3rQAAAABJRU5ErkJggg=="},
     {"id":"bars","name":"Pinstripe","group":"Patterns","base":"#383c47","dark":"#1e2127","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABAAQMAAABSl6cZAAAABlBMVEVMUl8jJi4pQ4bVAAAAFElEQVR42mOcycDAwMDEMEoODAkARnYBGY2CZoIAAAAASUVORK5CYII="},
     {"id":"squares","name":"Dither","group":"Patterns","base":"#533875","dark":"#2d1e40","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABAAQMAAABSl6cZAAAABlBMVEVrSpYrGz9mdPdgAAAAJklEQVR42mPkZ2BgYGBiQCdZHBkYGBhYAhgYGBgYA5DYo+qpqh4AoMkKodctFLUAAAAASUVORK5CYII="},
-    {"id":"flag-us","name":"United States","group":"Flags","base":"#9d4a6d","dark":"#56283b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////8///x3OPevMngrbywjKO4YX9JZYnCR2e2I0qzGkPBGEGyF0CyFT/BFD6wEDqxDzqvDTgoPmoQNmUKMWEGLl8CKlwAJVjfynbJAAABfUlEQVR42u2U627DIAyFCZS6uyWdb7z/m+447NJJEO33lDQgLB0d/NlOk5qrqltfe2CNUrps92tK5W27pZSfXp+TMasJi2ocsFTIR0KvRZ0yOefarBYzyjJ2JGtC0ozYWw+GjpFRlcaV4EcegQ9zVG1UuHEJYXWnIhMYYXXAmAHIYykPr249f3LpMD6D8cifiZsGDO2BHcBI5eZ0DIP82QNGS4fRCYzoww+RcTvuzF6gYj6DoU8YI2otsuQ6g2E0UOgLhnQOkwGDy49hMH4AwJDhwCIW7xiGIn8USB66PYdBuQXz4x1G/wKDBk5g5BtGAINKTmE8Bk0xaPuQCZtOYCoUGN2A8VptDlN/YFoPjmD6NPbPy/4Gk2cw4ahwFJQ6HHni+CtHwCCBKYzq3kJ81WhhBON/CjQCD+6Lzfbz8Gpmplr7Tl97HQhf1pec0m1dS0rXdb1Asq4j4fPrU16W2/ZWluW6bZdlqe/vMyEcIYTjfYPjKTyFp/AU/mfhB/D9WmlBMXPtAAAAAElFTkSuQmCC"},
-    {"id":"flag-gb","name":"United Kingdom","group":"Flags","base":"#544a7d","dark":"#2e2844","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v7+/v789ff57/LfzdjDuMqQiauhUHIDI2oCImoBIWnLHTnIES/IES7IEC7IDy3HDSvHDCvFDSzFBSSvCi0AF2LfWgSCAAACAElEQVR42o2W25aDIAxFz4BgS9W2OrP4/z8dkIsn0QfzhLi7yyVEAGPw/Pv1Y3yF+ICbt+XzWbbZ4RHDK46w8N+/J7C31tQK8QzGAGOTZ/MewaI0xyvw0IDaUYPp2do6MDR7fkg/InCME0lA+ocGSRgQWKlAnigmHrEcIxnClMG+BqMEWZhAUg6eQe9gurCAVbl6YGjgkPrMIcwgj/IwDrCGhBWsyrdn0NAICzi9mnIUIAsL2JUCFMICNqUysrCCVTkLUAgr2JRiC4WwgbsSasEXEjawKNM8B0qKPZtfkwSzEhokYQerUoIkPMBdaQU4k3BC6LFPnME85R6IRwT7w6B3gV5ipHAQ6+j4HUQYkY/ynRMxuHnN4DqnpgjMKhKWY9H92FR8auh+LCoaqPvxuRn3wdt/fXsyt5fn9oLf3sLbScFp5kRJ+bEizThxvaoUInH5KMwKFEeBDpcuKVl5OlxZ+DxVs4vjmoWbBlkJFi6ypOSl1CUlC39Fac7HFaQECUWx3wuANarsNaEuKaSEEFpdpA4lhFAZV1JCCAXo36yEEIq/bqMpSpDQWJGPpdg3Zflo1ik7teBduYM0Zf0ZTpvalejC3KE/7KQEC09XhW7Y7xT10V5dPg4lSDhpkJVg4emCRKMCj/jiylUmDhvgaQ2uLnFNkzfqWzfq8lrYsuUf1aFsou+ZC/0AAAAASUVORK5CYII="},
-    {"id":"flag-ca","name":"Canada","group":"Flags","base":"#ff9e9e","dark":"#8c5656","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz/+/v/+Pj/8fH/4+P/zs7/sLD/i4v/dnb/Zmb/XFz/S0v/Kir/Fhb/Dg7/Bwf/BAT/AwP/AgL/AQH/AAAqjNF+AAABTklEQVR42u2V2XKDMAxF5YWwGLN50f//aeWUEAoG1A4zfcl9gBlzkCVZkgGZgg94DxiZ4lscmYIHU8CWyEhm1rb/aZWW5KV5TQ8ly+KCk2Bs/YBiqEGdghoa9INpcazOSQmVj5Rch3156qeAx4DeOSI7uQ90DYoeAz5tmrS5OoBF3YX5aD02kI2dkkwGW3z6SIroaigoBRmbUiswGGYyYG/6cQsKKMvvd4MziDEG7GADUl6m3jY1HUmDLzfjhO0unTK5h0i0fdeqo4D01j0oB/rwUxE3RykoXZVNO8bg/IqbSii0UkvqKZR2WoJYFHAo1rEQZgnzmYZypjGttZ3V6YcZdJcge+tXMP46GHZ6fpNw7hHmi8Lvi4JdZrnCnaqjwt21gr6huVbtqs7alT0A0kgJvJHCHFLssZeow0H619F8LPb1wb6Q/vHS/IC3gF/Ejn3CsPzDvAAAAABJRU5ErkJggg=="},
-    {"id":"flag-mx","name":"Mexico","group":"Flags","base":"#9e8480","dark":"#564846","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v3+/v78/f36/v376+vq6dvWzK+1zMGMu6xyydS7q4WqiF9bj4gDakkAaEfSJDfOEifOESaAVDTNDCJfOiIAXzx5IbOFAAABBElEQVR42u2Sy27EMAhF8WMM9gAzbV33//+0ON01Y4tlK+WsIuuIR7jwdAKXeIn/Unw4gS8n0JyAm3wGIN1ePJ4hyo4OCQoTMdrHXssxlJyZC8SdGAGpIDdAoXXNCIUwEmHVWmhTM5hoMFPTWpGXFQOgSZmESesdpayaR+BOLCKE2lpdbp7gsGR0wYcy17qql83qY/TeUVWE+baYMIk55o0hojYo2tvLqwMPqyfcp3hvsp4Rj8ZEQ6oi8nJr28bE0ZF707Ls/GMeQ9rfTMy7WMzo2LqU0Q65zU8K8z5IMxJhn7McLGOIKf2uF0/AzP351U1xAm9O4NMJvDuBDyeXeIl/SfwGR057qrVkYswAAAAASUVORK5CYII="},
-    {"id":"flag-br","name":"Brazil","group":"Flags","base":"#009440","dark":"#005123","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/0wD/zgD/zQD/ywD9ywH9ygHn0DncuhOswlNtqDMfmjkDlT8BlEAAlEEAlEB4jUEAkkIAkERqXn9DOIcyKIEwJoEtI4ElG4KYNSLBAAACEElEQVR42r1Wa5PCIAxMKRy9FrUSHv//n17SWhDwLHPjHJ/UWTfs5gVcOw/8C9CYzwLNZZ4vpgO43LW+L+fAZZ2lnNflFGhWLYRezRlwuX8PUg7fTfAKaK6LFlIKvVzNWyATqnFULSXU1igx0hFqrq4JleSN8BUl1NaMjyMqi6CyZidkysoiaJUcyDI4VNYkIFv0nHJoCRWdlhIqa5QUA8AgCVtaBCWhkqPSdAYQqqSEwhoF6ssG79He6GNhERTWgLaTxeBCRNRQWAQ5J0LBLSIDvbOEvYESOThka0bCRTthdAExBEfIMVsESYkYtPMMDM47j+iD00OmhMcFZ8WEbgcSHTq3USaLIFnDhG4Pjd5HJPVEmSyCwxpWQiQkhoHEx38jPUejQbaGECSDgRScrsn82SI4ciIUq/B+2vEEpfhWpJQDJ5mrZge6OE2BNSPSl4D086OKGiDLZnNIUA18Ds1AvqR10TWhn8T4TQ0p5sJwjZhszwZky1mzxcaeZLg/YvtNeGN4TiFBw6ablFtsU3gUxZMcqqAXRZHKjC9HlHxBu5fZ1bwu3OB2SsS9cNfll1bAGH0g039thdRcN8slNG3NJV8116NdBciTdj0GgJI8ANQ+AC7mZKTIdyOlGlKqmuN/GXv9g7QYzfLdaC6G/bp0ro+L+cRC6l9x3Uuzfw33L/bup0L/4+Pz755/e8T9AJyNf6V94JyhAAAAAElFTkSuQmCC"},
-    {"id":"flag-ar","name":"Argentina","group":"Flags","base":"#74acdf","dark":"#3f5e7a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//////7//v79/v/9/v79+fT48ej06t3R5fjQ4/XQ4/Tl28rnzKXjwpPgs2V1rd/krDt0rN/mphvSljjOjCJtqN1tp9ydU5uhAAAAoklEQVR42u3TzQ6DIAwA4FqZBYHWTND3f9NBtmVeBA+7mLQnEr6U9Ad4/mLZPBj4hAG/LYdLUKhQ4Y0hjiP24QOw5sNy6MGJrKWpDykwxxho6EAKUUSYAzXhjMWlnJNwwPkc7o4ip7yuOXGcXAtaluKKFLZuvwRjGx6epgb8FpOKaxbzbg/X/nTa42GosuSjv43QINa16C/F5TXT76pQ4f3hC6ndg5xyHcqlAAAAAElFTkSuQmCC"},
-    {"id":"flag-cl","name":"Chile","group":"Flags","base":"#c2717d","dark":"#6a3e44","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9/////v7+/v/7+/387ey1w+Nofr/dOy8LNZ0BM6EBMp8AMqMAMqAMMZneKRnaKh3aKRzaJRjZKR3ZJRjZJRepKjkAJ5suND3SAAAApElEQVR42u3SQRLCMAgFULQkJGCsWh3uf1PptqmFRd3lr98AIUDbRm73ZV6e28D/IEehcAxyNcnsQlaqyqIBmLNqJXYgGwQiJOVjKFIzIGSVw4oslGCaEG1Mp3UlowjkQlGbMSdwZ1xfjVWIJLAeq6Zua4sVk8DPtLZu5tzrce+Ru/yA2mcf5p2U16OHXa6QymcHYpdLKu9oxQEHHHDAAQc8B34Bb3BqhnZQrD8AAAAASUVORK5CYII="},
-    {"id":"flag-co","name":"Colombia","group":"Flags","base":"#e36e17","dark":"#7c3c0c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAALVBMVEX/0AD/zQD+zAHpwAsVPXzMDyzIEC7HEC65EjUQLYABMYYBMIcAMYkAMIcALYqXtf7MAAAAKElEQVR42mMUZIAAxo/e8Qb/3u35+IGBgYkBCxgVHBUcFRwVHBVEBgCSpgbmApiZXQAAAABJRU5ErkJggg=="},
-    {"id":"flag-pe","name":"Peru","group":"Flags","base":"#e55f6c","dark":"#7d343b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAElBMVEX//////PzyrrTZEiXZECPXBBg0jb0pAAAAOUlEQVR42mN0YcAETAyjggMjyPIem6ASFkFGbIJYAaMgwyigNSA+kLFGHIsxNsF72AQFR7PMIBIEAEEwAz8wRNmTAAAAAElFTkSuQmCC"},
-    {"id":"flag-fr","name":"France","group":"Flags","base":"#99677d","dark":"#543844","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX////+/Pz8/P2otcXurrUDKFYAJlTPEyjOESbMBRsAHEzdZmQ9AAAAOElEQVR42mNMY8AETAyjggMjyPIem2AoFkFGYwYiAaMSwyigNWAUJFqlC7FRzHIPm6DgaJYZRIIAmDkD+qMUt7oAAAAASUVORK5CYII="},
-    {"id":"flag-de","name":"Germany","group":"Flags","base":"#7f6700","dark":"#453800","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX/3AD/zgD+ywDoRADeAwDsAADdAADbAADaAACUAAADAAAAAAA/MRDcAAAALUlEQVR42mPczcDAwPD//3w+BgaGhy8/fmBgYGBgYsACRgVHBUcFRwVHBZEBAChMB5EPgxlRAAAAAElFTkSuQmCC"},
-    {"id":"flag-it","name":"Italy","group":"Flags","base":"#99937e","dark":"#545045","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX////8/v3+/Pyo2sDut7sDk0gAkkbPLTnOKzcAjT3MIS109VjmAAAAOklEQVR42mNMY8AETAyjggMjyPIem6ALFkFGYwYiAaMgwyigNWBUIlol1thchS3ez2ITFBzNMoNIEAC0UwQqdKZh0wAAAABJRU5ErkJggg=="},
-    {"id":"flag-es","name":"Spain","group":"Flags","base":"#ad1519","dark":"#5f0b0d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX8xAP7wAD1wAT6vwL7vQH6vQH6vQD5vQL6vAD4uAH1sAL0sAL2rQDgsiC0hj2YTCKzIhizIheQKB2xIButFhmtFRmsEhmaEh8iNf+8AAAA/klEQVR42u2UQXOEIAyFA+KCG5JU3ML//6cN2EN7CNtrZ3jj4MHPR56JwOetVz3RpccvJYdnfX0DsMB/BSaVLnMwPeIGDiA6NwX1sTs45wxI29MEdTdh5sYXk4izwQBZOsm6iGzPDwMM6B0isGTEg9h0DJ4E8bpqlS47TCCuwq0UKV0MNihNpKhZK/0O1tbUwVJbG4bC3gqjScsIPfZmRguM/mz31xllqqMdRovjQWqdMglDVegGVWSCKRIffoCanLbdbGHYIGT0nSJ9YdJrbeKPXu9mr3XM1FErVZCmjirQgczhyM6FNxOeYoQ9uJT+8s/c1zpSFrjABS7wPfgFMpOMnpzuOEEAAAAASUVORK5CYII="},
-    {"id":"flag-pt","name":"Portugal","group":"Flags","base":"#992800","dark":"#541600","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX2+vzt8T7W1irKuxGftUXdjSTecBmaiCY8fwwAbQEFaAclZh4AZgDoRiLyGg//AgD6AgHTThdxRAsDZAACWg3/AAL/AAD6AAEmNYTHAAABWUlEQVR42u3T7XaCMAwG4K4xaQUbGnHh/u90qQiUD7f93shRPIc85+UV0d1+Oe6E/xf2q4/vYN83jR1+gH0f4TlxS92eBXuFHV3DCN5DiCE8ovdr6VbOG/QQIzws8iO+g9EjIREFoTvE59UPYV+6kaoA6yffgxU9hFawFRFmwZQHIYTGV5EVDNCIJjcOEUMPYfk+rp8H4gteWjuwyjXCsnXXaW4FZnoluqSpiXCb1+4+T7nXwbu2JLYOle3EsnU6zQCSEuOUiJpEIGv3Wrs8jcGcxo6XZ8eUBYZ5PSd2SlhBJMYBaA7UCjJw4mSDKWWy+2gnDqB2FiDLL4NABMPsaqjsUSil8kbwgHVgBUtLj0gDJLJHB8BXDVewSABRe34o+w9P1YXX0GoKlGpWFop7C00yjf8Z4rXbwFIqZxYeVLv1ZgO1G3O6buN2cETd/uwBPJ4TnvCEfw9+AdBdpvSGghBxAAAAAElFTkSuQmCC"},
-    {"id":"flag-nl","name":"Netherlands","group":"Flags","base":"#673159","dark":"#381a30","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX////+/Pz8/P2zwNfjsLUjSIwhRouvHiquHCiqER4XPYb83d7+AAAALElEQVR42mPsYGBgYPjPm/ufgYFBQUpGgIGBgYGJAQsYFRwVHBUcFRwVRAYAFPED5iEu7D4AAAAASUVORK5CYII="},
-    {"id":"flag-be","name":"Belgium","group":"Flags","base":"#a45921","dark":"#5a3012","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX/5if+4yT92iX92CX61yX5oS6nkBjvNUDvM0DuK0EDAgAAAADYq87bAAAAO0lEQVR42mPczYAJmBhGBQdGkOU9NkFBbIKrGYgEjC7YBJVGQ56qEYctjhixRpwL0YL3iLVoNDoGShAAVkYE8L1p/DsAAAAASUVORK5CYII="},
-    {"id":"flag-ch","name":"Switzerland","group":"Flags","base":"#ff0000","dark":"#8c0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz/+/v/+vr/8PD/7u7/19f/vr7/vb3/srL/gID/f3//eHj/ERH/EBD/Dw//Cgr/BAT/AwP/AgL/AQH/AADdeqU7AAAApUlEQVR42u3V2wqDMBAE0ImuBu/G2Ob//7SLibQppaYSCZQMPhg87IMOLkxgkOE18O4Sb+IyK868HMCb6QpZ17Lo+PY7bFCCr+YQtiAhCG28iRl+gq4z6xOufo1+nmhLoya9Qz0pr0YWajOCS8ORhC3kjhj54Svs4YQfQv8GB1Riy07sqcJwduJfwfivJ/ATBpciaXEzTPVrDlwfwQsp6dLM8BR8ANI9uOVRdOyUAAAAAElFTkSuQmCC"},
-    {"id":"flag-at","name":"Austria","group":"Flags","base":"#c8102e","dark":"#6e0819","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAElBMVEX////+/PzsrbfJEjDIEC7FBSSQmkcCAAAAK0lEQVR42u3IsQEAEBAEsLDAa2xkXyPSKoxwKdMWnNoHY9aA7iOZTCaTrwtiYQPEPQdZVwAAAABJRU5ErkJggg=="},
-    {"id":"flag-se","name":"Sweden","group":"Flags","base":"#1f6180","dark":"#113546","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAOVBMVEX/zQD+ywD9ywH9ygHwxAjvxAkdYIIQWokQWYkPWYoPV4wLV4wCVJEBU5IBUZQAUpMAUZQAUJUATpenES1NAAAAgElEQVR42u2TOw6AIBAF3/JRUVHw/odVEzEsFm5iY7FTMhMIP6w1MQcPS2ThQ45MQUMN/xTGmjn1JezTzBRyzbKNJRy3hSmEmmHqHAyRgeumgSl4jjuyE+MagRa6eAjbUMJ2/J7hDXkoXlq8GfHxiA9cfIXiR6GfS0MNNdTwW7gDD4xrVXuHiN8AAAAASUVORK5CYII="},
-    {"id":"flag-no","name":"Norway","group":"Flags","base":"#af2345","dark":"#601325","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////69vj16OzO0t22n7Pfj5+Aj62Aj6x/j61mdJi1NFQEJF7AIEC7DzK6DTAEI14AIFsAHloAEVAAEE+6DC+6Ci65Byu3AiU+r9WqAAAAoUlEQVR42u2TwQ6DIBBEB5uiCChCxf//02IPdVmalDTpbd8JZt9pGfAgLNkNGKO1ccTg8kJnEFHE30VP2am4VyMcFf4SfT3BvUZBn6KGYgMwFKa4rnEqh2/oZG3SbW44dgths02MyEjFK2biOVZOeNHECJ38QbxxzLlH08T9e1SM98vwfKa4+SpFuVCq9uSD1qxcaXu6+yj/WkQRRRTxo/gEN5aT3w4yYNwAAAAASUVORK5CYII="},
-    {"id":"flag-fi","name":"Finland","group":"Flags","base":"#d3dbe5","dark":"#74787d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////8/P37/P35+fu8yNixv9Kis8qXqsOKn7tsh6pqhalDZpMEMm4DMm4CMW0CMG0BMG0AL2wAKmkAKGcAJmYAImMAIGEAH2AuLGQgAAAAkklEQVR42u2TywrDIBBFJ+ZFjPFVk/z/n0YixLlCoaW7Mmc3nKMLGYkYHc27CTdmn/P4Dgkl/C7sGH0OtxJuOey5g0MKb1QgR86gky2hTXoARS8ghoeIhhzga+jRUPiQ/woNYKuxaOjgnOl5SJ9OULQw9LJGVzoX1zwymqWY6lJMzVIoRrtm3Ml3lVBCCSX8MbwAHB5DSzEmt+8AAAAASUVORK5CYII="},
-    {"id":"flag-dk","name":"Denmark","group":"Flags","base":"#cd2944","dark":"#701625","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3+/Pz77O733OD32+DzzNLtr7nXT2TWTGLOKEPJFDLJFDHJEzDJEi/IES/IEC7IDy3GCSjFBSXFBCTFBCPFAyPdQTv+AAAAd0lEQVR42u2TywqAIBBFr6ZSoWnZ4///NMRNM0G4iCCYs7z3MIsZBjMhLd5Bazi/JNpARBF/KU6EEL0tovUx0AYbYT1ynZiPlTYYGYOBUjADz9GM5jzGr9JxVEnVLW6f2HPqem4xdsJ14bRpP6G8gogiiijiR+IJoU2DWxE6Iu4AAAAASUVORK5CYII="},
-    {"id":"flag-is","name":"Iceland","group":"Flags","base":"#275b9b","dark":"#153255","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////6+Pr31Nn0wcfywciTqclwm8XrgI02cawLWJ8GVZ0EU50CUpzdITjdIDfcIDfcHjXbEyvaEyvaDyjDFDIATJgAR5YAQJKGUn1nAAAAlElEQVR42u2VyQ7DIBBDHWVpFrJRJfn/P21HahWML6i9zjvaT0LAIBBSxrNDE9c1NujOkSq46OLv4pTCIlU4UsJ1i1egCj0xtF+xHbhBlYHaxFpz4SMKD2F7oymeObuJu8SYcxYTF4lVnE3UVJeOJkZdungzxcdTfOB8Uf19hVnBQ3GkQ8FN+Zj5c3XRRRdd/O+/fgG922/bG21D2AAAAABJRU5ErkJggg=="},
-    {"id":"flag-ie","name":"Ireland","group":"Flags","base":"#babf98","dark":"#666953","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX//////v7/soH/ikH/iD7/gTP9/v5ovpkZnGQWm2IIlVlwmnERAAAAOElEQVR42mOcyYAJmBhGBckUZHmPTVAJm+BZBiIBYxrDKBjegFGQaJVY05IxNsF72AQFRzMsNQUBnRsEi4fAJyYAAAAASUVORK5CYII="},
-    {"id":"flag-pl","name":"Poland","group":"Flags","base":"#ed899d","dark":"#824b56","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAFVBMVEX//////v798fPeIkjcFT3cFDzbEDlA24vLAAAAIUlEQVR42mNkgAJGRhN+ASibiQELGBUcFRwVHBUcFUQGAA/aANWcRGu2AAAAAElFTkSuQmCC"},
-    {"id":"flag-ua","name":"Ukraine","group":"Flags","base":"#7f985d","dark":"#455333","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAGFBMVEX/1wD/1QD+1AHqyxAWZasBXLoAW7sAWb9TKe2xAAAAI0lEQVR42mNMY4CA//x7Pn6AspkYsIBRwVHBUcFRwVFBZAAAhkcEkdBWij8AAAAASUVORK5CYII="},
-    {"id":"flag-cz","name":"Czechia","group":"Flags","base":"#e0868b","dark":"#7b494c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/////v79/f74+fv86+z76+yMpcERSoQPR4ASRX0RRX4PRX/aKC3XFRvZFBnXFBrgEhXVFBrWDxXDGSRUM1sVRHwHPXg/c0/1AAAA80lEQVR42u2SyRKDIBAFR01cCIloXP7/TwMSkBlG9JYc8OSh63XRNdCsj/NPdDPUrbzALRPAhcmlmwcoqnY9F/cKKqj1b5qU0zCCJptVnIlHBVDALSnXLxl7A26TSVCLlQHTcit24HFMk9CDqUk3aMECjmJuCZUHjVzyMaUVO/BI7sUeLNmY34QhyMf8JkQgJw/ECKQxhVwmBown0WAA0svcE1KQxpSBGIFYjsUYDC8zTBiBYcwwYQzuciqOQRsTJ2RANxkPUhC2yyQJWdDEFNFL2EUtbyMxA5rLJAl50EzGYg4soX6+Xz8C7xnMYAYz+C/gBxMIWzpImTfAAAAAAElFTkSuQmCC"},
-    {"id":"flag-ro","name":"Romania","group":"Flags","base":"#98593e","dark":"#533022","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJ1BMVEX/3BX/2hD80Rb7zxb5zxemmDntjxsDLX4AK3/OEybOESbMCCcAI4T1TCy/AAAAQElEQVR42mPsYMAETAyjggMjyPIeiyDjGWyCodgEBbGZaYxNpdJoyFM14rCFPFbAmIZNcDc2M+8Ra9FodAyUIACUygWhAo3u1QAAAABJRU5ErkJggg=="},
-    {"id":"flag-hu","name":"Hungary","group":"Flags","base":"#8a4c44","dark":"#4b2925","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX////+/Pz8/fy4yLvsrLJJcVJHcFDPKzvOKTk+aUjMHy8Db2jPAAAALElEQVR42mPsYGBgYPgvG/ufgYFBQVJWgIGBgYGJAQsYFRwVHBUcFRwVRAYAFQAD5oTcyCIAAAAASUVORK5CYII="},
-    {"id":"flag-gr","name":"Greece","group":"Flags","base":"#1462b1","dark":"#0b3561","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///8/f75+/3a5vK/1eq3z+emxOKJsdhckskeabURYbARYLAQYLAOX68OXrANXq8MXa8HWq0DV6wAVasAVKoAUakATaa+Jj5FAAAAtElEQVR42u3S2Q6CMBAF0G5AsVKhG///p04HJhppo9EnQ+9TL5ykmUnZjLHuIphgY7xurWOSDWFaJgUHncw8s3PCCWN2GAy2pQAjJqwbXD22VIB6z8AB9tTUEdYiXqGg4F8KP0JOyfCpiK+vHin5Nk2lMEzA+ETr2dovC/+XZ2bzMFJIHMbWoXXRP16Pr0K4Nu+4h+DCF1uBJmloynm3DnDo3BtobsZ/BOFraLDBBhts8NzwDqNHX23zDGk3AAAAAElFTkSuQmCC"},
-    {"id":"flag-tr","name":"Turkey","group":"Flags","base":"#e30a17","dark":"#7c050c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//f3/+/v97/D5ztH1panvcXjqR1HlGSbjDxvjDRrjDBnjCxnjCxjjCxfjChfjChXjCRXjBxTiAw/iAAzhAArhAAaAvYhdAAABjklEQVR42u2V23amIAxGI8dAGOqE0/u/6cTOmqoj1fauFz/LhSKbLwmGCOsXG7zA74E5EaX8CCYqrfdWKN2CmeoIKC2MSvlzML8NdAYWAONw8K/PwFyK1wCLUoJql0qag5mLA6WVliY3cCvnKZiaA60UvDelNLiWZiB1L9wi7nm/OSpLsNMVzBwtaDA+9jFG9EYGNu7GYRfEbSoMphgjj7AtO0juoHgoEjW+a2R5sCBeXsGVZQJ7/DeMHcUAX3wUFw3YegiTugOzO/kBlmDAH6JcaXgwoeSJ4hKOiqnhDFxztXp//deGtvW6PXF49T+o3LhGLZbM2XQNGmfbk7r14xyM7WnyrUXSHSbW3By2GbhJ4E6mjicDpwz/jVs4TMRbKHgM7ZzhXAJvUpswx3J3ZoSLw7kRhXy7O655bb1ZK939uU4VnXNaSYc13RYA9gqWBZTnp5IyUM6LwfFYUljSTbKG0wO4ZaGX67jXc8UqxUQKS31SZAqNqAV6DIaLGKXCXyikH93rP/MCX+CPAv8Aoj+WOizR2UIAAAAASUVORK5CYII="},
-    {"id":"flag-jp","name":"Japan","group":"Flags","base":"#ffffff","dark":"#8c8c8c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v///v7+/v7//f3+/f7+/f3+/P3+/Pz9+fr66u7uv8rbd4/QTWvKOFrDHUO9BDC9Ay+9Ai+7ASu8AC25ACW4ACG4AB+jl5X3AAAA8ElEQVR42u2UzRKDIAyEU2oBQSIokPd/09KfmarQNtd22IOXfBPXNQlAV9cfSCitpCwP8RE7vepCfWp3AW0nh+gmq0G+bSrF2eJKlFKmFS1I+YYD43KKPhT5mLIzMLS4AcxMPsSngqe5SYrCZR838rmQLZ+OdlwhydWgBptDPGhJFg4pnQAwLTWI99JGCmyKteqWGqajw4fLqZT2GWJtsWSUEY6pNyw+Te5DHOc2OI+7hNgg+9X8j2HHww6c/QtvQ0GhtlgNBX/MWoNL7cGV1SqggeZ6KeZyvdY1f1nX+wFQ5QC4bweAf1L4R6qr60d0BUe9J6hFjSKqAAAAAElFTkSuQmCC"},
-    {"id":"flag-kr","name":"South Korea","group":"Flags","base":"#ffffff","dark":"#8c8c8c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/////v7+/v/+/v79/v79/f38/P34+Pjm5ObJyMqvn6FreInQOEPNLjrRKTSDQU83OEEFS6QCR58AR6AARZ8JH0EAAACBhJTwAAACHElEQVR42u1V2YKkIAzMdjOIQLeA1///6VaiKCrO9O7z5M1Y5CiSgujXPjSlvv/e/Fr94FisIWOOHnw313ANtTGQ3j2aQmypOQVtGnLzHI7OMM+O/xzCGQ+vRYg1gkICi7PeFEGBs3GOLfw2J9dkcbKF25bpEc6L061I4Bwf5kQ+xyMjEMYGeJuFAj+H1scVvhSkKMYWJ62dgM0+HJoc+kGmuBMmJXI7tBdOa45ozU61nyUFaNuI1EyslOQL2o2UqNijGrEnn1fCmSkvoRUaND22iIBqoa0trwsFyW3pBwf3nsM8tdxrUfbGOgHmXiH04zgmJxNxnR9mHxW8Otg7JGBTu5R8nbMH495sXRz6NCZbVlfizIp7d2EYBiBRaAWoya04WD/0QDq6Sfw+AAcuU1UC2u4ETKOthHzQawN2AML60VfbKYAx9QJMzaWdomduWiIOtb5LYMYNNwRltkNacdXUCJlp7IcNWGsm0yO3stgdPQvhBbBOeL7ClUMJWL3Cve+1xtuhyGPGXcMSJ/6qiN42uIxM6X5wt1XAiIcYPVZB00X1jssF4+X6ui4Xr+uEwS/W9Q+vK7id5sNCmCyFSK/FlGj1SQCypNizpNizpIhIWahUUdATIuWtPYhUIXvhG9kTIZ1uhBT9T5uQwoBypibNiv/QQeydqPNF7N1R7JdnpvZ8nB6aTx+k9XZqT5z+70fzH57hzx/2X7vaXwbuMN5uEYwkAAAAAElFTkSuQmCC"},
-    {"id":"flag-in","name":"India","group":"Flags","base":"#81692c","dark":"#463918","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////79/////fz7/fz29vvb2uL8x6+jyLegncb/bBn/aiNycL5tarwHbDoGajoEajgDbzP/aCD/YBRhSJYAaDAAYi0AXywFMvQhAAAAm0lEQVR42u3UvQ7CMAwEYBcSt1dsfoqB939TXKlSJxKzdfAtWT45utQqLXsuz5HOtKXQ9L7e91DChAmPB4snAMs2sAcLMVTBvYmnAaYiahg6E8W4etikDdkcAY6Np08DKiogAj+0AefReO2ytmHD6/YDLjOssjfxPlxNHm2oK9QmDF8dL/PH84QfPP4Jo0sRX7P44uYPIGHCo8IvKTp5UULvFU8AAAAASUVORK5CYII="},
-    {"id":"flag-id","name":"Indonesia","group":"Flags","base":"#ff7f7f","dark":"#8c4545","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAElBMVEX//////v7/6en/FRX/AQH/AAAM1O5xAAAAI0lEQVR42mMMZYCA///PfvgAZTMxYAGjgqOCo4KjgqOCyAAAY1QFgGOcS/UAAAAASUVORK5CYII="},
-    {"id":"flag-ph","name":"Philippines","group":"Flags","base":"#6f306e","dark":"#3d1a3c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v/+/v////7//vn+/Pj69OL+7qv94Wj71TfYv4FfVp0BOaoBOKgAOKoAOKgBOKfPFyzOESbRECTIEinMBxwRNZ0AMKQW4PyxAAABtklEQVR42u2U65KCMAxGI2mSIrhQdpX3f9NN0nKHHWd/2xlHlOOX5jQIDBUAIMLF8jsIAg0BoRBckAgkqEiCsQGO9RVpXB0Z7k/oXwSxjuEKDHoTOH1DOzYkwoULqHsS0Z1hKCSLhPszQffotZ+wyuAYeZUfKuBhGKDTyPlrz3ZQc2huOz2TgkpmRYpjjIIhxoDaAubfV9qJJyqo/VS5jCgpdS32Pm2SUgG9eLFOEmtf0YRhCUwFfPRtLh4IYQL1g0XeTM1QwCkSRaxuXnatu7yVwAx2nSkC1qA4gXbFQK5mAS0yu10nqk2svJMlsR3vGhmCHkvhAEOAkNVsQFNkmXPXlqed7MDSj3lkzi/1OKlZg1kRWk07GdsBmpph2IE5koSns2ahmx/yHpyOfJmeCuQ5DGdgU9kcTvOIMKvZgkXRMoeLmj3YlykqDx6nC3CeIl+3lZo9+Oh8itBHeD7kE3CeIkfTJnALZkVExFs1Z6D24x4p/Ql6cXtmdp2cgP0rD0We/2vQI4mOgQfQ/zj2ak5BfyrSIfAImqK9mnPwMb7SW2Dfvn6+30r8ehdsP+AH/IAf8J/gL6wPgk5gUfXHAAAAAElFTkSuQmCC"},
-    {"id":"flag-vn","name":"Vietnam","group":"Flags","base":"#ff0000","dark":"#8c0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/+wD/9wD/9AD/8QD/7wD/6wD/6gD/6QD/5wD/1wD/wQD/sgD/qgD/nAD/cgD/SQD/KwD/FwD/BwD/BAD/AwD/AgD/AQD/AACOGw4eAAAA2UlEQVR42u2U2w6DIAyGCyIgKqhI+/5vOtRt0cW5mt0ZuYLwpYe/ByDmgRu8wUuAiDwQIxOMfmCBSM7TyAIb1VF6vhIegVDT/J9iOrYohaeIY8r3riP8DgpjZue9r6v+HcUeaIVLfWisgLDKCz5UnECtXAXCiJbSbow4jovF0khlbZEd72U9l2QIrVW6LI0utQwbQVcWY+edhInLx0K7FR5eSWRKicLYhTPSDYT/gGzXp5JhynNC8DMl3DRF+NEU7DZjN27BHIWaN1zsceUvAPZKuVfzDV4LfABvmdie9E/ljAAAAABJRU5ErkJggg=="},
-    {"id":"flag-au","name":"Australia","group":"Flags","base":"#2b3472","dark":"#171c3e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////fz8/v779Pbg3ufossGPlrdsgavvRmFkb5whPn0HJm0EI2oCImoCIWkBIWkAIWrlDTblCTLlACjjACgdGl8AHmcAEV4MO4lPAAACXklEQVR42q2V6ZLqIBCF27BvwahF3v9Nby/JJCqM1q1p/xDzcRqaQwe8t2ta3WV5PJaLw6EF065zfQ0wdxPbAdaowa+lAwJJHiAJPnJPkSUPkAR9bB1QseQPaGliauUdlDdBwJBlXq7vYKJcLgCBEJxsrnTAld9ZRaByeiRYobGkFlAPBStkknyY6Xa/L2oaClYoIgkMjgUrVJb0sDA4FESQJJVRCN7eBUs5QJZUAj4JEtTasZmcyAgELpNHwZQFLa3lln4SwErhBFQm8KNwMaFF0IMyDwKFmwRUjh9TpQUFHSOgs1bWhAuFUhuocHxRZIqcs8YDsNE59ggsW9wx9jH5sZE1J/oFXiY8OO5b8BiNiyu0mjBQUerwDShr/Jhabak/biZsm5HybODULc+p4MEICG5ccDzCFo2fBNSxjo6QktjdjyT5ZIrazjaL6C4BjdJpaDMR5DWCN2fJ16vAgrsfQafBVRBBds9twls2kgQR3K/rWBJYUDsBLU3qSwILHi1lKAm85bw3qTSUpBsK57Y3kuSKnBspTpy6IBfk3Jq9V31FMgKCeIQ3BLlavfYDJJjWIOUJ9CXxPvV6eEr0Z0JzoeHIsaWH0cmwkVq7Ymzja98UspwyY+zDftv7Mv4bLCdT/wo2ulNfgA2vZFw/g9jPrQ0xfVZMQe/N5m/A71PLZsoflqfOHwo+eHvyiIDz3M+HS8nbUhhMKfV3gK9W7KdFwNJmZ2y3Jpk+DiHuihmrPPWqXPAAqAtTcgbjK5jnHvieet4/03l9Sv26GWzxKV/fN/NaHuzB2u4L+SnPPxfxhvRqNVlpAAAAAElFTkSuQmCC"},
-    {"id":"flag-nz","name":"New Zealand","group":"Flags","base":"#293573","dark":"#161d3f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////fz8/v779PXp1t7drrx3h67FZHzSPlY/WI8JKW8CImoEIWkBIWkAIWrLHTnJGzjJFDLMCifHDSzHDSs/GVQAHWYAEF6C/AQoAAACGklEQVR42qWW4XaDIAyFoxEQkMqqB9//TZcEO91KWrflh0K9fkByzSmMo93CZru8rrmTIZjplp4CzGpCOYQpILgtNoTAyEPIwLVJBHM356WR3gylIURBfgmtvFie14b65CGc6nutPYaBH3lgIXgVmKAuZrESBw2YoAgScV7XGQcVmCAKcujysszYq0ASCtLRHkmoAxMkQT6EKpCFJSAa2uOSXwBJKEg5TAanAmmPMbIRcF7W3DsGxvYeNw4rQkqPlWlTaCm87UlIh0Ea0rSZx44DcReizJqmyBzzPH8sywfdeJKbflwllj3q5H/Cy0tfPkxNzy7sX6SnJlxqTaZ4kXCqWAnG9dU9GJJWQjGF+JFKyEjNFGwzchdkrrVB1G3GwLG6B5xRkbADd+EIg/YpVKC4J3fDXUVCBQ71c8VRRYIAh9pS0BoVCQI8WoqKBDny9GhSQUVyx4Vz29OQwMBzIyVk3xTKUufWPI5toWMjHELJVlPIQFoaqZtRenio9PAQJrrRlSIEGkb5oVGZ+na5UTyGinHlHr8uSe1m1+LvwnhVWBTtT2EMZSoXhLFYX0J8K4xbdM7aph+/88i5dxffCqmU3o3OXxDSnwbvfblyaj9tJV4RluncpI7xm8qUn0QGNdYr7NNyEpbAH8GTDzldW6z5h5rnYLxtZGXzlP6a/0rkDmFvT7xg3TxT/tOvhdeXptK9OMy3PL5NzycmVHuaNtojEwAAAABJRU5ErkJggg=="},
-    {"id":"flag-za","name":"South Africa","group":"Flags","base":"#684666","dark":"#392638","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9///r8u//vSHVxrfRpD2QoKEghVgcfUUEeUoBeEooc0gAd0kAdUcAcUXgQDXgPDHgOi6HLCkDD1YAFYkAFIkACIMAAABN3KhvAAABYklEQVR42u2RwbaDIAwFI6iIBaUe8f3/n74EUAjivgvtqu30zskUDD56kHL7az6blIMmBogzH3zbBnHiY3QCzWyeJmkQv87gJKVsgfjxVICP8kt8gvi05EGcngTONCkb4k8UI6htlNvhJqdPkthqGJf0k1vMKyEKlxE6Fcn7PfmSeVEdQJ8mdXXPlsXz0gN0KNetmCFhnCAxvoSyDTmJbVywSiDWX5MsZv7vwiCMsIoO1CnPMXNCvSgAscN3QLk+5WfMnHC2WuDgAeu3lKeYRcIg7o8dwVXcYlYJxY6gC5M8Zp1wPHYPzjkmp5g8IfTeBxDlVcwsDglR7MMivydcbopBEkfQ0T0s5sQS+gtcq5hVQuIiWMl1ldCXYBHTpP/4SliAPKYxPGEJVjF5QgaymFVCvljFLBNy0KV7rovDJb4BspgsYQUyOUt4B1EeJ8Og2B9AmkyHh5NL8Qu+4Au+4I+D/xBhh9JGPoujAAAAAElFTkSuQmCC"},
-    {"id":"flag-eg","name":"Egypt","group":"Flags","base":"#670813","dark":"#38040a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////3//v7//P7+/Pz7+/v8/PH1687av2vtpq7spq2goaGgoKDIoSKylmzPFCnOFCjOEyfOESbNByHLBBoDAwMDAwIAAAD2xlHtAAAAl0lEQVR42u3TzQ6DIBAE4IXKDqVq/2x5/zctIKknF5r0YrJz/jK4C9Jjy3U500A1jsb4iltIoUKFB4fGNKG1tr/RWMfcgBY+Z/KgiwADOUwp3gMY41todGslRHhbwnDiVOnBCc678P6cUZM7JRj4C4MA8zfyejTEo8vU1DFMmRplO+311IUn+a8r/O1RdD0z/V0VKjw8/ABfVY86BaZdVAAAAABJRU5ErkJggg=="},
-    {"id":"flag-ng","name":"Nigeria","group":"Flags","base":"#6ab899","dark":"#3a6554","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAElBMVEX////9/v5asY4EiVMAh1EAgEeC2przAAAAOUlEQVR42mN0YcAETAyjgmQKsrzHJqiERZARmyBWwCjIMAqGNyA+irEmGxZjbIL3sAkKjmZYagoCAByFAzPt7K0lAAAAAElFTkSuQmCC"},
-    {"id":"flag-ma","name":"Morocco","group":"Flags","base":"#c1272d","dark":"#6a1518","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXWIC3OIy3LJC3JJS3IJS3GJi3DJy3BJy3AJy2/KC2+KC2/Jy26KS2qLi6hMS6eMi6HOC9sQS9NSzAxUzEnVjEbWjIVXDIHYjMQdFZ2AAAAzUlEQVR42u3U25LCIAwG4AZamiKnQID3f1PXvVB3rUyc8RKuv4Hwk7DswrVMOOGE5xCF8GJQAlGHpKwErqH59Tgp4gX6XvRNoMXNDHdkJrD22EB5ZwY1xhJbAACfSt5wsGNkIHZUam/uPTys8uxSb4ViTWDPazzsrmCnXplaWEr+454gajAp19biuhBT/Zf8HaKJuVbygTd0Kveo7f4WNgkUHy2/zK91kngegZefwHkY+CdP+GgKPWyKD9pM2LjSUbgN17fHdX57E044XFeR7kuaM2zKrwAAAABJRU5ErkJggg=="},
-    {"id":"flag-jm","name":"Jamaica","group":"Flags","base":"#1b7e44","dark":"#0e4525","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/xB7/vB3/vBn/uhv/uBz/txz+uBz+txz8tx38tRzjsiDmpxqGmTEUfEYDeEgBd0kAd0l8Wg4AdkoAc0wAckwWEAIBAQAAAAABJvb1AAABKElEQVR42p3WWRKCQAxF0QCNoDIpKvvfqUwNmdp6Jb/eOpYI6VBTVCFU2f09fSZzfab3PVs+Lxpqb8UlhCs9/PBB1xAuxa2lV5PXKTKCdd686PmDZOCTujFJMnDsqE+THOxpSJICHGhIkgKcwxQpwSVMkBJcQp9U4Bq6pALX0CM1uIUOqcEttKQB99CQBtxDTVowhoq0YAwl6YBHKEgHPEJBOuAZctIBz5CTDshCRjogCxnpgDyMZJllpQF5GMlQzZ4GRRjJ5dKgCA/SAWV4kgaU4UkaUIWRtOC/IfrV8I9Bbw98w9G/EH4o0McMfnDRVwF+udDXFR4A6EiBhxQ69uBBio5meNijxwd8IKFHHHxooscwfLCjqwK8fMDrDLwgwSsXvMSha+EXQLyKKTFfdJ4AAAAASUVORK5CYII="},
-    {"id":"flag-il","name":"Israel","group":"Flags","base":"#eef2fa","dark":"#828589","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v/9/v/9/f78/f76+/7w8/vv8/vm7Pja4vXI1PC0xOp4ldkQRLwKProCOrkCObgBObgAOLgANbcJM7YAMbUAL7UAKrPtGFHKAAAAwElEQVR42u3UwRaFEBAG4B+pGMMtlfd/06vT6i5Cp7vUxomPOcYADLD7Z10iTxD4+QQmjssaDsoIHXbY4Sso1IWUqK44nGSorChhc6dSA8hCFmAGh9OAdudgGe6JjeG0V2Eg9p5zU4WWU2JbhlKDYmIiTpGg5Q0coWH4cDMwu4NN/h3vQrstneCckDZ3F3rMo46CgZQwgVyeM76D7aHbN3OlxxP5YnoeJPzRETYXRVuZNRdu81V4dLn6I9Vhh3+BX7X6SUvEW2NpAAAAAElFTkSuQmCC"},
-    {"id":"flag-pk","name":"Pakistan","group":"Flags","base":"#407054","dark":"#233d2e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v78/f36+/vw9PLL2NBmjHYkWTkQTCkRSicFRSAEQx8DQh4CQh4CQh0BQh0CQRwBQRwAQRsDPhkAPhkAPRcAOhQANAzROQgVAAABf0lEQVR42u2U65KDIAyFo5KkAlK8AO//phtq1dbLLn93t2ccxxk/AjkcAPjoo72qQpVXVIWCW6FgKhS4QkFfqD8NOqONtfJy34Le9DGlGGOK8nkNWpdGJhQRj8l2V6AJgfCZpwopjuYcNPGGUDVZdSM8ttGcgSaycHO9uoK6AeQXcgW7kOspJFljA1UNIGQb3AH0AQFJS9PJMymYyWj3oElUU0yT1TpbJNWFrIGSeQfdpJGT1n62SYdEgtWAQ+/fQBtZuBdHzYOsYO1nmXrQo33bShsxd07L8BXsd5srbjWv7VynxyTM4ND/DJKAqp3cGei2BbhwU3AF3qfpvu7AYBHOpxb7mKPbSmbwpJm75JVoczMbdLQnO8TMilJc554EPBguBQKrGhQiz5FxU6uOW/ggE0ubyINfHK+OoXiWlGBzeq5ei48nMZsdRsZl9W4Y1WrirhktR4/pGerHsLOjkBXFybFbcnd1uPJfefxWPpiSu6cL3pZdUu4f3bi/GvwCW35zD2ZFRXwAAAAASUVORK5CYII="},
-    {"id":"flag-gb-eng","name":"England","group":"Flags","base":"#f8e0e4","dark":"#887b7d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/P399/j78PL78PHyyc/xwsnWS2LRNk/OK0bOK0XNJUHJEjDIEi/IES/IES7IEC7HDizHDCvHCyrHCinHCCfGBiUTtBqdAAAAhklEQVR42u2TyQqAMAxEo7hvbazV//9TW1AwU0Qvnsw7tckjkA4lupJR2fmJefJdGS73qKiiir8Wi1Msnib23jAb3ycTG0kbtIhpoUEbwAdYpxE4RawTv+QD0SDH1gg5yTLb6Nl5gQbVgqoeXHxwN4SjII1wjRGuaYS54BohdPQrqKjif8UdCMszLRLfyXgAAAAASUVORK5CYII="},
-    {"id":"flag-gb-sct","name":"Scotland","group":"Flags","base":"#4d8ecd","dark":"#2a4e70","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///+/v/9/v79/f78/v78/f77/f7v9fvS4/KryeeArttFiMoOZbsDYLkCYLkDX7kBX7gAXrgAXLcAWLUAVbQAVLQAU7Oo/5gAAAACSUlEQVR42nWWiXLDIAxE10eDm9jEB3b//08LBiQBMtPJpGENPB2LAeCFt9v2h7G5txek0WO+rK6z1+yn8xjwuxzqmtux/PppGi98/tQl7d8nb9zFDzO7b6v7utlkRZ+WVHmYpMcUF/7BfDab23P2E/eY8MH4xMMko5et6bvCQyR+lRVnilOHaXar1K1uniKJj/MJe6bzBp5KyDOnxXosU1xzLPMTcjIm4OVYUZxE8DBJPD32bc88RvKE500m8SLEaPV5j3zM1eUT9THCCImSPN+cPEESfkPx9JDzE3YZil1QR3bx5/F/S50HREJb8kgSGyOBXdlJOUsSljzW1iQsLKLhnBIvUMJEpYiKoqRm4bZbnuVn7L5VQubx1Zyqa5BVD9FI1B/cR9xwEOWXebquJimEzEO9LstTCJmnISmFXG+iulQhd4nSQZWQ81OQ1MKduuKu//1RKLyr8QOUFjJlmrtHtwch1Rp1vS4U2W4yLYV3f48sHGM/t0LOIBWFzCFakr7r+pZH1CP3iXSxWih8xSyLKdxECpnEd/Z5pq6WPGASQ15BPmGYBxXJK7hp8NBXxYOGJNw3m2t4okk5cvx4g/GNFfyATIpJKMYUfeJB7XrxSLWD38KKhO+Egid4+PWOoSluTuIxeF+3h3/PebgPXt7FxNNhmL33+RWPmqT1t8OvKP8vir/guSw0Eo0HOcmepL2viedzgY7cvlVwfvwkFBdWeYBObeOqqDqkBh31dym6s3MfKyQVT35JMqmYmiWZ55FE8WudpOL5B87jbbfYlrPyAAAAAElFTkSuQmCC"},
-    {"id":"flag-gb-wls","name":"Wales","group":"Flags","base":"#7fd79f","dark":"#457657","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////79///+/f339PTr398/uGYAuEEAsUEAsUAAsT+4foAqgDYBsEAHpT26N0t4PS7FEzCuFyzJDy7MBim+Cym2DCiqCyWN4Rt1AAAD3ElEQVR42s2W65bjKAyEfYGDE3ETIHj/N90SThynZ2dnf+1ZTnec7nwRqFSSvSw/17oY9zweP9fyn4HhD+C+rxMMx2/BdZ+c/pjgXPwdaIwilqzBe+ezd+HvQEQhq6+pJ2Os7yVeYPiKuC/U7WKNTZIS9+zuXPgCLXdrU+EurXLx4Z23i+cpLk0A0WapdEpAW36R0esCegUkm3BKKrTgjKO3/MSn4Yh5jBKPD5hoU9CabdesC8jgQgguS5f4jojPmEzRvKeOUT9uxSOo86OVcFyglWQZoC5EdL53brXk6GJpM5s3OCSVRBYb75v1PpbB4Hz4BteNBOAodt8MpdR6qX00qOlcbnKBCNgLWXAoEPcmUqVWpAMNczuP+AJppESDFKvMLBUXgL5IK7nfI0qpZSQW4d7HGH3gIr13QTol38Feq4wJzYW/8ccU0+UbSOAqj2uJgicHJd9bT3Hw7yFK493orPFGPc12xJcp9i3poUS5Bj+gZsgZYavARaj3cdoMAdMoxGC4woypIOAEe8/+cTzi24/rDmUWSsQWtUkbDY2JjFXxx8N//LhZq1LDZ5Z2Cwd31QC0dw8fc/bxZtwVhng1mCKqU2UPbVCb/DHFvr5eVCoVvcvQnWHH4m/g1Yo4g4UlNP+hO8PhJY/4DWr2wmVAHiWRjja381K+QeWaIoxKnqVscKKCl3vONtyTFGC6p+aMGsC63vn2HVGTQC20QufOuIogZG7leYs4B8C5RKO9vgFL9lL8LeK6pa7AXOqjWXrIKZJz+YBqIJ5GBXCWWl8ZSTXvb4LrGJtbM845ZjLoa3RYwcSI/vm4QNKA0wsw16jaXjmGXGfKlymwcZl2GSpOfQmkGk4uXGNPWwEIksHhtCnUtC0/AGrC7j1Ita2lgeonKNO0gpBPbcAQ5+SfRSGyBGLMVmyUmvYMTHNEr/PRvf2oBjNlpss8kklNt5f8xNTzGca9BumqOuIzRnOhK9JUsp0gFB/xNnFp6K5MaJ0l6Tjo884Acn7jKuEGK/aBmQvzLtQwgqCqBoLHv+ejNMw6naRGfYSO5jPi8QMkIe3ZXaejsUgKU1wwmjH4uN2HlG5K+ovhSIYrx9xGR8YQ4z5Iic5NTRKEtAyz+lbVuXIbpKsmsJ8iMVtKVjv1mXuBaSHizbjo/HWeAP0FfahVdUT3MQad4jfjri8PWZwRg1ePr0Vx7pjX5+O7XVlQcsy9s+9w55gGw/U2e872L9Ix95jOm3Vwrxux+3EbRj3I7saa91PK1639cxdm3Kr1LgcRwj88zti5iLZ1/1fPPZiPf3hA2s+1/g+ezX4B/wKyn2kLWLoo/AAAAABJRU5ErkJggg=="},
-    {"id":"flag-cu","name":"Cuba","group":"Flags","base":"#0b2888","dark":"#06164a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v7+/v/9+/vx9Pno9P715ObCcH4ONZU2LHcBK48BKo4AK5UAKpEAKo8AKo7MGhrOFRPLFRXRExCnFScAJ40AJYzyOkUdAAABXUlEQVR42u2TUZKEIAwFM4qDIsgGg3P/m25QXERxhwPoH1ZXJ7wE8DRXfORBze4752YFRlUoSRmY9Pfi5PUE+qJ0JaEGa09KRMKL0FqwJ6VDiQzPlAttMJpMiY0k/hCT0KzGoEx9sa2DHnspD9FEMCvOKgFCgEQ6Fo5gigjZBU0D0O83CtHsYFKiZAaAhX83j8INtHbalCzcjGI3kp9+bAJZ6co9uiiM4PgZoiK/NVI/fMYclHtTKEKO85YjyhO4DG1UhslQnAwL22E5gZ2IXWGfQkXRXUGO5Lw9JKEEppBjs9RDCXyBPO+hhFfJKHJlEIpi6YZTdtli8q8S2GbKVdiWQR4xHqOB5gZct+YQjYA7kHvaR86FeeP+AfeRrze5B1t4b4tJ/r2db8FuCCT5dL4Fw6sgVQEunsh/KkB+aPygaozGe7NUgUrVgeM0jXWg1pXg9fyAD/iAD1gF/gJXOHdtqGUHUgAAAABJRU5ErkJggg=="},
-    {"id":"flag-do","name":"Dominican Republic","group":"Flags","base":"#7b3c5c","dark":"#432132","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v7+///+/v7+/v38/v7y8/X77/CaqJdbbYjJWGUrQGwEMGQBLmMALWLSJjnPFCnOEifOESbODyXNDCK9Bx4AJ10JgBMyAAAAyElEQVR42u2SSRLDIAwEJxgsJPAaL///aeScLOKU7y763CyaEYYz/Z4JHnCI4zq/z6CKVazi88TOMBxiG4KKy2TAbukILaDitK0GSAEBRBRjKkAJMUvmxHqrxRtasLCSN0JwZ8pjUElS4tTihf94kJBeqX9qgBsxpuPt1Lgbk9MoLPL7tPmxC8cwIjmPOowZ8yIeUu8injLYiBA0cCqLgC1qm1RstEXqim5hq1/GCOd9AOXBrgvMLs3rIX5jyntvNrCKVazi88QPqXB+7UdFYnYAAAAASUVORK5CYII="},
-    {"id":"flag-pr","name":"Puerto Rico","group":"Flags","base":"#e0040e","dark":"#7b0207","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////3//v79/v///f387O795OTd5v+bsfoVU/8CRv8BRP4ARP/wERHvEBDuDxD+DQTuAQbuAQH5AADuAADkBQ4/M7wAPv9hLP9dAAABhElEQVR42u3TyZKCMBSF4avRDDfQCmR4/zftk4R5kkVvukpWWvXxh0wU2FYfH8uB/AUH6am7kESwow7JpeSNQ7CjZpO0e8GG2nWSzaqZgy25ZZKj0RGQeRl05FrnzSQBhYlsY+TRGQ9EzrXzZIIK0mjT0xRsXYauGSUnSFor0pNrXIFI+gHGmKAQpGI1QJ+CGeKFPokRlSBANRs49QZYkmnGYIAIcrUIFjjNB1QhKIZP7Gcyg57TqmMu/TeKPLathuAAXR1Kgqs0a3QV4zfHULsVVMZyWUcMmyaPJFuj1vAly1cBqkxiTH+0fG1gWRHOqbz0+aUN/JHjXoy7jCDJny0UZpjPtO17UNx0XBxEBG9ir/ggM5dp/g/ah3oJ9REU82QKikOIwzU+UR1CEtPgaWBBxzDvcF4iVidwSpbgGVQmHTdbGXUK70KGAoMU9zNIssZZx7muJZ3D57vA9/MTrHEjObT1Z4jrg4tyAbouhM5dgt5fg22+bFcgnj8ufuEXfuH/hr9o6H1cN8+9uwAAAABJRU5ErkJggg=="},
-    {"id":"flag-cr","name":"Costa Rica","group":"Flags","base":"#001489","dark":"#000b4b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9///+/Pz7+/3m/P/Ryb/penLmcGfkZ17fRDnbLB/aKx7aKRyKh2RUYrAnb15UTFLYIRTYGw3XGg3WEQMEF4sAFIkABIGViemoAAAArElEQVR42u3TwQ6DIAwG4AorUilKmc73f9PVZclu1YOXJe2RfMkPfwq8dLZ9hggQYOwTf2fqox7o8bxvhwGH/wOLzgVYikiXUk6hCFEmkTMohGFAxCw2XNOgrDaEtFowEzyw1raopGzBpA5xWbYakgk19oB1bnrNW+AvGszokcPnMa3GwHY9hBCjxkdaTwrnpHVjErYLf07cRVj6he3RtdAF8s/l0KFDhw4N+AZZfXOQ17thQAAAAABJRU5ErkJggg=="},
-    {"id":"flag-pa","name":"Panama","group":"Flags","base":"#b78c9b","dark":"#644d55","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/v/+/v79/v75+Pr88fH76+3q7PHf0tmvipsoNmM+MFndJCvaExvaEhrZDhbZCxSDEisIJFgHI1cFIVYCH1QBFk2ybz02AAAA7ElEQVR42u2U2Q6CMBBFb2mBLqnSAOX//9RBNMYWyhB90XCemnBymZkuQIqEdrEfUnCKLLGquImSJdJXjQpS7YkKxqJW+4kkTgbQRtGyIKqaRGdsb6H2arRxjJOjRUGUVKAbhz46/SWR/etXM263Ge54+ANnbyH7UBw5Zv9wuUTKImZsJI4xBU2Odr3LgF9B1zoDXUbwLURe0iWjI1Fm4JpyF1cSf10UgpvIEwXaefGMLYnzFZacRBPoUWiMLIuCnpngjfV2KbWceA3BP1raEOcC/dsIPhXZvz7aDGc8RwbO3EL2oThyzHCKTPEG/TNgGYwpCCkAAAAASUVORK5CYII="},
-    {"id":"flag-gt","name":"Guatemala","group":"Flags","base":"#85b9df","dark":"#49657a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+//7+/v79/v79/v38/v79/f37/Pz4+PP08djw4qXi6N/B3O/W06qzw6aisYyNpHhLmNCKl1VJl9B/k1ZAks5ud0XDvX2dAAAA40lEQVR42u2U226DMAxADaYkBs+XtWn+/09npu1hlWryPHGEeOFgW7YTeAwCl3iJ/1v8HASeg8DHIDDM8pdSay1LKcsrL7/hFK9QoWAaHoFFzM0Y8MRzb615V07VG0Q0RSLx3tc0dwQCIKjWm1ESE2HbN+BNSe8tE6cQ9z3kKp4UiUAm+4GERbesRus/IjKXtD+m38nZXAmm9zViUWXxZnZvaSeRkCVc7d3SzOIqlUij4Zy28XeEzgRzOhqKxGYa4XJvPj5XirHPJ4u7xuKuSzwni5swfLiGj+vwBXBdpJd4iQdfBOCRjcV8F5IAAAAASUVORK5CYII="},
-    {"id":"flag-hn","name":"Honduras","group":"Flags","base":"#00bce4","dark":"#00677d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///9///9/v/8/v/7/v/5/v/3/f/r+v3i9/zY9fvD7/my6/ek5/Wd5fSc5fSX4/R63PE+zOsQwOUDveQAvOQAueMAt+NF7Zb3AAAAt0lEQVR42u2UyQ6DMAxExxDIypJAw///aQOq2l6aGKkSrRRf8zRWxvbg9qo1TujwqA5TXN8eUcEK/jJILe1c0xdA2e8YSRIFUM9Gp7aDMxg/g9tIPoakacLmMWcVhyVoQIXFl1o7qSBgjcq1TuDxFxAx7DncoaI9F8+aGmKBQvAUCS5NkRiKLiwWbRkUlgmm1lp/9TN8e667QuaasRdXcU/heVxzTvHMufIC4EyksEOqhn0F/wK8A0hLlnSKCFZIAAAAAElFTkSuQmCC"},
-    {"id":"flag-sv","name":"El Salvador","group":"Flags","base":"#0047ab","dark":"#00275e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9//////D7/f/7/P79/Pb69+r+98f188ji2sO2y8+rw+irwuSrwuOix7OFspdMpkxAfI0ESqwAR6sAOqcAOqUAOqQAOaQYfGWJAAAAqklEQVR42u3TwQ6DIBAEUETZgSLsrq32//+01Ni0F8FrE+bKSya7gLl/s6zJTObIZNK6/ByaDjvs8J/hMFyDjqx1TTg6Iu890IIEm0WEATNXIYhZVUUC5u0UbhEFaqEsGbXqCDKUg2jM4uPzFD4SwjuifFOqQkvF0Q5DBX6qWed69TGM7sNQaqwn7+vhgLhVrxDIzJzhGwsfHUqIcOFREJEb+ufqsMMOv3kBjFmJ1G0jtiYAAAAASUVORK5CYII="},
-    {"id":"flag-ec","name":"Ecuador","group":"Flags","base":"#f67c12","dark":"#874409","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX44ir/4gD/3gD/3QD+3QD+3AHs0QzNtSB4o23xGyLtHCTsHCXbIC7sGBZtcFgcXJMHVJ4ETqEAUKIDTqICTqJkL0QVSpgCSqRH2whpAAABEElEQVR42u2UwW7EIAxEgaxt2qZ2slmH///TDsn2sCuQIrVHBuX2ZI8HkzC9iyJbWTdove/zx9fnqTDAAQ7wTyDRBfCGLyVKFVzX7bH1QKJEEmLkvUBgO2AStA1ZRKyq2FJaIEXxCZAwU4RYrCxtUD1xJbNCmaMs1mwNkCNXyqHd4KDlkaagLhEFNUPzt6qUjsfsziyggJrOILU0p0ZJHMshK4bWWVibHhNl1Kx9T1B8d2+DmELyUwDrVJ0cXaZsJ2c+S2x6rDk63/i3IIZR6wUuuA99xuPWjaeCVO/5CHwRbgZ+eOTXK1w7rVkPjulcitxZilqS0sua7aWzuGm6trhYjItP4fLjGj+pAQ7wH8EfUGNZJvzkfHwAAAAASUVORK5CYII="},
-    {"id":"flag-bo","name":"Bolivia","group":"Flags","base":"#69481f","dark":"#392711","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXz8D766j3w5T3w5Tzw5Tvw4zzt5Dzs1j3oqjzoqTzL0ki3ykanzc65sUVthUYCcS0BcC0AcC3TIhHTIBGcQiEAay7RFxDIDg229lkqAAAAzUlEQVR42u3Wyw7CIBAFUFrLY4bOrSK0//+nojFp4mLAGHfcTTcnPIYpwdzPpD0Ye3nHTbFs1zNGhbczAw444K9wsa804eLMM80RF8chEJGdG9Cz5OPYj8xeg2RYUko5pyNLLFcFziGRt5ZyCurU7D05AdhlqBDIJGUr9SvqGgUiiCwoYH3XAFYjsgIkNwVKKWWd6iIbkPA0ErFBn5piFEYdFaJvpp41s+8oDxlHteDetQrefYTdTfFFm3U3bv+vMK6UAQf8E5zf+XwWPgDehoqV+V48wAAAAABJRU5ErkJggg=="},
-    {"id":"flag-py","name":"Paraguay","group":"Flags","base":"#6a3163","dark":"#3a1a36","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///+/v7//fz8/f75/f/u7ufXzczzvrvyvrrAyM+yw+Wry7i5wNGVrJ4COqkAOKjVLSDVKx7TIhXTIhTSIRMAMKQAL6S7t920AAAAqElEQVR42u3Tuw7DIAwFUAfCvcSh7itt//9Pa6RImRoydGmFB6YjG2wjty2u9yxR1hhlfp4vW0iHHXb4yzCEQ7AqP5owSALSgYwjqUqO+3CSSJZSTJkasDorBeAeXHJyaB6Axvn1ET4y1JMBnlLRgIY0TShgC7LWNYu7GZc8UG29o+xAfzV4Mu+OV240PMAbflLF0Gq4T5D0GX5zzUKoe9Z/YYcd/j98A6toegRDifG4AAAAAElFTkSuQmCC"},
-    {"id":"flag-uy","name":"Uruguay","group":"Flags","base":"#fefdfe","dark":"#8b8b8b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+///+/v/+/v39/f37/P77/P36+/3u5dDUuGuHmry1jTZfgsihbxtDbL8oV7YSRa0HPaoGPaoAMaUALqQAK6IAKaFgjE2sAAABIklEQVR42u2T227EIAxETQOs7bBklc3l//+0YzaV+gCk7wWRBJGjsQcbosqYaNnX40mR4mt7nzPxr5+eyJV5Bzr/F0VPLCRCzKbcU/SkIkqYoQsKk6okvEhCG/RQipo1aWY1zSYIPUAYhsJ5HYReQlhQNosnX1d0gQuTEj6akyB4PbQjr4YpwAxfvpFjECOAmWRSVWzXQ4tICXyB0gRxOubYNC1D33Ft6RUveJQbrp1VWOxwbKCQPdeM1Iqa5nZo2EZHcBb4TdYWvtMU1hOftpg49LonWOEgVvLrge7q3fAol6EJhhgfoVQ9xhhu7gwwd3NnJpJ5nuXrZ0FTA2Saz+18YZeeWCzN7gF4rNsH3Ndt6Sq+L/BY9wEOcIADHOD/Bb8BOBRbpz7lsyoAAAAASUVORK5CYII="},
-    {"id":"flag-ve","name":"Venezuela","group":"Flags","base":"#e77015","dark":"#7f3d0b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXq7fX/1QD/zAD+ywD8ygGUnrRaZ3dfYk45U5kPMIQEJnwAJYEDJHwAJIIAJH3bFCfaEybPFCvNFCxOH19NHl4BIH0AGYQAFHv2jbzzAAAAuUlEQVR42u2W2w4CIQxE66WxnWV11a38/58KasIjY7LRF/p8QpnpBeTQ4rg7PXD+RJrW5XZtIfsWAxzgj0GkmQODBGE+rZcuiDDRuPdAIHkB596JCFXL/dQooCghJsJNvdjT8bFczzIIw4tesWBAVw2uhNmpWrs5KLBaw4DZ5C26nxrg+pEF+dRFTGxrD234q4SbNgXdZnTj8qNQZ5UarrpNQI1rFcItgC9WSj2T3WbjVRjgX0D2W/gEXb5s2a+1inoAAAAASUVORK5CYII="},
-    {"id":"flag-ht","name":"Haiti","group":"Flags","base":"#691869","dark":"#390d39","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///+//n8+/vv7Ovdy7iXramtl4OZeTw8fDtgQU8HJaAHIJwAIKEAIJ/UFjjVEDLSEDTgCjbNEzXIETnRDjITHZUAE5rSAKTWAAABL0lEQVR42u2UwZLDIAhANQIiJrWbZvH//3RJsk0Pqfa8s3mHTA5vQEBxtxPTuNy/TrhLvMQ/Lk55Z9Kl7DTEevD9yzy/EadKB7gTReazmCu54A588I6SzI/34oFDHDC1xS1YgP0TE/VEMzDSgAFT7ET0zrQoVRmZO6J3MKDcso7MXdHKQVGtqswptasGIkDKo47ZAiZuFkMppTCgjrLwFrIhDiaiR0J+lCKpLVqHzbSqeaMtUjSRnx5LO/WaDYBiLGUR7qaONhckXe6ll9qqthYB1azSPaMDtICSVbOuIvVuDwDGXGWbTG/W3rt1hlo/zdquGZoqFK378cPF9QjrGUKnmDW19/YQgsmfn8IGwADN1AFe2L89hneiqU+OTVEe3d1zs92zb4r7tXEv8d+IP7MCiv7vIfdDAAAAAElFTkSuQmCC"},
-    {"id":"flag-tt","name":"Trinidad and Tobago","group":"Flags","base":"#af2b3e","dark":"#601722","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v/9///69/jy5+jdxcjriJaMh4jhRVpISEjbHzraHTjaHDYiIiLaGjUbGhrZFTDYDSlhDBgEBAQCAgIBAQEAAQAAAABOjnwWAAABtUlEQVR42o3U2ZKEIAxA0Whru9GIBQz//6cTUJRNgs+nsLgVAvA9Nt7wQde3SRihm1skyBGGFglmH2BYxUafaH4DjIwz8kRplg5GQUkwKCegr47QqBZpobbyQ1zdQqMNRiKkg/jzfSQinRCljbQKRkEb6VONBOqRUJskkFp7WY0Ek/FnupyvVweU8oRa1yJBB4uXZ6S5HAkH97P4v7tIQzkSrHjIz8tKJBAzlt4DaSOV4HrMeIgiIwHfjrm3kXQUac0hym+fR1pzyNnxBTKSg1y4SLIWyULORBRJlSI5yDexJpG6NNIJ7dXxEPn3HumCxUiR9DCLpJJJuqGVQST3MMPt9UAi0gNRbnkk7iMFsBhpFIxl0F4dpTSlSBHkbuaS53bJGKJ0kZSPZO5JSuAZaSpESiFjGKkLZ+5a8SnESWJxpGvFZ9DOHB6yJw+zAF8iFeA5c+kklaCfJB/JrfgiTGfORirDPNJYhnZkMFK4vV7gOUlPTq3f4BXpzqle4fUw7+31DpNJqsA4Ug2ycHvVYPQwq/CaJBepDjGnj0RAv72MpuC9vUjoI9HQrfhuaYEuUgN0kfp/v6yNcMHtA2AAAAAASUVORK5CYII="},
-    {"id":"flag-bs","name":"Bahamas","group":"Flags","base":"#007083","dark":"#003d48","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/0iz/zCb/yif/xyz/xiz7xi33wiyeqFDDmSKam0MDeIoBe48AfJEAd4wAd4sAd4oAdooAc5ABb4QQNzUBAgICAAAAAAEAAAACpFr2AAABJUlEQVR42u3R0ZKDIAwF0LSopYqUEiD//6cbsFalCu67DDO+nLmYG0AKVD2BEKyjE8dZUEhV6ggVDBwZag87O4BRWIeoDOixr0h2/ahBG2V9GXqrDENthuI8PMlgdIKqXJGLgRGyRH9IncfoJjgeVxSrGWeoCxWlavQMOfNAskt5X3hU0VTNAtPjbn/Jk/vCYb8iXvIW7lc0V7OGr52KUjWvDKbIHK4CF/i78s+Sf+HPyp1VezCfZz1JBrmi5TeDX6rJ4DYyC9zA/v1A8pPzhI93fwxlmGGQRQifSK4GylC6KD05WYZ3eE7wCfcivImOIzmwE7cy7EBGKKGrwFa0SIT8qcGWIzmwrULRACI04gyU8hQUTbonoGjYnYLpXPCCF7zg/+EfgnuPWrk4ybIAAAAASUVORK5CYII="},
-    {"id":"flag-bb","name":"Barbados","group":"Flags","base":"#555b61","dark":"#2e3235","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/1ij/0Cj/0CH/zSb9yib/xyb9xyb+xib8xSf8xSb7xSf0vyXdrSHEnCW5kBuokERyWhMDKH4BJn8AJn8AHoMqIQYJBwEBAQAmAyoeAAAA40lEQVR42u2W0Y6DIBBF73TQKUjpdHeB///TxZimmiiZ9K2N50VMTgJznSHixwh+jZziKX6m+DCCPyO4G8Fljdu+rsH1hQRNxCGE6w4YXnho1Ug0eO9Fhi0bkWKpRW8BROw6YjM1l1qzphgn6Yjiphg115ksw3gsehoZLqakNXNoJ90VxTukCMcEpKptwbwnCmPS0k4308qf5ueOKC5qK6QsLIu2v7wvmrdeFYN+MUs87hmP0mE868BL6QZu/YSebnVuihHE3aZY2gwHbWZuXPMomIfLPK7mC+C8SE/xu0Xrb+E/Mm2YMLRc9PMAAAAASUVORK5CYII="},
-    {"id":"flag-ru","name":"Russia","group":"Flags","base":"#ea958e","dark":"#80514e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX////8/f5YfcQEPKcAOq4DOaQAOabfKhjVKx7TKx9JNHcALaEPV5RdAAAAK0lEQVR42u3IsREAEBQFsHwrmtTZy7GBVmGElzIFqsbE6mdD85FMJpPJ1wXnCQUIAXpZjQAAAABJRU5ErkJggg=="},
-    {"id":"flag-by","name":"Belarus","group":"Flags","base":"#794f33","dark":"#422b1c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX98/T31dfwuLrtpanokJSDiWoAgTEkfD0AfDAAfCvgbHLbUFfWOUHRIyyAPibOGSLLGSDOGCECezAgcS7OFyDbEB/NExzMChOyX8QEAAABH0lEQVR42u2QW1IDIAxFk5C2mkdjnUr2v1Mv9EN/dAVk4E6AQ15kmmGm4ZBMSPkYXmqWCfGABDxii3Aa4ayRzxRiV3UmwSGUPQZ5hDF1MHuLDu+OIUSGBGFEMqLbh0o7czRiIbyoG8ipOOYgGolAOsGZq6AsHIUdPxhZWLIrBw8zSFanMOrBIwikGgEccZmtysNEVEUsvGrdhbwIlKQaNkwte7eC/Mi62+lUxdMmKEIEGzez0QaaSPdcTVn0NDTzIvAb89rjEcu5ErmIo/aYZbLHswmKNccwhPHteWP0kPD77XK7XJbcsGj2nN299vJm1/IKzv36DtsCo0c9HlW19st71paPr/v185fR8w/b4NuPHfCABzzgAQ94wAP+A34DNUiUw/JkVsAAAAAASUVORK5CYII="},
-    {"id":"flag-kz","name":"Kazakhstan","group":"Flags","base":"#00abc2","dark":"#005e6a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/8CT/7C396y/y6TS32laR0G2FzXR3yXxixIhPv5Q+u54ttqkWsLcJrb4GqsMCq8EBq8IBqsQAq8MAq8IAq8EAqsUAqMkApc8x6sS/AAABlUlEQVR42u3U3Y7sIAgAYDsKokil7lHf/00P5yfbznZmdpK9rUl70y9YEHQfby53wQte8BlU1Xeg6rZtVb+HfZNSxkmeYJMSAVi6voa1M0DwHmTTF1A/tI4cXMgReNSnsHbtVatQ4GnP3e5HWEcpnHOSVZBmQWn6ENaVE0AEhFzmH3kXcod9zYgp20qQeNC68sOITRiRwd+8Jw7EhbrU/gBqicjeLcviHHDIA2hKOUPt2T67m8HbzVHCnnAizvoFai9E9NeZtDoiW9YhlhNsEgn/w2XxFl6AJOFn1T8jCqYjxNQwzwQnaBFjPEbMBWTQCVq57Ztfbv/+ETJKhn7MZs+aMZGzlC1p25m6IfbpHLGthJm8sxXYSrqinaPf23I/QlnJji5iJHulSdnaAoaez7qJUATKREA8rNwlpX3nY/c0WdlYJGseS6ZAHvK4H9vWVilSplgidiyzPp8ZtVEo6B3lEO/H6+twaStos+V92trLKbR6EoQQ86z6eq5/9WFNPnr9/kqpo49a37mk6pldd/gFfwJ/A6NprCQLnrMNAAAAAElFTkSuQmCC"},
-    {"id":"flag-uz","name":"Uzbekistan","group":"Flags","base":"#328597","dark":"#1b4953","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/f2YwPpEkfoniv8lif9Ci/cnkDwwhzj4b3z3b3/3b3xjVLFjU7FjWCg2hPcyhjgxgvcygPVeUbEwgfcwgPctf/clevaNvklgAAAA2ElEQVR42u2TXRLCMAiEE2jjXxXRAPe/qaQ66lPCAbIzffsGls02sUEGJISE63ZJOX2U0/l2uB+/SooZTas6v1xPHdAAjLiyT8bnqTuRtDYJ9UHxcU2stmw9sMqHQxiA9Qdex6CvV1268eycmnIAbGtDHlkLUAAU8Wjatw5WC1dtxzz6Hn0tGgLZKB4lKA4HjpEWjb2fsOuRCwkXv72MPHofMUc8es8IPctBw1mDHveJBWU48d9jP552dQ1c7W/nHW+/zbBm/C5ufQSKu2uCE5zgBCc4wSj4AtqzWO/lcQsuAAAAAElFTkSuQmCC"},
-    {"id":"flag-ge","name":"Georgia","group":"Flags","base":"#ffdcdc","dark":"#8c7979","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz/+vr/9/f/7+//6Oj/4+P/2Nj/zs7/v7//trb/ra3/oqL/iIj/HR3/ExP/ERH/DAz/BAT/AgL/AQH/AABWH0+DAAABHklEQVR42uVVga6DIAwsCirIYAjK///pI2FMrLp1y0v2XnYxIbaXS1rKFaAGg36KS0zf1Kefc3wZkXHOjoi3+MuKDUhrVToQsQFlrUxH0RGgY7yAwEQBJkYNglWK3g+HirO/KzLorDEhXIztoCbmuDfG3gqDzuWkQ0RR4oXYu9ktiwsTVnQhxa9huitqqbyXcsSKehiDV1J3pVWpmDnIfTEtjDGotT3Ac3v4SXvWy0l5pYZ0ICKDQanDKyIMRdscD0WO/5cJb2vwmsg3qZ3idhAq6C2Mz0RvUAIiETAjlASO0xU/SPz9YsgNJ1/h20Pxhz387Lk27VvPlWwpZJOi2d5qpPqxkT6zZldZM9XsieuDvJBeXHGkpfnJxf51xB+E6lh5v9An+QAAAABJRU5ErkJggg=="},
-    {"id":"flag-am","name":"Armenia","group":"Flags","base":"#e55409","dark":"#7d2e04","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJ1BMVEX+rgDyqADwpwJeYGIENZ4ANqkAM6DjAAvZABLXARNUH2kDMp4AK6o8kCJOAAAALElEQVR42u3IsREAEAAEsNBa3JrunJoNtAojfMqUDuWMhjXPhuojmUwmk68L7IsGkcWHyD8AAAAASUVORK5CYII="},
-    {"id":"flag-az","name":"Azerbaijan","group":"Flags","base":"#28a988","dark":"#165c4a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX95OdRnjBQni9Koi5KoCwCteECtOEAuugAuOYAteLlgImaYXm5WTyaX3dRnS/wQEztNEDlOUL5M0fvM0D4LUHuMD78KzbwJTTsLeTpAAAAtElEQVR42u3TQRKCMAwF0CqKGqo/Q01z/5uaAjO4Idm5sX9RNm8CTUJ67BlvU+Wyhd95eJ33pA477PBXkIuIHSEUFaCoRFBAyUKQACJtQfXgsy7lqFWdXWgCarHC5MLm2NJkHk4H8HqfEunSSVZK+eJByNpvF45fUOBBu4y9mkXsI8m/zExFFNBSCEHDAWsj2aNGI1xmA45GyLzOmsPt4a1ivGZtfWx54sVFuzX6f91hh38APwUPX2ImEcbaAAAAAElFTkSuQmCC"},
-    {"id":"flag-rs","name":"Serbia","group":"Flags","base":"#e29a9d","dark":"#7c5456","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////75///9/f32+Pbr6unm2trWr5qUi4vFd1jCVUg9TmwCQXrGOD3KNjvGNj7GNjzGNjvONDnENDxrOVYRQHQMQHYBNm/fGklPAAABWklEQVR42u2U65bCMAiEWxugoNmajbrv/6Y7kF5y9BEs+sfTL8MMoQ73o+rv4/Z8rfX8m4dp6OoEvw7M2cHr7XXbysHxA8ylZle8djWP0zi9gbmY1XvJ9mPCEqUoSV334GrGg7rkrJchMRNTIkpSlA+ygWrVLFcTYYBAKSUxtXyQLW9rhQfQvhBBEg4MpKZh3EEoqX8CrdUdAmPSgpOySbbOWqtTylpM1ISQRPKiOLFJbhZL6PHAScCQojFEiWRz6aDNq0dotTATR8GrSA8G03qni/tLYdRD9YqLt66hCIIh3lrDof/uFD2My+JRnGhhGLNVwXz68awWFTdpzDEeYZ9Z6ccTkq74AKeU4mIIU/LhbvPeQT+9mF9yxE0Ipf3FtCssi7tDfONp4kgLWkwObt3HUisWEiDsyyzzrBG6X911cf0br8JevuH9ir+9M6+9zn+KEzzBE/xu8B8zLXBcpUoV5wAAAABJRU5ErkJggg=="},
-    {"id":"flag-hr","name":"Croatia","group":"Flags","base":"#8b0b4b","dark":"#4c0629","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////39///8/P7/+/v/4eCvs9j/paX/iop3kqnmb3bePElCPI0ZGZcaGJUXIKIXF5YNM67/BQT/AAH/AADlBBIPDpEKD5WWlMAEAAABDUlEQVR42u2U3W6DMAyFPUZI/LO0JKZ9/zedQ6nSFiSiaZc5oFx9sn0ODqBVWT2MsOkbptvPtQo62MEOvoHZ1AJme1MDmHXhlopZGRF5BUcTwHgIZk0oMiOGQME5F4i8c9P9qCLOxiElTVaOVcPgfHwltxkTl4LEFYTBs9zjB2jcYg+TNQ2m7fTxGl9BG1GWgqofYExqnoBUafjC6mczwyxcQHiCoYDg4qdrS8eG1FC1Ng91Stg4Mc+oDzPDaga8zf5H8NF6Pmjt9+BFWE7NlHhuQnIejwV+iSLPwH05vV8D32/PjNzwCbNSAd+XYpLdUqxrZtj5mmnJh84Xt2hh/dfL1X5d+2+vgx1sA38Bt5J8qZ4oY6UAAAAASUVORK5CYII="},
-    {"id":"flag-si","name":"Slovenia","group":"Flags","base":"#ff7f7f","dark":"#8c4545","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//////X//f78/P/6/P/08fjTyfOFe/JjY/9jWtxCK+IxCtUGBP0EBP8KAvb/AAD8AANjAJwwAMkEAPsBAP4AAP8AAPx+HrC8AAAAoUlEQVR42u3T2w6DIAwG4CpaDhNxYOv7v+m6Q6I3CMuyZEv4r7/8hFIA9gxgeeZXVo7LddkDPwCVUgKpCDvJKI2eCrBHSe+2mYlO4AA6xUfSRE+Za7xfg9hrc0kh3yiFnrzfLAIaE9cz6CaptADaoknSnYMmBBesHgEtYgz8Oaw+uvIy0FWO5zDwWBp45RO+sRTVa/YXf6bBBhtssMEGvwBva/p9TefoKbsAAAAASUVORK5CYII="},
-    {"id":"flag-sk","name":"Slovakia","group":"Flags","base":"#f68d92","dark":"#874d50","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v78/f746ezJqLtkkMavb4wPUaMBUqoLT6MzTpULTqIGTqXwKTH6HCHuHCX4GR/xFR3rHSfsEBnGHDJfPHMSS5wAQpw2wA3oAAABKklEQVR42u2U246EIAyGUcpJpwp0kPd/0y2yE3Ui681e8sdExS89VyEOjUJlM39kk4/rIdHBAjrWAzgUsFozxj1YtGbXK2fTBAcpJXykTG6Ag5AYQvChyCOCsmlpgpFVDmOgoCFRC+TXECIirnFJeQI8k1eQIZQjA36y2QC2LJIWQFJwDD5ZkxWcTH6DmoAfon9vLyZPzq8gCmSQiN6bm91sYLmzqLmMAkCOXMfJlv5kpekOLL0ZxoEvadje7M5Rnl2zdtfI1akWAcNdjMQxlmTKedrcNe2b8tSs91ywUceA/KnWkbPJl9Zcer0G9q51LXhJudXCfSiI+B5oAt0aikiHUINqjdkIuoqd75P71yqAquJd2B6W61e8Xk/rusv1v1kHO9jBDv47+AMXNF0sOoAnsAAAAABJRU5ErkJggg=="},
-    {"id":"flag-bg","name":"Bulgaria","group":"Flags","base":"#ea9288","dark":"#80504a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX////7/f1UuZ4EmHAAnXQAlm4DlG1HcVDTKBMAj2TWJhLlHgznVWrbAAAAK0lEQVR42u3IIQEAIBAEsD0FXmKpTCWSYRFEuMkVqNoHPXvB8JFMJpPJ1wUCCQIqagCjvAAAAABJRU5ErkJggg=="},
-    {"id":"flag-lt","name":"Lithuania","group":"Flags","base":"#df7020","dark":"#7a3d11","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJ1BMVEX/vhD9uRP5uBRUhDQEa0MAbkYAakTOIivBJy2+KC1AVDwDaUQAZUdYjfHUAAAALElEQVR42u3IMQEAEAAEwKOBZDpqohESWA0i/I1XGpQ9B/rZC6qPZDKZTL4uIDwGCNtftygAAAAASUVORK5CYII="},
-    {"id":"flag-lv","name":"Latvia","group":"Flags","base":"#9d2235","dark":"#56121d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAFVBMVEX//////v768/SiLkCdIzadIjWcHzIF9MRBAAAALUlEQVR42mMMZWBgYGD4z7/3w0dGE34BBgYGBgYmBixgVHBUcFRwVHBUEBkAAO5BBNWRPEkiAAAAAElFTkSuQmCC"},
-    {"id":"flag-ee","name":"Estonia","group":"Flags","base":"#7fb8e6","dark":"#45657e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAHlBMVEX////7+/sAetwAcs5VVVUAcMsAJkQEBAQAAgMAAABuyKN/AAAALUlEQVR42mM0ZmBgYGD6WMTIwMDw4PiFDwwMDAxMDFjAqOCo4KjgqOCoIDIAAFr0BYB66pD3AAAAAElFTkSuQmCC"},
-    {"id":"flag-al","name":"Albania","group":"Flags","base":"#ff0000","dark":"#8c0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/AAD+AAD9AAD8AAD5AADyAADhAADIAAC9AACqAACYAACNAACBAAB2AABqAABcAABQAABGAAA5AAAtAAAVAAAEAAABAAAAAAC50XfsAAABTklEQVR42u1U2Y7DIAwkIdz36f//0zXNqiulpJs+Vso4QiIaYRtmTMiNG9+MdSUjFoyxju8Ey0L2eGxWQk94klO+iZVvGJTRTeHBs+NIqrzorKPMKkqvlTdiRsXCitdRe6uzCDJZrxKf1rkSUVTQzpmExLrxIk+q5Gt03tuQtTVFEJKnmfGfkhlaq62VUoTnPJh5N5tRERr03ht4F5hVmk2b5jUp6CMaFCcN8G2bHEmJTFW62ACQW7zKYJySr20vhFUIhKSRHZqJ4GiwXsyyhwbRVKQB9gSKmBx1Yq9XRJneWY/kVVhcsnCTh1wWPhI/0ZFZAdxyLBSJ+UgsSLySOk1Th36lmcvX88GFH55QnzwhikIPUfRdFPZUFAeZSYcys3OZoXDTFeHuVohPK7AzKwxzuV9zyXfm2u2q/rfr3wCg7wfAByPl+pC6ceOL8AOynR3tEAQYqQAAAABJRU5ErkJggg=="},
-    {"id":"flag-mk","name":"North Macedonia","group":"Flags","base":"#e26128","dark":"#7c3516","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX69y/69C758S747C746S746C745y745i734i70zi3uqivogyriXijcOCfZKCbZJCbYJCbYIybYIibYISbYHybXGybWFibWEyU8TRNuAAACwElEQVR42p1W2bakIAwMiLIoogj6/386ScClvX1nOONTNxQVSGUDpQY57ctWvjX7QfW9Gnxe69KyT3JQCghoU13cYvam6/vO+ByvNcvAHpHiooxptgS0c4oXoUBcD11PlGs6gSue54UK5AXVd+CkflJuyYlhEC5tT0ItHcyFIVSGNTuhtXD1LTGFsj/DPqFxfVEuxwhaw3gsF6FGw9MOy447N2U4geEmxL/7AjElK/QgxkLJXrs8yzfUwqYUgXxsOi2rQ1a6Cplaq7OkJqeuGzysLac0pzDL4x7AcuBLq49ZmioMe588QKagsKDxQsmb9RATFsMFiCuTrJQsTRGmEMqpeAqKm3cHpvokOSlZGCQUBtxeXA9XLMhCidIgEK0xobyiAy5J6y2JR5w/dHcFAZzi47Ky+NhQgAGfb9Ul5Q1EgZwkJpKGhKGT0m5ntF1A9pFEyoCXQIMBCaW5E+IGknGinLPve59nIqyh8QLSewE5kjfGJ+QHd+fNC+gtBlScjZkjBp99GP4AclDRtaylCz/S4w3cKIjHHJ2LeYTxA/cJJDFsPlI+srsTtgLTGu6boJejH50bfXpUgA0hCcJ+ZATX1XUfBxAC9FhjYYsIyscewLrJRwIHBCMOlB607oCQMQQCRT85CxKEtuPkNwSjZUwDhd/QabSNoM1Po9UCYb0eOgmSwZw9ij/OFAbhZjfoHvi8HlQnOuWonlQgVhXHi7SpuOw1AptN//YY837MD/d0Wn91T7PD3xKuv0nYHBT/E2atgducCrExub6m6/ITyAXAPAuA+VoAYtpsU0mh6tpSpL6XPfhR9n4tpN2rkH4tzRSdRnyU5tZi39w+WhsSV3Vdu+Zni9vLDpnipqnV35qm0tw0qQ1LbMP1zq82fFAbZoHaG3vDqNArGhWah4/mcaZ5QGoeuf49xCV7TXstY+EfleiK1dAgO8kAAAAASUVORK5CYII="},
-    {"id":"flag-ba","name":"Bosnia and Herzegovina","group":"Flags","base":"#5c626b","dark":"#32353a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX4+fzX3O7qz0/9zgH9zAH+zQD/ywD+ywD9ywD9ygCnsMlvgsNUXXk1SYIZN50GKJcCJZQCJJUAJJUAI5UCIJMAHJoBF5cACoyJDuH9AAABCUlEQVR42u3WW3aDIACE4clJUuolqAV0/zutomm8ADML6Dz/B/jegBMHNwxaOHj/I4VTZ71yJuqbGKKZOieG3gmi5Wo7CCKM1tbNZOlD0Y1TfWu4CO5VY37oyETot5CJEPx6NROhDT5imAj3NljfcxGe93bsBRGquQyCCCaWXASzlUw0h2vJREsYSyaKoRFEayiItpCL3iEV/YVM9AmJaBeWRfuwKDqEJdExLIhOYV50DrOiS5gTXcOMKBGmRakwKUqGKVE6TIgy4VWUCy+ibHgW5cOTqBAeRaVwL0IxPIgMLTeREUpPr96JaPgW4ZuueiwifPHFM1Epez5avMQhiEMvDvq/5z8s7Bfo7ozXmdRZPwAAAABJRU5ErkJggg=="},
-    {"id":"flag-me","name":"Montenegro","group":"Flags","base":"#f16100","dark":"#843500","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/zAH/wwD/wAH/ugH/tgH+tgD/sQH2uAf0rgjxnQnnjw+OlkboZgnlLwXkCgDjCgHjAwDkAQDjAQDCQiPhCgPlAADjAADhAAGdRQdbAAABm0lEQVR42u2U65LDIAiFTW8KgUgt0fd/0wXTvWVt9/9uHZNMxm/QcwDDdF5qqU9Hqct5Ci/wBf4BsJQiPn8BnVirT/nK7sFiH8nMWTnbr6FlDF6rEmEfxJQdKENQjAKA/jABseh2gB0oBJBsJntFVGGP3Jf24LIwpZh8QKQmjRLwA3uUYTpOBmPi2hB4CEplNjJgihESNQKtgzOa1ZWITXmmcDknIt9+pDovgrZW+UY4zyYosm1h+3wDi3uoNFmgeRt4IWaITn4FpbqJzCmcHOokun5Uz9gnmBmJEllcmOfTpcc8Ht1UO8wnKDXTBjbG94gdNPU/tjaQFQ5HZ5LT0K3fbS1V0RIcI76LmS3ZlijaiXHZKjhhqxuJcEjciGQdGW5BTdZC4XS5G+7c3vBiKSTNGAi8MkgRdJXyoCgUwyGYWiuK1RyrMqrHvGQypbGXGbabnbNdh4W7GdI5S5IpulfFToxlBXsfWJUjK80uTYZdKHxvLtIqq96oPOzrpmyjJ6Ou6/roAii9/e3ZTBF5dqWIfKy/btwX+J/AN4DkrlTxIeNCAAAAAElFTkSuQmCC"},
-    {"id":"flag-md","name":"Moldova","group":"Flags","base":"#a56e40","dark":"#5a3c23","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/3gD/2QD/1gD/0gD+0gD/0QD90QH90AD8zwHctwKzkAt2eUnQVSOGXjdiUzMGSagARq7NDC7MCS/PAC2LKh7GADE4ODcAPbU3yJYOAAABPUlEQVR42u2TQXbDIAwFhWJhpESiaTG9/00rXNdNE5LHqiuPF2YxD4mPgLdB4BAP8R/EPAh8DgLnQQAHgTgInO6JKdLpkVuRUgMDTutifiYSQkOUeV0A9UUKLA2r1daFTF2RkF2ppqq1/asxUk+cvabaKm4qh9QTp4he1Zpo/qmVksLcEeMUMFn5WJaSs3dZmJVvzB+RRDgBl4uI5ux7cxBTSI8iF49FSlku4v3lKmpmAvOdSJjaIbyxUmKLaW32bL/F9x6TnrtivBNnj3svneteOnUCDwhSrqJ+au+RoX8YN2Pc48kej4D04mlb3gTuYRXjbuB/rrDJ+uQKfSh0GwrXfNNnQ+Fjlr6nS7YpE3o9uB7T9HJwfYDaA4iJ8fT6KWwgUvdx0QMz9YAwCFwGgWUQuA4C74Mc4iH+g/gF6mt94Vla1gYAAAAASUVORK5CYII="},
-    {"id":"flag-cy","name":"Cyprus","group":"Flags","base":"#ffffff","dark":"#8c8c8c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+/////v7//v3//vz+/v7+/fz7+PTz7uTo1bnas3upr5jdkjLYgA/XewPWegLWeQHWeQDWeADVdgDUcgC5fS18hmR+gF2SAAAByUlEQVR42u1VSZLDIAwU44XdEBuK//90JBvIxFaW4xyii6tcTbfUEgLgG994E0KOnwEHADm9h41grGqs4iWf8os1EnaknOenSAk252Q10s3qdYo2h5iTwSPOaY0fHqZ9iusa0oJ0qjgHvLj48TmsGBEphXIYmoMi4bJFAobsYRbSlVI48RGBaQfGbaH0dCFKwVH6fAATAocZtCuM+CgV1dykJZllSnGM+NiAEYFk5S7+yEjOWOtv6xExeYPnZjTTqTPS55wbcFtuFiWJspySxHxSCBUXsgV9/HfnJBF4VIxx24Kuc3EFoonr2jPEFtZRU06bB22csOp2tbFPujMnJ398B5I78Aw4QZ2Io5YjL5I2J+DYgWiiqh1mihEgq3S8E3L2DH10ttxLmXF6z4ajPTvulhZv22hxLaRrFZszQ8OxQ7ErYyEDTPduFa6DAWNvyp3wOrikHHB8sGRTKWb+KmBfNm9sTl43Ru5ykXLyYsCPb+MgmetKOyehpsIDtSszuwCIcNvdm0DLbuF1pVCfa9umlju3pCZKTQ5DPdR1LmtPIqG5XF/B7dm/8/J8v8PkfW/Hi6AMNXy04a39BHe8GR8+LtP3Jf538Quw1x5CwTfsCwAAAABJRU5ErkJggg=="},
-    {"id":"flag-mt","name":"Malta","group":"Flags","base":"#e68894","dark":"#7e4a51","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v///v7+/v7++Pn+9/j+8fP88fP88fL67vDw5OXq2tzb2drr0tXhycvU0tLQy8vfv8PWvsHTtrnSIjjPFSzPFCvOECjJv8hiAAAAmElEQVR42u2Syw7DIAwEtyQkEJyYlD7+/0/rtJeeYCNV6oWREJeRzRoDBxc7DgyjHwnLYdm3fWnXHLAmpNXuppg+YqOkn6eikssUfD2Hva9kM+2uJooboDmK2lNjLZCJg4iotMR3a9V8bbW2MKHkI8zs2Tm6Xw2c/kJ6Kc6sWafzvYwkfMVAghsJniS4k+BB0sUudrGL/xBfIKR0E+jyw4EAAAAASUVORK5CYII="},
-    {"id":"flag-lu","name":"Luxembourg","group":"Flags","base":"#76658b","dark":"#40374c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX//////Pz7/v+r4PT5uL0Eot8Aod7tLDztKTkAm9zsGitHHwPjAAAALElEQVR42mPsYGBgYPgvG/ufgYFBQVJWgIGBgYGJAQsYFRwVHBUcFRwVRAYAFQAD5oTcyCIAAAAASUVORK5CYII="},
-    {"id":"flag-li","name":"Liechtenstein","group":"Flags","base":"#671e52","dark":"#38102d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXhwDa4nCyiiymAcCpZUysbNWIDLX4GK3gBK4IBK38BK34AK4EAK4AAK38AK37CEyshHAoMKXoAKoEAH2rRESXOESbNESYQDALYg2yhAAAAs0lEQVR42u3TyxLDIAgFUBVEQjVt6Ov//7Rk2ukiC3GZhbg9w3AVQzvWUrfr4/U8VjgDFDsDUKoqk/iQi5Xq6kDRjAARMy9dKFowxmQHlaQHOYPBFMLtzj1IXxiiB5VtxIjW8d2DliQXxASxD/fEmBAwJeh3bNbRLHgdW6vKZWTGf2rL7aT+3WMMg9Akrt2X2ZMDQIBMF2d7Km8WXbX6+6isSjSw4UJCp/+FE0444YQTTvgBVXajffu572UAAAAASUVORK5CYII="},
-    {"id":"flag-mc","name":"Monaco","group":"Flags","base":"#e68892","dark":"#7e4a50","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAFVBMVEX//////v788PHRIDTOEifOESbNDSJdWwb/AAAAI0lEQVR42mMMZYCA//x7P3yAspkYsIBRwVHBUcFRwVFBZAAALRkEgGkrojAAAAAASUVORK5CYII="},
-    {"id":"flag-sm","name":"San Marino","group":"Flags","base":"#aedaf1","dark":"#5f7784","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+///9/f31+v349vPV19RwveJguehftuRetuVetuRetuNbuOmnpY2Cp6eZjV9cteRdmrCffi2LaRpxdV1UcmRAVkTZhkxwAAABXUlEQVR42u2Uy3bDIAxEcQiYJISHjMT//2kHvGjsErvrNopPVtcjaxih1L4u6ury7bEv9QE/4J8B5+z9GTgprYzPzvkTUKvAVoSyux+BWllh/CpQf3/4t+CkDFdwtUol519Vf3AAG1YrUc7ZjUA9XVRiidwlmybNz9tIcZq0MSGlJXEns7V5AGprlDKpLL249R6BmLcUq0Lh2CqBZBsGrbVCyxKWkigSk/AiZAPtwUkDDKmgkhA3K7lISPT0O0WcW4IcKs5zezhwwQv5/grCvgBqaWD7xKbHIXEQ2vq4ByOs5BQgSu64dZwJXIH2tnWf5nsYtK5QXCQOhtnYEyNF2MMDe1bDl63hAsN/cYTIJI3PuofCIhQr1oL2BsTpXIVhTRSRHrP4JmZ9E9bU4k+eDxoHdyVXCn3lYBU6yG0VRFz2B8uF9bfX0LfV385uCmUMZji9Kfrsnxv3A/4/8As0c0tU5vlsGAAAAABJRU5ErkJggg=="},
-    {"id":"flag-ad","name":"Andorra","group":"Flags","base":"#a45143","dark":"#5a2c24","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/9Tz/7QD/6wD/4AX+3RH/3QD+3QD92wH52ATmwyDOp0DBmlvdgi6xkGaTeVDrcxfpaBrEXzwUCZwQBp/WAzHVADLSADUAAKp5afKSAAABI0lEQVR42u2T3W6DMAxGDV3qn+BBtm57/zedDS0zU1LlthLnAiFxZMdfDHx2Aqd4ii8pfnQCP53Aeycw/mMYhv0ZAYogIQun7R0Pn+AaQEpvqipX1pwFU/wWREysbIqZYrpywrqYKFshfZClURETaS6lWFMWr5kp1SteSbTcJmM2nokpSQGAvIp2DLpgTbQjSj6IFlRF9COqLstUyl205iGhOIwNIOswTvac6C+hGI+LzDayPdijyjXR41Zdu8rMk2faaJ3I+rk4ycLL5BdUHWZrvots56ARm1e4tmYmu/Nm4Gs+dnvbMM+u0CsGmkuxr1m+r5m01szX4sKPxVWhY0WMJKtqoax/AR6BITIO8ec6fIK5E/juBG6dwFcnp3iKLyn+As/SnAM9nRCxAAAAAElFTkSuQmCC"},
-    {"id":"flag-va","name":"Vatican City","group":"Flags","base":"#fff87f","dark":"#8c8845","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//////7///3//v3+/v7+/f36+fn//vD49eb/8w//8gH/8gDw7ebo49Pc1sne067LwbTUv3zFqJzJqkWypHmjjmGMWE3vcYpNAAABXElEQVR42u2UwW7EIAxE3WyAblvA2GD+/087yZ7aDWwOlXrJSEg5PGyPbUJfJ0UXeIEXeIH/AX6e1PmIHydF7ydFp7X80G1Z3HKo39cctH/Mw/s7UQzAVrpN0VuLsWXy9BZ8mAWkYtpsJZZahdYR5yirmrVCXEWmYOts3ZSSsFgYkY6iSKpmkVLFha3WIciFIydElG5lBCITJ5ZmGZ5qbWNwIeY7DMV7hfuktHp/HG9rSmZVqaoU1PtBE7lCKq33qp48TspPzleKrKiscgy9d4XQ+96f6twsAzSAd4DWH7IDQ+6RuiC1oURySvmwlzDTttQYX2m7meEKO8ccETdFEytRyft10PCcEBB7JhiklskISxbZR1jKZIS78dRqw1JoniwFSLVsVnUDSw/khgsO3wDLlrqUIbeTGA42NqNBM3AhTalmEC6E2eMiF4lS2Mt9+eNYH2//NXkG+Rt9A8eoU7dcXb0dAAAAAElFTkSuQmCC"},
-    {"id":"flag-cn","name":"China","group":"Flags","base":"#ee1d24","dark":"#820f13","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//wD//gD/9wH94QX6uwv3jxL0ZBnxRB7vLiLvJyPvISTuHyTuHiXuHSXuHCXuGybuGyXuGiXuGSbuGCbtFibuFSbtESftCygDLDb/AAABMUlEQVR42u2U227EIAxEWe6OMTWXkP//05K0XWkllqRVH8MLsjgamLGFiBeX+DVIF0H+oEsgL0umqe4XSBkMMiHmM5CjMhu1BnQCEirhyGrbwgyk2JoSSgkdmCYg1eiMFA8h/VvBHaRiVaeEFGZbpmYYnOnoo9+c5mZy2xYl5C6Jc9eIpIR1Wp24PnLUW9u8yyc5JtB+RSzrSeAxg6v9UgrzFnYZLt9aRPQOzDGn59xQ5r0agQnYw/MsAwKMSEEFtMafoF+rFzBUJ6Ut4TijsO5VDcM3emsi0jHgGQNYi2FsZk1QWoVum6GVSsswzH16IrOzhgM2Y1yh8UgeOX69LGcrpa+BJoEXb/SSImrj1jBrYYLVdzD4djJmMfWO9K0gX/tS6D8/qRu8wRu8wRv8G/gJJO6I6RP6cPIAAAAASUVORK5CYII="},
-    {"id":"flag-tw","name":"Taiwan","group":"Flags","base":"#bf0025","dark":"#690014","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9/f7X1+6hodd0dMVCQq8UFJsEBJUBAZT/AAD+AAD9AAHuAAnoAAwWAIgPAIsGAJABAJUBAJMAAJcAAJYAAJQAAJIAAInLhlDDAAAAxElEQVR42u3T2w6CMAwG4GKP4hmhe/83tV4KmzTRxMTwZ4FdfOnG6GCaZ7ifT/tDPw/8KbQMNJvMn88VaK4u4jqsQHOWQlSE3ewNjHKEBWNQTNvQVQsDEzFIUfUWNBckZtzt4kUoTTipMxBC1wESsGt7aS9C4UKSlOYebVJGjIIQIyas44cwvXT+Y/LHkz3w/C98bYrvtFm+cfNX4SfXdVik0RTjPLdGxcsi1zo8VrJkAfeV9DV4qKQK+2Q2uMENbvAX8AF8LnGtQ6wlBAAAAABJRU5ErkJggg=="},
-    {"id":"flag-mn","name":"Mongolia","group":"Flags","base":"#7f3d66","dark":"#452138","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/4AD/2wD+1AH8xgT4sgnzmg/wihTrcRoAaLcCZrEAZrLnXx/jTCXdLS3bJDDaITHaITDaIDHXITOOOF7nHCnaHjLZGTPXEjXt8Iu6AAABLklEQVR42u3U0W7DIAwFUAew2WYMYZvh//90pmmXtGolXvqWK0Ii5QQLoRjqnpK1lSpuWWxs03gWLfYSrmZda9EuqbbMzJGvGQ/5Iq5QWytNOCWUnDr7tsbgaW2BpZcdqprpyS+OCSVoXDLCEgKvLuJWeYNZ7HsJ4Ez65CJ79iFExOSjp7ZDoYDAwVniMDYho41oMNS9tG0AgxI4CMlWTOwETTs/VuS2/sOiTWwv6ENCytgjFFsfIJaFqB42U0tRtZEzR83SE6kmotSVUm5HOOjQWZpmQiK0a5uthB7hpqtmFQfjXMByud+fzG5v8JZXsI7Sd3lWekt7SK0vYHnIS/g88D0Z+J0M/EwGPiYDn5OBr8mc8IQnfBec/l2nG8B0S5luUtNtb7qRnvCE74d/LrmDm0c1kM0AAAAASUVORK5CYII="},
-    {"id":"flag-th","name":"Thailand","group":"Flags","base":"#a51931","dark":"#5a0d1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJ1BMVEX9///4///09fjy8/bz8vZxcIa/Y3QwLUwtKkqmHDSlGTGgDCUhHj+cYLYSAAAALklEQVR42mNcxfDx2MOHjw4dZGBg+HLl0adPiz8yMDFgAaOCo4KjgqOCo4LIAABQoQ0qUDbXSgAAAABJRU5ErkJggg=="},
-    {"id":"flag-my","name":"Malaysia","group":"Flags","base":"#a46b87","dark":"#5a3a4a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////z/P/++vr43Lr3zUnrtYvrm5vFnxfBbknaSEjWODhoLT3OBwfMAADKAADJAwXJAAAqBVMDAmYAAGsAAGcBAGYAAGYBAGVA3UgmAAABd0lEQVR42u2U0W6DMAxFQ6lwIEAT2yH//6e7hq7bqgB92MMm1Q8ERUc39rUTt1SiSLpNvXPdPHfO9XFsnXP/Csyl5HwOMquKKPMxmFmEU0q25AMQXPJk4ZPwPliyerpuQQHkHpjVsFURq5eyA7J4U+KCUgJQaFZBlgAZFrNGJdGVYEANLEI4jhkmZmZhgmQNzMpEyP/TT5BUVUQ+ltWjQciEqjlik5KYII5ewVQH7WhWS1ANzPkA9GwMCkmoF6CvFgOlwMpJUpCAL9tPFVzgs0oI7BNhAcTLTgvZ/KOADgYSPhiKrCkEcGg31qR5f8yEPW2DEayXuyBDke5TFtL+mOmr4MtHv17M8sMePbqF3wznw3v91cJ88gA8hmI5BRct26SdPlLb4P7F9zFXonpnVLWUAltKWe6/Wqr3uhoV8BaHpulusW+aPt66phnieGnaMT6D0zRcXDuZQD9NrbsM04iNChhX0Pb7uIJxB5yfwfkNvsE3+AvgB4O7bi5WfY83AAAAAElFTkSuQmCC"},
-    {"id":"flag-sg","name":"Singapore","group":"Flags","base":"#f6969d","dark":"#875256","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3/+fr97e75sbfyYm3vPk3vO0rvO0nuMkLtLDztKzvtKjvtKjrtKjntKTntJzjtJjbtJTbtJTXsJTXsITHsGywR9iSkAAABEUlEQVR42u3UzW7DIAwAYOfHprE9FzNi3v9Nh9rbVpJepmlSLC5IH3YCBsjfw+q2wgQ/4vegiqidQ/FoLbKcQLPmiSjlZnYEtVRaZ4B5pXAbQyuGMM09JsDsOs5YEJbnZAEMGUFpBPOC1APnGXr1AbQdoX9ciz5oBSzl9hJqJEBuzCEiweuU4jXslReOjw1pc++rFmppBLGJE2CNlKThCGpQCvUbEvfd7Ira69LZWaSEcsuMQE2kDmD2opR4F+3ZkvjByThNWHrnWK6756MjpBWld0bhHHrUFK7pk6vnIKSTfqxuJPL8mUOoj+pvZMxOC7qzhx3D+2OH3O96erlkD3/vFpr92QNwwQte8IIX/HfwCwpWSowrPaRcAAAAAElFTkSuQmCC"},
-    {"id":"flag-mm","name":"Myanmar","group":"Flags","base":"#f4791c","dark":"#86420f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//7/9db/zAD/ywD+ywL+ywD+yAHf7tT8ywGJvC1av1A3sjM1szQ0sjMpuTNDrzowsCwosDOcckPpKjrqKDnxIjjqGy0sQ4NcAAAA60lEQVR42u3VSxaDIAwF0GCLxm9Fsex/p42AyEA09jgkA0fXvKohhXKv+tVM3eCr+8xfvewFGWb4HOx7JlSqZ0HVtk5eQxyGngUBFRMKG75BnYaAHYVbSLXRo4423HU0Rut0tAAKJ7gqRO1aHkMclZpmjQUIbU6i1/AW0d5iTqIBQCBdyRXhsVOQFLkQHEMp63czjWih13NwAUpZVpVs0CpX0Q+MIClZCN/Kuyg4wE0JETWM3W3Ijk48zKIPxoz5em688H8+oR8KcTUU7DFjDy73KPAPF/e4chcAe6UwlxR77fEXaf5DyvB5+AOXl3t+t8SqvwAAAABJRU5ErkJggg=="},
-    {"id":"flag-kh","name":"Cambodia","group":"Flags","base":"#032ea1","dark":"#011958","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXd4uHM0M++vLzCZnTZL0sAL6TYLkoELqADLqHkACPiASLgASbgACbgACXgAB/ZDS7NBC/dAijfACbVACHLCysWLZkWKpYVLZiw3W1VAAAA9klEQVR42u2VwXLDIAxEkYVJQbUcoE3+/08jINNJZgool+RiXf1GC8tKNl+tTuvl7NP2VMmfL+vpDpgDPMDPglEHErEKpMBuH4MUKSVihwbz7wAkz8F7RjBDkEorl3PhRmDg7JZaE3C3uBihGmvz9X8wsiudlsU0EnugnPHHIdy1wdi+9LdntlV6csYtRbYAUzBRsadwE1CEo8O5NO+IKFSVlsv0wIj1u4DNHujZ8wA29a6PWmkvGdRdRm+P2nD9E4a9hgImoRDZ0glKzGAcs8fgQj+4ZRRYNwoyXEE1XH/jmmfj+sIC0K+UF5eUfu0dv48DfD94A0euYxuNQIs5AAAAAElFTkSuQmCC"},
-    {"id":"flag-la","name":"Laos","group":"Flags","base":"#ce1126","dark":"#710914","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v78/P37+/zw8/a+yNhheqEjRHwCK2oLKWcAKWoBKGgBKGcAKGkAKGhoHkgQJmMEImMAG2DSESXOESbNESa/Eyy+EyuPIAKjAAAAtUlEQVR42u3U0Q6DIAwF0FYoIOgCOPX//3QdWxZNxHVxj9znExpKC9xfmac1juG2SxjjOs1vAA022OBF6B3Hf4XBpcxJLpxDZtZwLNMTOLhsSQFHkc1uqEJ2GrDjIGiWNegTO4XPE1GxTL4KCUrhUhyoCrOBDj5BMLkGaQs7oGO4REeA2xPJxeUQ9noPdX8VCkuLL1Pag6L2iBsufkIeCiMaijFIx0w8uD+sgny52ifVYIN/gg/umJ741d4XkgAAAABJRU5ErkJggg=="},
-    {"id":"flag-bd","name":"Bangladesh","group":"Flags","base":"#006a4e","dark":"#003a2a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/J0D/JUD6KEH2KkH0KkH0KUHyK0HzKkHyKkHwK0HqLEHKNUNzTEg0XEsNZ00Dak4DaU4Bak4CaU4Ab08Abk8AbU8AbE4Aak6frglTAAABbElEQVR42u2V2XbDIAxEZaAGASKAQfn/Py1N44WYNHlv5vkeRtYyhuubgg/4f8EUb0ovwJi5lGUplXP8A8yp1EC+iUItKT8DY03kLMA0gbCOuMYxeCnkAMSMTUYAOCpxBF7YS0DU6iaDCNLXyxmMxU8K1UGoJr+/CRtHMBvVycywk3cwcbBiVg8y8otq7sDcjFGdhOB6MFcySquB5PokrF8COOJw8kvcwXSNTpgROIPjg3Vz1nLorIUNnDYwVhJDTmlp7kXC2sRhiT/e90G+Ao3owErymTUS79aZCd/6mOuVHczDPrb2pL7h07jh0DX8dyf0qMTVebWOy3gp9o1c16wN8dwhFG59cFvcNkUr8JEz2zoeTqESAh7q1AiWzqdwG48D2a6rwVojyv4M4XjWwberFtLor3at1ocaxwHQgiJ4Z60QaJ0PfVRAH1BcOFBTSxTugwoesywx18oto9KrfEw5xpw+f4UP+AHH+gbXzLllexXuhwAAAABJRU5ErkJggg=="},
-    {"id":"flag-lk","name":"Sri Lanka","group":"Flags","base":"#f7b529","dark":"#876316","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/xyj+wSr/vyn/vir/vin5vif+vCn7vCjsriXdkyXxdQDrdADSfhjObw6lTyuRIzaNFjqPFTuNFTqOEjxLOjwAU06JEjmECzrDlDt0AAACzElEQVR42u2V65LbIAyFwWuMaGUJzBTe/017hJMmwelkf3eq2cmszWehyxG4Nbr064MlF1f3b4Gbp/2Dkd8Arp5+fDDy6wn+/GD/wW+BMX2weIKr/2jrCX7LDFwWfLT8xcbSADeX5IMlt51gV9He+htrY+kP2JIjLfmNFaWxfAPx5KTn42K5i4ePh0dJxG+4ozSmJA+PtTWE0q7oeN3qw2MptbbHho8vaq0lPzy2c/WeQa/joZR8fjOB5nVYR0FqaTXj7wzgGcy1I1BFTKKJVZuo8i3sZ7CgsImCd2aUODERoTB12jo3Cc5HoqEqGj3FlzJ7PKpiAYUY1lk4gc3aj0uMeXQWiXQkhQajVdRvubxsjZSRA+q7t4K8QG5u7wW9uWaNjiYJiL8rW7AxIJVqCpjq2GVxIkG6kINa40glC+hXsHRxC8Ad8cVt23zQrlUD8Ffw6MlvkYk5EaS/UWCkdwFzaSliLMOSUGmcm2uM2FzSxWOB3mkBdAcxUc6hU1eP7Hi0BqBNHZZC9Dwng+qQh8ythxTHBG8JTez9yMccIyFK2zrCY4RzZG0TN7WwNnCDiiEuCHaB7o+ar3rsYtGdQfrVLzaW+Y1wUe+hLUVjLBVPrdznZ846JWbBIDiromOTBEKqUzJYV3FBywl+YWebraqv5cmoNykz3T0ucRdMWMn8WnCrzt6bws8dJMeKZhNymkCfpDMbGC2ZhNnaZQ+zx84J4ywA2TzCZYpjJOded0gWmt3voJFCJPy69WghAkQG7QaiknZk8Cwzc8l4XXM6wVHK/kbhiBLJKHpuatzihrnBiRF0BiGLhEoiaee/Fig2UsCPm2I8x5AVqkBJQiAoFsON7+Tq0d7bHWA/uCIqDi4MecvTXANVPaodonWcs9n+yZN67KKoOEiPsZDvQsRbe3gCcdoglPzmtG+91adbAafe/uZWyE13iHncCr8BF5F338FuL/UAAAAASUVORK5CYII="},
-    {"id":"flag-np","name":"Nepal","group":"Flags","base":"#634956","dark":"#36282f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////87fCjiX1Kc0lKcEtHcExGcE1gbFQ3YV3eJUrcFT3gFDrcFDzaFD3pEjfgEzrfDDTDGUbZDTeSIFlLKncKR4YAOZUFNpRbcnDYAAAClElEQVR42o2V67KDIAyEhRZHKFpKvbz/m55NIIjCzCntjwKfu4mEdDj238aw/QpO+/eXsQ/j/l3+H599eGzHXIaNcz2szN8ETvtnmT0NF7WO3vk0nAtWB0fTmRSf5J1B75WKBdRBq6AtFhgcH9v6kr1gB4jk38oqfK0vILzfs5BK+WROP2kUa1N7R6sHy5LOBj1gKIoygYa85+ysFW3RBGIMaoXUGYT3kbydJxGY4ZP0sqYoZm8IsgjliSBUBjHNIHkzmDc5SOQigl5A8XYx7REIa1HEGZwge9Nb5B0keoZIc7E2T/bGCYpiFeJQsi7eSLrE6GKUGG3JWrwhkxQ/lIwvYEmGvPeVQcU763eReFPIBRypKN+cKk5mWfEU3k46GTqACsx5W5y1Disq1GmbztraMxnxRmBI3C4rTWLSVDHUMbL3C0VNlQuQJAPqAV/nKuuSd6BaIZD0FV4XqjfWYPZG2hTQutE9oorUwdpSuLW35be7biNLRuTB9X4B2TvwBVm3x5beQr4WtbUx/M75cYCQlHt0A8lbVgFmyS4ojYBBc5G8WqcExDqfVQck71exHnGJS1+4g9k7gRfJq7XJlzGBHMqrH2NuQhmsJe9gakKiCMmtqyiNoFifkvcY4V0rQvKYu8mky3haF8kWpI1TEed/9KzZuwaLZAuyd6VouEp7ICmcoEjewdwAa8Uk2YDs7Suw5NeC9IdXKz6ph7TW3ABrUMK+g1SUn4siSX5eHZAEapBW1uXdWHMjuCgaNmlAvhAXMEl+WxBFeVXkJtJa0w24g5BsQSqMK8iS36MFp+O4g5BsQKwf+xUkyb0TI1YbcOqC0806Pdxao5m04NQB8fgdpLUeODUgbFrQ9EBjOqAZp87iH9zOZBvb/SEMAAAAAElFTkSuQmCC"},
-    {"id":"flag-bt","name":"Bhutan","group":"Flags","base":"#ff9a0f","dark":"#8c5408","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXz+Prw8fHu7e3p6ezv6Nft2snx13f90BD9zQ//zQD2yjX+ywDyuX7zoGj1ik/6ci7/aCD8aSP/ZyD/Zx//Zx79ZyD+ZBz+XxQueqr5AAACkklEQVR42o2W2ZLqMAxE5UVOsLxlwf7/P71tYLgMhIlTNcU8nGpJrVaALmOP0CBXBsFcx0DZtjGwrCOl5SK1DCkKBIfADMERUKA3As43wVNwnsKybwOg49jKGSgik9PpHPSTd5ZvHf4JivfeUm6n4MU7Z8JD8O9hnDGPDk+GYcPxbs5Jj8aoOKAoqGzzSY8yXybPRv3M/A2EM13v/yiH4Aw1ZtZGhbYgOeXbZrp9GEOjwZharW3/kh6vjNZaac1BpcZw6Di44sBgXvwZA1YRH4Kzg5hxqQbiFAxpUjofHZe3WhmWEjRxa0kTUTguzV2wRbaaYltsDKnu6xHojIYvOVsCWEOoH8EVeSxOK641MxH8rjmX9Q30vr8V+jDG5LrXGBGcUt/TM00Ap9mLoMneXWmtA+vbCsV55z2zl4vXirC8vTz3/AZapMU4mRKTRpPLth2A0+yAKTjDnFCb+5qPFL1jNn0JHbVK2aDjEShIDIZFGlRfdMdNOAJnjNEJrO/26P7/8wpeFR1rMorxcQNJhUC/az9BSxBxoZtIhlPLPd8H9jiLScgl5I9TurY9G4SnfIDiwGn4nCyFpZWytKA51k/FqQcPYAukbaoIQy8RP69w0tZYy0uNyoRctyuThfgnKDA8RLxrIk5kLy3hXom4ft61NxRS0HdbegzhA47hExRLNoQUWfUlr0huCpwPFAWJxoGQvctAtLX2spsfe7zT8C9y38/dlNKfd3sm5xibiCEqprc0vILiJ0F/APu0v8PwG5RLTngJ15hxp4eCD/Ayr9d43fa8bPVQ75meAugKU/atHHMPsLfVZ/0CPUC5fyOv258P/fwUOHsIgrmec7fS67YNgSOFb6VHCgOUMcGNypjg9g8sxnnJWB1vbwAAAABJRU5ErkJggg=="},
-    {"id":"flag-mv","name":"Maldives","group":"Flags","base":"#d21034","dark":"#73081c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEWw18IIgj8AgzoAgDoAfzoAfjoEfToRdToRdTkBfToBfTgAfToAeDFuQzSpJjXCGDTMEzTRETTPETTTEDTSEDTeCjTWDjTTDzSjPR+zAAAAx0lEQVR42u3W0Q6CMAwF0JXNQkcVEIX//1M7JCpCoYlvZvdpJCel2UaKuxnjMjTC60a2YH/fSL+GY3s5r3Jpx2/YDU1VrFI1Q7cBA9IiGBTo6bQI+Qz/GxJK6Bh6Ykn0RzAwgnMAHPYhsrAUYNyDgd0rHHQ41wOYa6owpvZ4SpJRg4UUlDpTpmWhQukMnlsIaa3A0rO8bj4dkjbYl0qPNeD7ABFqfXvix2nLgw4Xt4Lyp5ChHZrHh2kgmUecfWjax3D+nfkFPgCmFZT8ouADDwAAAABJRU5ErkJggg=="},
-    {"id":"flag-iq","name":"Iraq","group":"Flags","base":"#660812","dark":"#380409","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//7+/v7//P3+/Pz8/f3++/z7+/v4+vnH4tSm0bvspq6goKCDv6FkrogylGIcg0nOFCjNESXKBBkEBAQDAwMBAQEAAAB8i4dhAAAAyElEQVR42u2WzQ4CIQyES4WVoi34u+//phY1WU8yN2PCnL90aIcS6LzpdDlQpLf2dFyv9030DbytmyY4wZ+BTAxWZKRioCwkeQwmklaNAetE1nJCrKVWxJqTWw+bWbzhXOoYjMzJKgAugUwVsjYjBKRiBIG7nPt0EOtMVlsDsvbxqOn4jGJdCFhckPUz7HHFGJILWAVPpnejwHhCYihCXwOtSDIixbAIRUHQOTAZdRUQBJPhfinHOwMm83p7HJ1v+AT/Fvz8Fj4AFOSTeX1++L8AAAAASUVORK5CYII="},
-    {"id":"flag-lb","name":"Lebanon","group":"Flags","base":"#d31624","dark":"#740c13","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/////v79/v3/8PL87e/87e7t9vDK4tOMyaZMrnYllVIHjkIAhzbbKjnWKTXWKDXWKDTSJzLTFyXTFiTWEyLSEiDQER+OIJRxAAABKElEQVR42u3U2Y7CMAwFUKcueGedgf//07FbXkY0Le+0CCSko2snTgo/83N/XI4wwL9ngOPlcX8B2OEOvxPih7ABtm2I6Ri3Ehs0RGBlglWYNUEEXJShrUFkYCOJ/El47sFMU1CTELH8w7ffZZh7osKZFokBSE7PDsRKKxiGAwgvw9wTDZVwz0CrLg5Li7keSDJPLTJPNcyCx9sSHLOoaYTb/A2n8foOnycND0lp6pXo3oHnbNCzx9JhPnVKS4u5juSu+ZnrZuWwzqoh86ZVF1Jm0bEzQqn+zKYWZZp5JzH3p4Yyd0klOyNEZOZcred4PGH/9GCreWjuuxXsn8fW2lRfldbhfA+YyEh1C7Y648xkGyd8vjWt7CZ83cNP3xQ47O/HHe7wHf4BEudw0I8HcpoAAAAASUVORK5CYII="},
-    {"id":"flag-jo","name":"Jordan","group":"Flags","base":"#0d3a1f","dark":"#071f11","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9///8/f37+/uv0b6zpKbJkJYHe0EAfj4Aej3XNEfSEifTESfOESaxISrMESYTcTsAdDTTDSS7CR0VAwYCAAAABgUAAABsHl/WAAABFUlEQVR42u3U3Y6DIBCG4akg6UIr7EjL/d/pDlhX/nQ8beIcP3nzJRJhftgnexYn8M9T5yBMfJKCdwj+DHR3eAV2ZQz+EPQ8dAQDm0zBBD0HXYJt0nSCCyyTiLoNRlglUStlTB38wCKpQCiNVTDBMqkFgGyCK9ySZlYiK67BBVZJrRDr4D/MVpIy9cIV7n2eLbhB34eugv1kFsyg70HXwF4yD+bQt9B1YJssggX0NXRdWCfLYAm9sXvBHIbwntDuBAv4yn8G9jEewFHPZn1tWv4eQLG9bHEIQWNKGtRwDMdPEiUDh5Sk4I2BN4lLkIMirowLBQtjkhbykJIUhIGDBJCCw8AXQVMQzkApT8J0F7zgBb8W/gGLXX9UJlMR4QAAAABJRU5ErkJggg=="},
-    {"id":"flag-sa","name":"Saudi Arabia","group":"Flags","base":"#005430","dark":"#002e1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEWtyLyStaaIrp52o49nmYNZkHhOiG9BgGU0dlolbE0faUkTYD4FVzMCVTEBVTIBVTEAVTEBVDAAVDEAVDAAUi4AUCsATyoASyauy4zvAAABrUlEQVR42u2W23bbIBBFgbmDFKpqEP//pyWVnTSrMvZ7wqPYDHM9ItQXV9hfXD/g9wTrVuu2r+szcGt+HO6tb09Az6q5mIjPQWermJAxSl8nYPUMQMRKkfpyc+YSbMolSDH+AH+7X4PqSaBAykc9P9Hi/4PrISmwBgTUc7+2eD/yFaSEAQNw+QTtEhSgEbMhWlsnFmsTIqNYCnGfgp6ZkAJq0im417wVoJQlyLn9ANxcEVToAIBnPrJGZgOS+dUuuUQEUij3ow8sUgoy7CWxdQ5qtmAaAYtvM/BAYDAOFPFsiocWcySWBIHBJ+nZvIBBDqPePfvMx33XomAWUc3nwTBwDJRU57X2hUvOCFmifYD2II9IgigIt6t7urRYqBkpj77ls2+9BPicx3+agnHMoDCyrLdODnIBrgeLITNH4TOPbz1egp2i2WKb3u9be8ALcNQaYqL3WG7jv/QY71LwBTTRQFkzynHa8fVqrncfeoIxstyH6z3AC6UYCV+KFOQjfaa57tdKMVRiZF2OOtfH1tpScln6rydCWrc3b0Nz11fE/q+K//zivjv46rPwD9m4qMpWFnmDAAAAAElFTkSuQmCC"},
-    {"id":"flag-ae","name":"UAE","group":"Flags","base":"#3e3223","dark":"#221b13","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v77/fz8/Pv7+/v88/X58PGl1LulpqUGhkABhD0Ahj0AhD0LfjwAfzbBGTLLEC/IEC7HEC7JDS1oCBgCAgIBAAAAAAD82dxZAAAAYklEQVR42u3MywqAIBSE4bGbYvdCff83LULwnEXRJmgx33Z+ButLYMjwT+Em6U1NWKRdURPme/pxFCZrujbr4GIQ0AuTRYWsgUshFfDCGdYmu8JYYCj84yNDhgwZMmT4YXgAOYiGkO16M60AAAAASUVORK5CYII="},
-    {"id":"flag-qa","name":"Qatar","group":"Flags","base":"#c992a3","dark":"#6e5059","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v79+vv58vTy5Onr2N7lytLbt8LRobDEiZu6dImzZn6pVG2ePVuVKkqOHT+LFzqLFjmKFjmKFTiIETSFCy+DCC2AAid8Ds8TAAABA0lEQVR42u2NyW4EIQxEqxc2g2m6Me7//9M4M4qUQ0aanOZCSUYPqsoAU1NTUx/Q8jPLr8uL1/e0A5tbAfeA5Qm7sx1ue8L6AEQ7slEy8NmCFIBAFsweiMnq2aoR2fxhxOaF0xrVvFTNP61BbHuGNTJ4R7oj3MErSAO8FKCIR1DCyodDvBN2hsX5zojanAFZq25bNY9uhmtqfxr4AU1bVV5JR3CHliWreC+al6KHC0NpZa1bUmgOcrVQRCmOXj2LpqTCvvYRSaWEdknICqlZ28hVBhdtQu3UUvRsJE0LD7NHU7PRr9Z7/57zfAnt6uhvyoJXf85Df8PV/7VxBmdwBj8a/ALagljhQQARnQAAAABJRU5ErkJggg=="},
-    {"id":"flag-kw","name":"Kuwait","group":"Flags","base":"#62422f","dark":"#352419","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v77/fz+/Pz++fvx8vKl0Lvsq7ICez4Af0ACej4Aej0AeDwAdTbXEijOEyjOESZfMifMCB6hDB0ZBwkBAQEABQIAAAAu0KlnAAAAq0lEQVR42u3NyxLCIBBE0TFqFAkxhRD+/08Nb7CAycLl9PpWH9iNNui0USB2c2JKAhP4pTafFRaG4ge8bsAZjiu5HeGC4Ra2IUdwB7sQwy3swyHuYR+O8ACHcIR7OIZdPMIx7OEJTmEPj3AOm3iGc9jCC7gIW3iGy9Dh1Qq4DH/xCq5C/hSqWgHX4UvMt3va9JDv7uMME4RdAQkvYWh4+pFCCimkkEIK/xh+AfY9fQk7wZDLAAAAAElFTkSuQmCC"},
-    {"id":"flag-om","name":"Oman","group":"Flags","base":"#a28371","dark":"#59483e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////f3rmZsAgz0AfjzrcHbpYGbmSlHhKjLfHSbfHSWcOCp6Ry4EfDzfGyTcGyPfGiPeGiPuFCHrFSLfFyDeERvdDhfdChRCTU9RAAAA4UlEQVR42u3Su3bDIAwGYFCLJEij4Fbg93/TykutZlAzdMg54Wfw8h2MLqk/mPQcUDSEIvZpcrjaIqhqaqg05VIjSDy1EmtXoCEBZMTacpkDyox+LaoICMVO5I6qdSdAzDC6RNBKwFIAMmvrMSQmg1ZJ+6PhezNHDDRrBGUwIOdiD+XozqSEPFshnWTlhG9so/apUmeJGmkjPLpS5Rg1abgUP8vTx6P72P5lcavPrxluN5+0+6iTW//0ScUF+JSbXj58kktOeE7x9nV580nZ5R5eXcIbr+9nFlxwwQUXfAH4Da92Yu18azMsAAAAAElFTkSuQmCC"},
-    {"id":"flag-bh","name":"Bahrain","group":"Flags","base":"#e67169","dark":"#7e3e39","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//fz++/v++Pj75eP2x8Txq6bsjofkYljfRjvbLyLbLB/aLB/aKx7aKh3aKR3aKRzaJxrZJBfZIRTYHhDXGArPbwHZAAAAyklEQVR42u3OyY7DIBAE0IJgjFlsggH//5+mWbJNokxOOdGy9LpaJQtgzJifDWOfpa0hRHdqTuL5zjCDgz6lcOpSPv2RU02Xf3Jo3Q7vZVSzEpxDupVkkPbc8pnujFxdyxbHUt6x5PzZA8nQ8ycToxHd6a645YQtzYDKW3VOr2ZVhcsa0Hm9uj7rrsLvVspt91VbdFK6x7xVEdyhlsOFonrvUkTwyZjoQ/Dx1XQXZdspk3vs9hzjwx1lq/kfEb6cURzFURzFUfxV8QIJVHcsS4O3pwAAAABJRU5ErkJggg=="},
-    {"id":"flag-ps","name":"Palestine","group":"Flags","base":"#0a491d","dark":"#05280f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/////8fP7/vz7+/v89PWl2rneyMOlpaWlpKQQlj8ClzoAmzkAljkAkjPzO0XtLjjrLziNWTvyKDWxISkMAwMCAgICAAAAAAD8F6BCAAAA1UlEQVR42u3PzRKDIAxG0dha/C1S1PL+b9oIBUJHiOsOrFycyXeFdVEL+5R+wbZqxbt1ALPxblHDBG+zceM4PI1gdsOMWzeDwZPFHzoC5xkhnixl2sDRQlPMdMMOljK9czCf+Q30MJvpAwPMZYbhAM8ziQvwLDMGEniSSQIpPG6m43SYwt/M1FGIJ1WUSWAKUfYyHpQ9PZjA3XRCe6jF45mHPUg3rrSEMmysRNcWYQfQuIsNMPAOR6YW+MFBzMRAuPGwlRh4BYIQcA3aV2GFFVZY4f/ADxdwhJsUUniuAAAAAElFTkSuQmCC"},
-    {"id":"flag-dz","name":"Algeria","group":"Flags","base":"#7fb299","dark":"#456154","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////y//3//v7//f32+Pf47/H43+SkjIYMbz0CazTbPlvIGjnOEjXWDjTaCTGQKzRKSDMJZDQBZzQBZjMCZTMAaDMAZjMAZDCvvxvyAAABSklEQVR42u2RbZODIAyEowgUwpsFr///n96CrdZWx/t+7kwdMvuwJCn9/FF0gRf4v8BcmvIJmMtkjMFv+kS3YMlmTCnGlEaTyzFYpjGxD5DnNE7lCAQXg3dNPsQtSRuOQ4MaHHhDrmCeOV8z26eSeQcsJobqYhAMVO+EZMo3WAO9Q2dYDdaDbp1/j6Q1MMFK5j4v/G6S30TS/an6coim5LnMr/rl02MRo/vHmzAbrxXdFnGIt41i4LWg4SXJQXVyGLTqOqVRdyqwXGxaZZ2kXpBmpViT6Ek6+2b3TwmAAwlByjN7VU8DQPHylwuICs2W1nsr5ysIpk/1pBxAUrb+J7YdGb18gTAsWlLWsffsQJK2O4E1UuJFKYVkxgdHwDuBNVJpOC1Z4KDVbuBMqrYg3UY55Orr2B5aqDPgwiFH25Z6OlN/jly6dOlMvwnUaqkhjMAtAAAAAElFTkSuQmCC"},
-    {"id":"flag-tn","name":"Tunisia","group":"Flags","base":"#e70013","dark":"#7f000a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////f3/+/z97/D85Ob71Nf4t733paz1j5fwX2rrMDzpFiboDBvnBRXnAxXnAhXnARTnARPnAQ3nABPnAA/mAAnmAAXlAAJu+uT0AAABW0lEQVR42u2W646DIBCFR+5yUaFc3v9N96jb7LZK6u/GCYLIl4EzDESKF40eF+0Gb/A7wGUKE2z5AC5Trq2i5Hf0FZxz9aPR2oy+xrkPzsUbQZsJ48vUA+diJQ3EOGdopH0h6YXjqyvrnF0dc1vmM3DJXhJp31LOpXlDJH1eTsCpYsy0GHIpOcS29up0BOfkOKmE8DhrXclTksRdmg9gaCPRWJLTHHq0S2Xtt3D0WDQJXyxUiPWxBUvW5eAxPqIkVTHIyRhU0jdNEp/fQGgWkDISYzTuNeSIP91vIGbT2jlUJM/BfeqHWAMZY/NYcD6dehMj3SYj502SOxXzGx5FjGytFo3qhWcLOLZDRa2Dwrao84DvW6ixSEAKS1TD+RbuScEEG2hAwUsvKfY0YwwYUASyl2bPxAWz0dL1EvffURiQv6F/FK4fruvH9XkBhI8XwH2R3uC3gVd/C38Ad/WqcqKyMt8AAAAASUVORK5CYII="},
-    {"id":"flag-ly","name":"Libya","group":"Flags","base":"#854f2c","dark":"#492b18","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX39/e3t7ckoEcjnkaZmZkjnUYhlkJ+fn4yMjITExMLCwsCCAQEBAQCAgICAQEBAQEAAQDrABPnABPmABPbABIMAAEBAAAAAABAUUs6AAAAw0lEQVR42u3U3Q7CIAwFYFAUWlvxd33/N/UwvPFi1CsTE8iWcfGty2nJwq2v+/XxtMU+1sVOx91h31eYcMIJ/xnW+hUUBRUfgglY9aBYiSHE0l4YQbUMBpqxHUDUCxm1OIViMoDVYjJVZMl4bsOzcaQ1DjaMQNuQkr77mGkAF5PMvdlchmHUCgEBEwqO+0gIgt6weJNhshiV2JlMRZyAFVuUccVqkMmfNVq4QvFg+zbhaiW98yj99k84Zq3zBzDhhD+DLy3SnBJJ5cvdAAAAAElFTkSuQmCC"},
-    {"id":"flag-et","name":"Ethiopia","group":"Flags","base":"#704d25","dark":"#3d2a14","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+5gb93Qn83Qn8wgj52wrmqxeotSs/j0AGjCkHiTEHiTAHiS8HiDJYdXoLfUceUKQOSq3OFiIVRawGQLbbEhnaEhrZEhvcCxiypYCFAAABXElEQVR42u2VwY7CMAxE0yq2lqWzDglL//9P106gGAhVDytxqQ9VK72M7YmThm8XE4c4XiMGmn9dhB3cwU+AscY4roNDHEKNYU3xqIphJNagMayAh4kjkFMpKQNE86UPTl8TRKEapQhOngyO+xGVSo0UZcWTwXHZlIByfeaSHBkeOUXYEK0hqXq+k8FxpYKkpKAu0gpO58sTqBKSi2oxo2bWdkTXzQ+gClrx1jRYor2IrrD8t+QLWCoJqxEMmOtSq30Aj5M096CIakVGsq7Mp0ursoIHy1xdVrVIDFJlamvzyYG1xLoZLWNBNNZiKfIOClrDXHI2k/QbkBcwK8h0Bwe8AV1qfdHE3dSuGTEUphwl5edmFntSs8ca79rTM5yY8Gp4dwvR2cLNQ+HGTLu5jVnqjJkbXJKyMrjbj8L2w/VyXNO747r9AvBXSly9UtwlNQz/de3tv48d/Cj4B20gftO3UUFlAAAAAElFTkSuQmCC"},
-    {"id":"flag-ke","name":"Kenya","group":"Flags","base":"#003300","dark":"#001c00","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX3/vr2+vr97+/97u/t8vHRtK4pdCIDaAMTZgoAZgDFLCy+EhILXgkdDw/DAAC7AQG7AAC6AQG5AAC4AABsAAABAQEAAQEAAAARmSnHAAAA9ElEQVR42u2U0Q6DIAxFcQIiFRAL+v9/ukrcjMIWluyR+wR6cvGWVra9FDfTPWBxc5JboGdqHMaX2HdwbGADG1gEY6x2jOUpHG6glG/HBUlLeVyJ4VwS2AM6m+QwgUqqiyORggnDH2A9BhJ6u4NSyCxMlIzzHkw8HhjouRAqC7NnkUJjMLSinQmoyS4LQ+/WGCzS1yGdjWlhw5T/e8gQ7Z4X5z3LnJYW1d2RONBJ4BEA/bFzb/IA102LQ1p3nT53mWM1aHzpaJgqw0xjsTzuWh5XLE9lwakdzytcP19hbVPUt1lt4/4wCj8MVwMb2MB/gOe4PgHZAIs9r4y6IwAAAABJRU5ErkJggg=="},
-    {"id":"flag-tz","name":"Tanzania","group":"Flags","base":"#1d8a65","dark":"#0f4b37","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/3Rn/1hX/0A/3zxbfwxqnwjxWuGIos14gtToetToFo94Ao94Ao90EpNoUs0Wqjw8AoedsWgktJQQGBQACAgABAQABAAAAAAChCEwbAAABcUlEQVR42o3V2xKCIBCA4RW0wcRK03j/N20RleMucNXFN7vDP1Qw0keNqu/kajaDBzj4GgQsznEQB8qu/5q9CnFgdy7moHo9BLwvR8PjJv16LuZgeBMG4mKJi695JFTj6BPas0PbYgrGCZGZlYJhQgvf0JAQPywADQl38+07aLjJhosl1BNuZpWih4aEOw6coWHxAuLxgYaEeLN5Av4VupvgwGx1KaEYPrOGhoRyLsDyTWadwGLC4al1AqMv8rH5ZxPagQksLR4OF0Eqoc6gTbjkCVNIJkwgnTCFZMIYuoR7KWEEiVd4D/SQSRhCNmEEuYQB5BN6WEkYQD7hDdVLYcJfmnDSKcwSmjjhBasJT1hPeMHCT1J6EwvzhGth8TGxmtDBhoQOFl/hpHOYJxSFxQhl5THcsCGhgw0JHYx/kuxiXTzQkNBB/0dLJkyg+zt5TpqAJkpIDvSQSRhBLmEEN37xDalXmEI+YQD5hB5WEh7nD/4ghGChBJ6dAAAAAElFTkSuQmCC"},
-    {"id":"flag-ug","name":"Uganda","group":"Flags","base":"#6c0000","dark":"#3b0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX79cv/6QT/6AT83AT82QT52QT93QCyj3+iUgGhUQJUUU/aBwKVLQwaGhkEAwDdAADZAADYAgHYAADXAADIAAAJAAAAAAEAAACzs93kAAAAuElEQVR42u3USxKDIAwA0ChqMAgtAnr/mzZQpqvyWbogy8ybQEIGuDnMfUyrEMssnX2fLx9Sbp9jboo5DhhwwAEfB63y4TJtaF2qaFpQOYWIpNsVEVKgueowO5a1ipNS8AvKub9QplqxKgKWodgk90EUKOF9E0W4otaEFNhx7xWIQOl6htjhUoYy90HxmuWjczMA/sBqMzye7xjReQRdgd0DZ3hmSa0n7F8Ke/atWf/ijg9gwAGfCj/nqXzxHKlEdAAAAABJRU5ErkJggg=="},
-    {"id":"flag-rw","name":"Rwanda","group":"Flags","base":"#10818e","dark":"#08464e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+1AD/0wD60gH50gL50QHpyQblzhTYvQ9brocxaTghYT0gYD0bpscVp80JpNgCpN4Co98Bo+ABo98Co94Ao+EAo+AAouQcXj6E1MPeAAAArElEQVR42u3WTQ/CIAwG4PmBoNICbdH//08tzBizQ8fJi3TXJ2+BkoyFtsUPuBxOR63z4q7P232tpW6LJpxwwgknnPAvoVCphWQXFkYERC42FGaIrYDZhCSKQggqhcxEaOwtjR+7pAa99yohWYlJG3vvVOoqDSjYAl2HEa1E7p1d720nfq0R68iuFUq2Wn/OMe6cI+e4Tiaz2LOmsVn39kU/GbqP8usbPvosfAE1XoT0CaAkwQAAAABJRU5ErkJggg=="},
-    {"id":"flag-gh","name":"Ghana","group":"Flags","base":"#673e32","dark":"#38221b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/5Rf/3RX+2xf/2BT80Rb70Bb7zhb40Bf5zRamrCLmixuWexMDbD8Caz4AbEIAaz/PEybOESbOCSdhUQjLBicAZUEWKBABAQAkqPpjAAAAj0lEQVR42u3UwQ7CMAgGYEqHo606FaXv/6bqsmQ3Ri/GA//5SymUFO57bs+aTtOWOZfXedkDAQMG/Bkk94nkhLzKQ0goBckBGUSRmAmOYJLeIKe5tOvFhCi9lyqqxYLIE3zgN9UsDZmbrk6sOz7qpnpXs2s3dJceaMY9npGBe5/QvRTuNRtYXIqfImDAv4RvtHV/Q8SP/LcAAAAASUVORK5CYII="},
-    {"id":"flag-ci","name":"Ivory Coast","group":"Flags","base":"#a7b374","dark":"#5b623f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX//////fz8/v3806io3skDn2IAnmD3gAP3fwD3eQAAmVh1vvkbAAAAOklEQVR42mPsYMAETAyjggMjyPIem6ASFkFGYwYiAaMgwyigNWBUIlqlCzbBVdgEQ7ElBsHRLDOIBAEixwOvM8A6LwAAAABJRU5ErkJggg=="},
-    {"id":"flag-sn","name":"Senegal","group":"Flags","base":"#a08536","dark":"#58491d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX++0T/90L/9UL+8UL970L870L87kL67kL97EL57UL0pzfk5UKny0F/ukAllD8Dhj8AhT/jHSPjGyMCgz/iESEAhD8AgD8AfD/iYXWIAAAAo0lEQVR42u3S3Q6DIAyG4dLKWIf8bE68/zudJjtyMr4lOzI8x2+KVCiDqIc9PHeYQFRANIKIQeQ+qDtCw57IZTiwD614z1tp22FUsU5FWqGmYJSNqjQnlpF9iF5sPbTqWGOJcVpGdl8millnpTxNSzCu/o3rsSGmMuc0bxf6Qwgf/cNl4PW8F87gwsFfCD6K+jO7ggh2A9ETRHcQPUA97OG5wxdrvYRGaupUMwAAAABJRU5ErkJggg=="},
-    {"id":"flag-cm","name":"Cameroon","group":"Flags","base":"#987433","dark":"#533f1c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/3xX+2hX81BX80Rb80Bb8zxbxpBkAf2EAel7eVSDUKyTPFCbPEybOEybOEibOESaINTnLEicCeV3aCyPODibMCSfLBifKAyd2woPLAAAAjUlEQVR42u3SyxLCIAyF4VMKsRCkXiB9/ze17rWcRTc6/OtvJkMIFjIMOOB/wwcZLmS4keFJhjsZVrIPsBYOFn3L0oWlxVQ1t9qDuolsZknrMcw7RIwivdFmKpOHS+16CEuU4Hxw0XQ9B9Kj+cfQ6+EXTn8hfxTfziyTwcj2nXFhIkMgw0w24IC/CT3ZCyouWKfSIHkpAAAAAElFTkSuQmCC"},
-    {"id":"flag-cd","name":"DR Congo","group":"Flags","base":"#1d7de1","dark":"#0f447b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/5BD/4Qz62RPKxUG1vVTroRxvpZdCk8Awj9IPhPEDgP0BgP4Bf/4Af//WQiHPEiHOESECfv0Afv8AfP8Aev/OECHMCSHMBiEdqs2VAAABhUlEQVR42o3WWRaDIAxAUUSLEomtQO3+d1oUUVSG+Ol5veZAHRjmD7A9ey2f7/f7XiYWzqpnOJqumX5vF36WVwjVXAJ/E/eh0rK3UASPsB3MuDKQBFl7hLyzMMJobRrsz7Dp7WzNIFJg09kz5K2UomvCrDfQhwBryFveuJ9CCjSjC9VorO75drRSj0kQ1tBI0fquETkQmRuv483ehQs/QXQiDA7c08FAGlxDtHYeup00Kg1uIcBs5dbtQyZA3NcR17AXnb94AsRoZ4S1ehBCqxQYha1EUMZKQEiAUbieUG6PkhMeoVtzvzBu3NSEIUQNUivMbEocolaZ/2HYq8fNlQHPsAI+whz4CHPgPcyC9zAL3sI8eAvz4DUsgNewAF7CEngJS2AcFsE4LIJRWAajsAyeYQU8wwp4hDXwCGtgCKtgCKvgHtbBPayDPiSAPiSA/olLALeQAm5vBQq4hiTQhTTQhTQQGRFERgSREUEX0kBkRBDddwoJREYEkXEaiFQQ2bSQQPwDAwaBCmcO1hQAAAAASUVORK5CYII="},
-    {"id":"flag-ao","name":"Angola","group":"Flags","base":"#660417","dark":"#38020c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/2ADyvwHPmAS5cgraQSHPFSzNCi91OgsjGwDQCTDMCS/LCS+PCSDMBjDJADK7CCtcAhYRAQQEAwACAQAMAAQBAAAAAgAAAADgqWiLAAABS0lEQVR42u2U247CMAxEHce50JVdNSnk//90J0igUrLQ962fj2bssROa9vVzmZd2bfuiEzzBE/wM1oNgRR1TLOVF9A+wtsIpl6/gDVpMLm80B6DOa6ul5Y9gnKIKc7piEuZtk69g1AjQEflWWqJUxmA0EdNoMxOlBpA23k8wxmkyccJymbMnXgDyMgDNpiCQYrvMa2ZIJhoMg85EA6M7sZ5jcpTHoAkFhTW7oACLJw//oSK0VLyFDt4azJFSK29TR0cugJpUuzXy5pe8N9aQQDYx3leIFL3zbZBjRIPEaiA72LPx4xX2cciJmhniwSwpMQ9BpOPRqBe5xwnXBMnyvsKokwUEiXLor+BwvVufmptdo73oOYiDUL/Z2vJmnt2ZmSoyWm7X2h8DzNNDcn+PqL6Zen+v3fxxF1/edcn12AdQD/8U9fwfT/B/gL9xCpj7PlsN2AAAAABJRU5ErkJggg=="},
-    {"id":"flag-zm","name":"Zambia","group":"Flags","base":"#307a00","dark":"#1a4300","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEUajgAbigAZigAVjAAPjAD/hgDvfQDsfQDuewDPaACjbgCZUQC2NgwaiQATiQBAegDpIhHeIBDnHBHcIRCTHAsDBQACAAAAAAAxnF4QAAAA30lEQVR42u3Ty3YCMQgG4DBEpxARtbW+/5sKSabdiJnjOv9uznyHQC5p2Zk04YQTTjjhhB9C+fuUMBUidpbLKYpDUdjg6RYlLYBaNEOvePsOYjArF0XZ4PV1ao9M5QxjCGdeWRBGS/vaRLVLG+YSxSEaZF9bsPxEqRCoNSnp/ojSKjIxZHH4G6UOQ4eVWDUPKi5Q+IuYd0Bh2gezQwX0Hu9xjzatwZIRxlNTO23bxzDJz0P7PloPhyj/RygVHtcgqc8C2Cuux9fxiwvbNRtBZa4FB9D+a3NDaK+wva538AlbHzg57XZk5wAAAABJRU5ErkJggg=="},
-    {"id":"flag-zw","name":"Zimbabwe","group":"Flags","base":"#0b670a","dark":"#063805","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///6+f/79+f/3AD/1AD/0gD+0gD+0ATfvk5qhRgGZgAAZwAAZADkUQrWBgPVAADTAADRAADQAABIEQwEBgIAXwAABgDScG+DAAABfElEQVR42u2SyWKEIAxA2WTVoAL6/3/aBGbqMmOnh/YmJ5ZH8khgjgn2cQjmWJFHUrzlZGFLlozv9px84TiTeWFh9Yco4Nrh/jLza2BDWA+akNCFKME3wTUMbOiXTZMTGDG5kI/ITXDpEUTyWxMTwjiBdHGOcifYDwQOT0286wSkFMEDBuSb4NDATdNZC2BxePtI0gSfYB9Qk0tXIWPraCAJhv4JhsV71JQQp5RA7UAS9H4JG6i8x118a0xWbSAK4tEe7ExumvgYS6JAIApm0x1ArSxVk8ozRevw6cCroFX6FFH5Vk0Esd1YSSw4CqpTxM4Y0hTUmVZBIaugOYPadLZqAubk1CIStJ3RZ1AbBaQJcmsxKKNfQKMVZKrm1uIMSpu3YMz++YlRMMdLcIqPalbBOF2CKab2N0kQF5fgPEfS5FUwzvM1OM6kKaogLn4ApzEVbIkrCac/geM4lSJlKRNOP0Vcc14/Rqwgjt+Bpfx1xBu8wRu8wRv8D/AL8axxaiwRsW8AAAAASUVORK5CYII="},
-    {"id":"flag-bw","name":"Botswana","group":"Flags","base":"#6da9d2","dark":"#3b5c73","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAGFBMVEX///90rNKqqahuqdJtqdJqp9EDAwMAAAAOC5rrAAAALUlEQVR42mN0YWBgYGD4eFvcgf9Pf9BHBgYGBgYmBixgVHBUcFRwVHBUEBkAAMSPBcSd4v8bAAAAAElFTkSuQmCC"},
-    {"id":"flag-na","name":"Namibia","group":"Flags","base":"#365b5f","dark":"#1d3234","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////3/v3+4YfzwY3F38i4q3AioVoClkQAlUMAlULGcXVLY2wAkDoKPn4CNoDUGz3TEzfSETXSEDTRCS5/FUoANYAAMYEAKH+bn+dKAAAB2ElEQVR42o2Viw6CMBAEi7ZSKAUp8fj/P/X6pE9KQ4wxk1t3PIT87s56CvI+doWH3HIgB7I9AU9K5uOreqAOpkrtCbhWuN9KMdgODCDgx3hBMpBhE8cFUGKOOKWEpMmwuWAPriAYMLwErLUm+EUdeMqXEALRM1UYODNRzzOYfnEzY4X6fC0oEXrhQdj1T4O/x9tEAxZhL4YXFoJCIXIzITYZBzKcyPCd1Ka0wjBwVwclZqIUFyhk0UQPpMQFXdGrV+ib7MdGhtG11rOiZMibfBZbRkgjSDApEIy20AcvoxWOtbUaBAEyhbvahuHjQQwXJxOnMMGFQraMPGwPYD5AReFG6Mh5AFEdmK1MtxBxik3GCPyF365QuCQTky1MFH6mKphuoVGouRysKuQlWFdYA6sKS7CicOK8BFOFKigswYbCHExvZLuFUxVsKczAtsIUvFGYgW2FCWgUHuF/wW9hAba2sATvFEZgReFnqoK3Ci+wozCAmcIjV3iBHYUerN3IUwXsK/RgV6EFHyh0YF+hBZ8FIyhpV6EFHyi0oN7C6HFSU+jAuavQgvOTJhoM/wtthRZUe/I4aXGc7I+C9cTWjdwA7xTGYGsLc/BeYQT2mniwozAG351gzv9QuIT+WIHHoQAAAABJRU5ErkJggg=="},
-    {"id":"flag-mz","name":"Mozambique","group":"Flags","base":"#81a234","dark":"#46591c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/91v84QT84QD83wD53QfOyLOivr/fozMLdm0AdmsAcWjYIjHVEDTSEDXSEDTYCzOULjyOByQAZl0CAgIAAQACAAAAAAIAAAB9T/BaAAABZ0lEQVR42u3SwZKDIAwGYBbBqBACpl3e/003aKno7FYPe5RDZ6Sf+UNQRcKwX8fnssipAemw6cqP97t3nVHjfIBkHAWfUisRtJrGfTgFjiKZaStAoDs1TVMrfeLvCMQcHDisDequwHHAd4wP4gzwAEYDvRvUnS4Vm3ApmMAOHEGbevwSrBe4SaTEzkTuLXSOtmD9glOdkXMAMc4xWrUPrnCcPZY9kC3IvWVr60lwCa6whqOUjDH2Vipi0+AG3zOSJo2N1sJ6aGnwAF8zkvHIqe3QK/0lp6kNthXXcCkoYWBjBGOa4AYu0odU/gTClMi512QOsMzIp+DRGETvEyJtwTs4DkuTuN5x6XgL3sE6I7e7ut/g3Lsi62061X39BW1oviP7CfIGuf8Ec6rfTMqfIa/hckMn8LGGe36cVVzCJZhP4TPJtTzPoZAgDT4vVMwp5QsVc37KyldgLu4SXNYNb3jDG97wn+EPj2lqTfPmq/YAAAAASUVORK5CYII="},
-    {"id":"flag-mg","name":"Madagascar","group":"Flags","base":"#a99378","dark":"#5c5042","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////f39f3f8/v1Xqn3Aj3kHgj8BfjoAgTwAfzoAfjr8PzX8PTL/PDL8Mib7PzXnRDbnQjP7PTL7MiZ/WTIVeDkLdC8Ady9kJbiCAAAASUlEQVR42u3MOw6AIBQF0auY+EFRNOD+d2psH68w1nPqyUgAXp0jOL4fe8fgULKulOvdUrT2eJSppdU6t1zmcbEICQkJCQl/hA8M0Uz+rn8z2gAAAABJRU5ErkJggg=="},
-    {"id":"flag-mu","name":"Mauritius","group":"Flags","base":"#756645","dark":"#403825","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAQlBMVEX/2QD/1gD/1QD+1QD+1AHsxgnr0QYUqUsBpVEApVEApFItL2TuKDjqKDnpKDnaJz0qIWkbIWwbIG0aIG0WIG4WHG832wlQAAAAOUlEQVR42u3KyRGAIBAAwVVEWOQ+8k9Vqkhj+t2SjhxLnX1sbX1Wnnsz1+uC10OIRCKRSCQSiUTVH11NaoE+7Mb3AAAAAElFTkSuQmCC"},
-    {"id":"flag-so","name":"Somalia","group":"Flags","base":"#418fde","dark":"#234e7a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///9/v/6/P7y+P3n8fvM4farzfGGt+pppuVSmeFKlN9Ekd5DkN5CkN5Cj95Bj94/jt4+jd09jd07jN05it03idw0h9xTxHYgAAAAxUlEQVR42u2UyQ7DIAxEHQgQ9rL//5+WKKoatSl17syJw5OtGdvAAymY4AQneA06JBiiw4A+KZktAnRZcR08Aoyaimb2p7VhBCa1gqzGmlCrHoMMmM6lGcm3Ygete0UQWQoGPP2u6EzUKyyUkQVWdS54Br2xuRXZQQKEwnZ4+gZ9bFVtnEAXISCqvY7Hh05ROES6oY8J3Qf31gXTejfjUGbe8QBlMIrnTuCvEab/I0QvBXrNsIuLPgX0cd041/ntTXCCQz0BHNuZWfR+kJQAAAAASUVORK5CYII="},
-    {"id":"flag-fj","name":"Fiji","group":"Flags","base":"#6b9ac8","dark":"#3a546e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+/v777+7F08uHuNZiuOliteViteRfuuWfpKhis+RbqtTCdGvRRFNkf6NKXY7KHDnJFDHMDSrHDizHDSvLCCaHGT4FJGsAFmGU0yXvAAACNUlEQVR42t2W0ZLrIAiGhU0yGLWxaSZ5/zc9gNraXezZmXN3uEjN+PkjSLAuRrrOK7nt8dhc0iGu0/zDHN7xvDrwBBfWyf8EnUi+QBHcvQnigb1r4JUGNztQySdIvJBMMKlkA1UwmcGUqVsFZRmdJii7v9MXFBBl1eVNUCVBQUAVPE1QM3ygugangiNQJEMFRXAEqmQDVXAIngBYgimCI1AkSzAuqOAQlEKoIOmrnR6x5Gp6kr6aCU9qFYTyZhw1V49aTTiUt8kCt2p533Mbm/X4qLazlcGR/w38tetfB1MSUkH3IT0l4djAccLlrE9q1QPjIxSQWj2C+1QU1/mscAT4oMiCsVUPunHhFsFWj7zL4Tcjgq5VuEoOPleZrelB2cSocBNPYmsppJK2a3VXwVtSSTPhXzr1bFIqaXdcdfZseyppnrUKdo1UJBcLVEEB9720Zl5pNlLNh4DHoaBImiDWO2PLuV4fgx4+zd77lYufbeLB6pfVDMbPE9v8evJjtsA2EMU2+gj+zf5T0L/bEFymb7YsJuinVdvOKqa/8/uJv8DbkUPckAghHJH7/vsfhg68BwxR2r0LR0AEeiN7xbBtgYgSCkgA1H+NPRhDDKxIDHI5c2tL02KBMYQQeY8KAt+PiJ3zHmQyAiVyGgw4wtV0nbOCWKOWK7eLp1fcQuCbIbPxDaH2SCbIrst83gu82eDOnjl/1bVGY7vOEjZydpymB1cOxlvB8BZjxKRRBwjnSX16/gC/UlA9YD7PBwAAAABJRU5ErkJggg=="},
-    {"id":"flag-pg","name":"Papua New Guinea","group":"Flags","base":"#670813","dark":"#38040a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX46Jv+3RX80Bbmt0HEgEDYOSLZEijPFCbOEiY4NzjRESfOESbMESbEESS5DyPMCSeHCRkbBQcDAQICAgIBAQEBAAAAAQAAAACSf3k1AAACQElEQVR42o2U2XrjIAxGBRYVDkwZx2T8/m86Yg1bWvvrcnP8Cx0kw3G9rjsPfN8k4evv9bwFmse9SLBf368ZPBeJdlHc+/OcwcefqfixXyMJJkZ2oL8OQJxBJrtIf+0IsA/njODj+9mQHPgBHPsJpfdVaX6KTJ9BzvP1tQasMquW2jSb8k1iLl61+Cp+z4ctYJCZtPj+hnbAiGYwRP4bu/XBFACEiApGmYO/cIoFGGSW0qk8dzGXTv3UZk7+d0ZiaKbIfAaOT8ZYiOe/g54i079iq7hz9rUfk/BO5nXm7v3iCt8y+YY8c8C5HdmCZTK59IfpMa3MV2zVH5f/CcyTeayWy5hFP977n8E8mf76LdGs13yVaD98YwZQL9d8ArVxizWfQXJWkR3XfAa1Iym10cOaT6C2JMWmP/VTQU0OhZRkdbPmK5CUkVJI4o6WMqEWRq4sNvokE4oYI5USEl0svZAJVc0mwxmRnDYrmRkky26Y419t9PzNzCDfiFIJlAJT5CgzJTqU5cng1A/E86F4g1sCR5kQrk4J8SalcrSYzATituXi4ZXlZEKcBkecGkFEKUpkJzN1TQVkSG1IyppRZrkZp1JpdM4ZQtKjzGYo2KPge+S6hJaU053M95i5QEqFyjlEF19o+4FmEcLdbBuzmw2g7mRCuzKkuA8+rFJY76fIhH4J2RNvGFtNk94U7/eaeHSIce0y95Y5fSkCHn/6b+YSNItv5h0wyfwdzP3cAJPMO2CUeSsxFL8HssxbYIj8D1vbmsrBCGeXAAAAAElFTkSuQmCC"},
-    {"id":"flag-ws","name":"Samoa","group":"Flags","base":"#901b43","dark":"#4f0e24","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEWrudU2V5kFL4EBLIAFK34BK4ABK38AK4EAK4AAK38AK37FFCzEEivDEitXIFkLKnsLKnoLKXoBKX4AHnfSESXRESXOESbNESbCfOsnAAAA3klEQVR42u2UwRKCMAxEmyxGUBk0Ffz/PzXWAw6EUr146d4686Y7Lw2Ebhlpr/34mJYJFfwPqEARCNZYAnIkIi65kUKgiF0QpWCq5lQNZEAThqi+7ZVx80ETNkbSeKBEMQ4u+CncIVIgGvq7d+Psge5kBzudxywoYs3b4FzdDMq56iQDvG4j7bZl0nigKi8wIjOetywzGhbkB27tpqDQ084TJlmKLLtvncyLFvdjb3f2cf4S6p/iN1BW2QDbZQ5Hfx+vqwy3iwf261zWmIGjk8kDH05ccCpMBStYwe/AJwjTr/J9qw2ZAAAAAElFTkSuQmCC"},
-    {"id":"flag-to","name":"Tonga","group":"Flags","base":"#d03e3e","dark":"#722222","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/v7//f3+/f3++vr9+Pj88fH66+vrq6vgf3/YXl7NMjLHGRnEDg7CBgbCBATCAwPBAQHBAADAAAC/AAC9AAC8AAD4d/vjAAAAuElEQVR42u2UbQuDIBRGr21rmTrztf//T3e1jaAsN5IYw9OXe+nwwKMRwBIC94fVZgn8o0giJRObK9JkxRtQwbmgOOTEfpRy7PdFLIGil9KjGBodTsQe7VtssdKGOPXgwmpt40Ch2xAxzDkbFutciN0UvVQqvtFKhUY7ifNeIJFAR/Fhfhg8i+Np5/hF4iS+7jojxkahBzn9C//xH8BlxdFElkCaNeATmJQ4JEiK5kOqWMUqVrGg+AQoE5c79JJLkAAAAABJRU5ErkJggg=="}
+    {"id":"flag-us","name":"United States","group":"Flags","base":"#a5718d","dark":"#5a3e4d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9/v729Pbo2uHqxc+zobXRkqevlau/aIVea423PGC2JkyzG0SyFj+9EjuxFD6xDzqwBzJtRGsoRG+iCTQTOWcLMGACHlMxyMd8AAABqklEQVR42rWU647CQAiFx95G1K22FHj/N13m0moydMMP9wummkwZOAcMLJyjPlLc50dLYOQc+qEaJweBBFAABIE1CGibny2BR5QIKdLZKBRpW15Lg2bEmrEk1YPr1SDk8lKFSDn029gbBBaIgqNIJIk5M/Xh0rIf5Het2AcLvWyH8tWEnX3wkCc3IxwxDgZZnrHIk2vlCdebwYc8WDICrfNPS2BCSKGO1Hd4WxZLcIFx77qUwNv8aqnyxKxjKYGvtjNFmA+NzpyJWCciZ1avsb90Lbs8cMgTzwXXbutkkE4PpoyW1wRJG31gegHSoE0GpWvS6Ukl5HLpxJlkB0XmY8x0Z8xV+NQmoTtjO5MywT49WsVE692gWS6ezpqp3ZYKIF09nOxMGS9VaB83exWoTI/wmLv+Y2e4eFzulyT40JlXI1Een8NFimNsCfTuOs+l/rad2Q/GOmY4nAmO2jcJopCuS4rTnTn+SAtCN/NqaIkWoXcSvo/76slJuDsJi5PwdBJuTvzNXJz4Be+c+J25OgkvJ35nfpz4nRmc/MMquL3+vjPfX4WHE/fBX0KzZQkTdI+LAAAAAElFTkSuQmCC"},
+    {"id":"flag-gb","name":"United Kingdom","group":"Flags","base":"#af7591","dark":"#60404f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////78///8+/zm4OjGs8XWlqfHhJqnT3BFTYQSK2/JFTLJFDLIEjDIES/IDy3GAB3CAx9PF08BImkBIWoBIWkBHmcAEF3+Q8FDAAACwUlEQVR42q1W7ZKDIAwMQozCUXW8wvu/6W2i1rb2wx+X6XQqbpNsIBsoxBrn62pz7akdf37Glvp6W/0FxJGXWOf5E3Cea+RADZbKZ2CpvRPyFPpb8FfAOdY+tImA5L5e53fA+QpcSCOAruFS3gNL5dCNEzFcOq41vgbGCpxMY0ddIL8Qmo/AWYl44BLTRRp3I3QAgohv05jZ05jaZiEEl09AVLDXBLN4ogy36pO1ms9AEPEg0nkANFGkiR3SNB+ARlgGe4/sumkSQ4JQvAfGopU2IohMWsxBSAlh78sOxL+iZ7xsvW4f9YGzEoJzjvUeqEcBCVq40FMVLxekodTlMbSAyLARoFr25yD3wM2Ds1iETMJdhB245eTAAwmT1i4g58ly5h3IG0sX9HRRhVkVsjSA8gbEEbQwTv0BQxFWUP+UuuC0XivQSU52YBzH2MdIIszCLjCjL5xzC1DIFho8e1YEFkLw+JB9q4kB9UlLBjNAoIOtob/bO2D7bN2U89Qdlik9Wx5g+bBM46NN43AZ8MGPR6N8MPN4MLocTIHH1fPA4aSdB/5/jqfLc7rgp7fw9KH4//O4tgKMGvu1tsLWBLS1wtJc0HHXLA0maxeir2zBrc1lvciuUQFMWdweGp2vTey5aEurAJTe+lw1vQ0bEEF8IxkKAqFQAbCBA90gSGsK95KiKmY6GlSmKao/co1p/6NImb6pcqvEEuRShxcE7QKde5A9Q3bQcC+lqpDuz09CSlqy1QPdRThKMyRly4lMeVsQYX8Ue7xcWar2QD7TUoXj+PBLuGkbNZDWwK8G0koAkgrfvkOC/t2Is3mONBEZ5QeRt0NTqYMQBFW1378fw0qokYsREf9psJMdGLIR8/mq4LQwZJWuny4fxeY5aTG/XWdsDqf2zAVJJ6o7c+XCzUyPwvdLHHbIYe9/P18LZz0efzj6a1UbnosEAAAAAElFTkSuQmCC"},
+    {"id":"flag-ca","name":"Canada","group":"Flags","base":"#ff0000","dark":"#8c0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz/+/v/+fn/9/f/8fH/29v/ubn/mZn/iYn/gID/f3//cnL/V1f/Pj7/Kir/Cwv/BAT/AwP/AgL/AQH/AABt2Wt+AAACPElEQVR42sWWi27kIAxFbUgChJnwCvH//+leZqbdaUse0lZaCyUEjowNtglJkyI3GqgjA90w2YQ6IPN/Ay/baMwlkNm5z8WPwIHu97ePXVAPFAIN+hTkYUppGvgMZEU2Z0uKT8DJkFtXR2Y6A2czi+BxAiqObhFZXIQNR+BAMSaRFOPH9y4YpIqsEk5ATctjQBbSh+BIvmCiFI/uoTM0Y120mfadURPm1AfY+pPqgVhKj5Zcc6aKIzvqZsp38N5AZTxZ2QTNkjeqgfcfoLKOpmTtY7xYmyZyVnVAcsE68SbLtkk2XpwNjrpgTlGiSVKrJINuyl2QbUYnu9jA6DLms+UOqE2qK87uqTHIutZkdAccVawF1j1txLPUqHpeT4iH0jbxKRUfAYMdkG/tUP7KKjfugq9j3trA9jrwHjiaZavvGuu2mJ823ojnXOSLlDxzJygQDmV757aC0OgEhcZhfHMmdvaxhdn8RSUUzp0wA8jtmN98wYFzD0Rd8u9rr+JbxeqlAtkkn44XSahA/eQam8qXlVtTOO5koW4q14+FoVDvgDzQUiqCB+FTC8ou7+W1YqjcHgKFrUztgKyHuOYCyWt41NK9SqERky8Jj1KxpxH52gpPKz/I1n2N2MmSgg9oqVhSB6CL3pFD89EdgLjdLKo8wAmd07twnOfx/C5UA3IHuTKoY5AVUhngqJ430j7IcMF7PJjPbNQN1Beu4d8HMXe7crHjvSyXQN2258rSTNYS/+5/z2VQqX/5N/sDPPB/el1GJ40AAAAASUVORK5CYII="},
+    {"id":"flag-mx","name":"Mexico","group":"Flags","base":"#673c36","dark":"#38211d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+///+/v37/f36/v3++/vz8Ojf18S+wKifnoFEjHLmh5HmhpCjgFpWg2oDakoAaEfPFSrOESZ8UjLKABdjOyAAYD1nVfqiAAABGUlEQVR42u3VwVbEIAwF0JQgeUk1Myri//+pQY+zk7B0Udb3AC+hKb0+1v3zrFTodzV6/nh7fyy64AW34LELmfcgt8ob8JjbbcHYse0czSQG4iOHDe6gDFJrMB9GZQ0Pms5HF96DQ7MwxFDrY3gGuQQcASWBVUTjir2DlpAZwA/k5I5QePc+sh2bqPZhlhxdBG2GdnQIvfwN42DBrDdcdQ0BjdTDFUtYojgWsXtXYAkb9ERUMnaUZZiqMDvNVHUJn6qJ3u43M6xhpbibnuftjDqtoURcc5tZlrBQXM9cm8qxbiFFCp1VbJy8nui1RmrU7OHS7J4p5Z+rRBOj2imMYQLES+eNIVXr1tj7nnllZ+xxrHL9Zy74r+EXez+AHIROqAkAAAAASUVORK5CYII="},
+    {"id":"flag-br","name":"Brazil","group":"Flags","base":"#01943f","dark":"#005122","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+1AD+zgH/ywD4zAP9yQLzxwfBuyZUojQIlT8DlT8BlEAAlT8AlEEAlEAAlD8nkUQAkkMAj0Vsa2VGO4E3LYIxJ4ErIoMkGYcfoN4RAAACZElEQVR42r2W25aDIAxFQW5C64hy+/8/nRNsdRSnw9Ow+tS114lJTgJs6jzsX0DnOkFr+0BnresBrV2WG03W6vl59q0mawW91r6VZG1go5RpgzegHxXnavR/gCTIh4G3kmfQfnmjuMLP+C/7CUTgQeIMTXB24fTA6hn0hWSnHnsjuVA4gkvjTz3/CY5+VpLpNYRVM6lmP96DFJiDi6VEkPwc/ADdRBmLteSUclkFZT65G3BcZmSi4wZGjXzmZWxBeEEzoUKJMaUUS1CC6fkIznbTLEZAEHLbKZAUaJA7g25cqCUMX5gTacayMmrQMrqfoKOMmZAilAyUZHNgEsHHtzXZ7gUxSK4DTi6lfoBisga3B2jdYjQXANd6Yi6IjaILrs3i7AHWwMMw6O2sIWb6SCiyd9kJHOF+NBc23AQJLamCaD3mYtzAx5MyJkGx4gNjIDKUsnL6izJ/PjaQ3A+9YVAISakQSiWn/yTNRQWdQ+sqyFWg9uVKrikqXkG0EoZjyMTwTXADY4RsJSsIkhvk04Ih1XIj9Qt4DR2phfCZXi+hT8nkLThokC/wncxRHskxBRQ8wBVwpJDn8uwFlwxgyhFgTqEt+GtaKphi2GyWMWFNC3dTMI2+UDoZYLwxxdtmZHBIopCUkW5tthuXhYJ0qEA1cmvc6bGPwivvEG9H4RgumpmaeL4frsu4xhB/G9fLAkCvf1sAk3t6I2ilFPLkh5VyLKmcPy6pGryuPRqbT2uvf5F2r+bXLUPLnn9e9pOd0CDEFn9dH90XUv8V139pdl/D/Rd791Oh//HR/5zpfyD90yPuG1phdvHdfVjyAAAAAElFTkSuQmCC"},
+    {"id":"flag-ar","name":"Argentina","group":"Flags","base":"#a1c7e9","dark":"#586d80","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////79/////v78/v/9+/j3/P/2+f31+f3w7OXK3/TK3/PK3/Lbw5uEtuOEtuKEteJ3ruB0rN9zrN9zrN7ZmyxmpNtlotnWnr6NAAAAq0lEQVR42u2U2w6DIBBEBy2t1NKr1v//064x6QMDYdInm3Di0+QEBHYXTxE0sYl7Eh8ieDHTlAnxZpYlE+JGXA1OMaZczgalI04pw3Gwj2IwPgSPKs68GHPmIaEzz8wuzXnJTXTVvW3neY7CX3rzzKyJPcImBjhV7PcqOvUw8vWs4nrhglh8wl+L4ltm9aooFa7cCtxGhebixrzn21UeAPJIkYdUG/ZN/EfxAw+3g7FUMM3pAAAAAElFTkSuQmCC"},
+    {"id":"flag-cl","name":"Chile","group":"Flags","base":"#ad6075","dark":"#5f3440","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+/////v7//v3//f38/f7039+zv+CbbI0ENaGNLUwCMqAAMqsAM6AAMqAAMp8ALp/nKBPaKRzZKBvYHQ+cKUAAJJqqyHbDAAAA0ElEQVR42u3TQW/CMAyG4QDDcT55ph4w//9/utBLu0mWfZjEpa9yfJrUVdNuW3Bu1KLeDrUKUYWm1R2XEpQFUoEKGRBUdnSGawrV/AVdM7gA4AFYAtXATJ05hQI+04lGBucMg4g4PXo9mzryYdbP0t1KkK4wyaAI+ujDkcL5jsYFCMdYV2HqaVEYRs1gpoXfzOadqcAb8Fr/dV2XrQlPdAlqsjXhhT6C/sBrDD93Gbdz+I7Y5dzD2ve+e1z72veMa78ee8S1e7EDHvCAB3wH/AHP0nmmssiNngAAAABJRU5ErkJggg=="},
+    {"id":"flag-co","name":"Colombia","group":"Flags","base":"#b1762d","dark":"#614018","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAP1BMVEX/1gD9zwH/zQD9zQH9ywHJrBw1UWrVDijKDy3IEC7GEC+fFkEqKXQCMIcCLokBMoUBMYgBMIYAMo0AMIcAJ4/7L4qbAAAAUElEQVR42u3QNw6AAADDQNN75/9v5Ql4RCg3WxlCKZEwYcKE72EtUUkUEloj0UrcEqvEIrFJXNK/wkPyh+8Sp8QsMUl0Er3EIDFKfjHhR8MHHj5JSXVFftoAAAAASUVORK5CYII="},
+    {"id":"flag-pe","name":"Peru","group":"Flags","base":"#d91023","dark":"#770813","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAElBMVEX//////PzxqrDZEybZECPXAxfYnS10AAAAK0lEQVR42u3IsQEAEBAEsLDAa2xkXyPSKoxwKdMWnNoHY9aA7iOZTCaTrwtiYQPEPQdZVwAAAABJRU5ErkJggg=="},
+    {"id":"flag-fr","name":"France","group":"Flags","base":"#671b3d","dark":"#380e21","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX////+/Pz8/P2nssLtqrECKVYAJlTPFCnOESbMBBoAGksSZ9KtAAAALElEQVR42mNMY2BgYPhvF/+PgYFBwFJfgIGBgYGJAQsYFRwVHBUcFRwVRAYAxLYECNBOzqgAAAAASUVORK5CYII="},
+    {"id":"flag-de","name":"Germany","group":"Flags","base":"#9f4500","dark":"#572500","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAPFBMVEX/5gD/zwD/zgD+zgD+yAD6uQDpTQDeDQDeBADtAADgAADdAADbAADYAADXAACKAAAiAAAFAAABAAAAAADmRUjQAAAATklEQVR42u3Nxw2AUADDUNM7n7L/rqzgEwIp72wl3BIJE34pPCUuyV8fEkVik5gkZoldYpES/j8cJb+4SgwSvUQnoTUSrUQlUUsJE74QPuk/aXnAgaxJAAAAAElFTkSuQmCC"},
+    {"id":"flag-it","name":"Italy","group":"Flags","base":"#675e3e","dark":"#383322","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX////+/f38/v2n2L3ttLgCk0gAkkbPLjrOKzcAjDzMICzSLIe9AAAALElEQVR42mNMY2BgYPivl/+PgYFBwEpPgIGBgYGJAQsYFRwVHBUcFRwVRAYAxKcECPsW1ecAAAAASUVORK5CYII="},
+    {"id":"flag-es","name":"Spain","group":"Flags","base":"#d3690c","dark":"#743906","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/ywD+xwD8wwP7vwD8vgH3wAf8vQD6vQD3vQT6uwD2uwTrnQXYph/MkCGxbiq9OBSaQiSXLB2tFxmaFiGtFRmtExmpCxqgDRwgdRLjAAABQ0lEQVR42u2VyXIDIQxEWYcBLREhy///aTRTcWxXmeUWH9w3al41SKAe87Eo8wKfFXxf1Lrj56LM16LM26IMLMrYW92v7j/5G6Xdd2XSn3IouIWcHsvkq/ZIruSObhw9IkUMPcfrzhGZKeYpGApLFSzbBMwWW2vfErc8Br2BWqVJDBMwg2ORyq74EZgdcCARASCbx6AAV2EENkNQa6bWtD80cQzI0CoTI7mJI1GtzIw4BfkEeQJa0ns5tmYuD8kLaLSJeoPKCdgR6Ij1jKclDB0tKNhOyxJGZzQgh2OtJOCnjifIY9CD9lGrqURlBKYU8RfENOyjP25G9D1SZxquZ9RihJv2J26jcbWkZQgL8jEM/XHNDvU56COLxPtjx0tk7CW5vURXSidS/kLokKaU6QTVeuwtB+lyNC+H/T/+kF7gk4I/YG+KM+OsGEEAAAAASUVORK5CYII="},
+    {"id":"flag-pt","name":"Portugal","group":"Flags","base":"#7f3300","dark":"#451c00","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXt7rnYsiXBvD2TqTPefCOUgxUbcAUCZwAAZwACZgAAZgDtTCbxKxDsEgb9BAL+AgH+AQDbTREyXgcCZQABXwH/AAL/AAD5AAJUKks3AAABc0lEQVR42u2VzY7CMAyE48RJafNXp6V9/zfdKbDariiGAydExPHT2B6bqRn2bzqFvIzL0TNf8MPALuRa3wh2wzyvSykvKIaW8vmwyz3Yzc0RMTR1sJsDOJB5qSrYT56aFyGpKghB8qcQs1AaqwpCsPlYMvGigP3QWRbxEiPTwXrMv8qSBD8muZc0+8osq8gIkM8PwX6YYIxk5gyQyl3tPzCQlWiNsVGOmjS7Fm2KBi8mGHTXpNm1aPMVzIVFBelXMQEsj0FPwhdQ+Ano2W4gM4w8K6Vd8NZY44jjgZH7Hpuwc8ZJlO0oFdDdpk5YTR21YX6nJlZL+3ZVxFUIq1PPV0XsWzR7GuxJGyhslRVuR+H85jhctMpR9CecWcONCWYmWh+CqO3I87qWFSCP2oU3cpTOJUJQFLAfeguptLmt/rkuuwkIgJyOKu/BKVCbgmwBUKsaKfMlUnBjtbwnpG7k89hDnL0YpJjn5Wh+91fh+xn+aPAH6lScyhAgHpkAAAAASUVORK5CYII="},
+    {"id":"flag-nl","name":"Netherlands","group":"Flags","base":"#997490","dark":"#543f4f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAANlBMVEX//////v/++/v7+/zv8vf57vCpuNLgpqw7W5kmS44hRosgRou3NkGwIS2uHCiuGyimBRMLM4BHvYsHAAAAS0lEQVR42u3NyQ2AQADDQHOznEv/zdKCHwghkXlbCYdEwoQvhKfELvnFKrFJTBKDxPNaifiPTqKR/HUvMUrMEpfEKlEkFilhwi+FNyMdVBGrF506AAAAAElFTkSuQmCC"},
+    {"id":"flag-be","name":"Belgium","group":"Flags","base":"#771920","dark":"#410d11","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX/5yj+5SP92iX91yX61iT5oS6mkxnvNUDvM0DuKUICAgAAAADdoQZXAAAALElEQVR42mPczcDAwPD/j58cAwMDv4a8AAMDAwMTAxYwKjgqOCo4KjgqiAwAyYIECHIYG6IAAAAASUVORK5CYII="},
+    {"id":"flag-ch","name":"Switzerland","group":"Flags","base":"#ff3030","dark":"#8c1a1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz/+vr/+Pj/8PD/yMj/t7f/sbH/mpr/jY3/ior/WFj/TU3/Skr/Li7/Bwf/BQX/BAT/AwP/AgL/AQH/AABOjbmKAAAA+klEQVR42u2W2w7CIAxAW4qX3efY2P//qY1OQBDt1Iclep7IepIC69rBLAR+XrQJGdGcIsynqSdjxgBjpgci78f2bURvZ7dPJ46zbY7FHcfGzmMi8sZLIk0OXpZ8wIciROTEmvQuQFOdEStErXBBacQqJwIon5eXT0TCm4e0HdGVyjCk4jC4cFgUdSzWmep5LnYLbdcVfHle5HssLo+vwMGz57C/cF7ugyD4atEqLgqlfTWBGOXBOIZB0KcmSsUgCN9HnFp8mPWpX124+BWKi+L79bj2U9j0d/1Wk5K2PXEjFbdmWbMXjw/pQBKPuFVDUzyGxYP9/4OUcAbY4I+9OMb39AAAAABJRU5ErkJggg=="},
+    {"id":"flag-at","name":"Austria","group":"Flags","base":"#da5f73","dark":"#77343f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAG1BMVEX////++/v77vDqo67OLEbKFjPIEC7IDy7CABlmht+UAAAAQElEQVR42mNMY8AETAyjgmQKsghiE7yHTVCJWO2MLthUvidWkHjAKMgwCqgYIIxERzF2QeLjnfgE9n40w1JTEACGZQeoPLM+FAAAAABJRU5ErkJggg=="},
+    {"id":"flag-se","name":"Sweden","group":"Flags","base":"#326a76","dark":"#1b3a40","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/1QD/1AD/0wD/zwD+ywH+ywD9ygH8ygL5ygP6yQP3yASOlUJ/j0pvh1IFU5EEVJABU5IAUpMATpcATJkHS5wASp0ASZ4ARKQbNrQgAAAAmUlEQVR42u3UzQ6EIAxG0SoqoiiCP7z/m844JEwXXXwmLnvWN4RAgWIVLt841/grRAFpqKGGv3CrwlnCM2wCPFz/jhIeq4T2KuUS5rQLKFUxe3KOfI5JQAszG2vNvIhoYmz/ZScRtYy5Q9OKaGTKiqOIBqa7w24Q4WEPwsP39wgfD3zg8BXCQwGPGTy48FN4/xXqt6ehho/CDz15iTkOJ9y6AAAAAElFTkSuQmCC"},
+    {"id":"flag-no","name":"Norway","group":"Flags","base":"#ab2b4d","dark":"#5e172a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///8/P3/+/r7+vvqytO6v8+yvM2lrsNWY4u+P1y+IEAJK2MFJF8EFFIEE1IBGVUAE1EAEVC6DjG6DC+5CSy4BCi3ACPiNVhjAAAArElEQVR42u3U2w7CIAwG4LoDCKOMDQbv/6YGZUKymjTxTvmu/7QBWiAUPi6jcLjdQScfrqAHe/C3g/5Ug9ETqIqRrHgUoWkdjitIb2dwSRTQ1Shz8KZJMFfDMzjMJGi9Wn8wVaXiRAJZCbWhU0KSQDWMQ2cUDWzDIaJdLQn2Rg5uOw1MAzND4wfZrdmHYV8P+8LZT8geCvaYsQeXvQrs5WKv6zcfQP9Ie/APgw+IpZmxHKQyewAAAABJRU5ErkJggg=="},
+    {"id":"flag-fi","name":"Finland","group":"Flags","base":"#bac6d6","dark":"#666c75","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v/+/v75+vv09/ns8PXV3+iBl7U5VognSn8INnADM24DMm4RMW4CMW0CL2wAMGwAL2wAL2sALmsAKWcAJmYAHF4AG16UoQ5tAAAAnUlEQVR42u3USxeCIBCG4a/ACxc1GrX//08jJWgx1bQ1npWLl8M5OAAkZzRmHoNfeo0TPqhhDY8ZqmwLx6VvFOdliU6hwhc6bf0mbIs9NC0LXWEpbj2bjoWhmEJ09QML69NtpUd4ofjFgM1c2EyWBZf5FDoWqNjDQCwEoWOF4uMRH7j4F4qHQjxm4sEVXwXx5RJf158fgPqQ1vC/wztfH0DxS+FzPwAAAABJRU5ErkJggg=="},
+    {"id":"flag-dk","name":"Denmark","group":"Flags","base":"#cf324b","dark":"#711b29","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz+/Pz77vHvt8DpoKzaXXLNJkLMHzzLHDnJFjPJFDLJFDHIEjDIES/IEC7IEC3HCynFAiHEACDEAB7BABR1tXD6AAAAjUlEQVR42u3Uyw7CIBCF4TOArbZgr7bv/6Zqm4wsZnEWGjfzLckfSGACJjUstwsSrut9MsBDDz38UTgqDcto4MOi8nyGSy4GbOqxD0e4r5sBveryuePc9Qa0lSZBpGlNSB8RL5JCsoAmlXAsBLEg1t5htPEhfTSNvh76wuknpIeCHrPvT7h/KR56+OfwCfo9gfnWGH2NAAAAAElFTkSuQmCC"},
+    {"id":"flag-is","name":"Iceland","group":"Flags","base":"#365d9a","dark":"#1d3354","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/+vru6u++1Of6yMydvNnmhpNUhbgJV54FVZ0DU50CUp0CUpzcMEbdJz3dITjcHTTbGTDaGTHZFzDZCiPZCSIJTpkBUZwARpQnMwWXAAAAsElEQVR42u3UzQ6DIBBG0W+gClYUqkXf/02LiQKJYzLrhrNw441E/jCehi0qvQSH127HuwEtbOF/h9tpLOGw3b1hs0hnaCwD5mJNDjnYi2toFmKWw8hBX5D+pFD1LKgCOgRHpFioHV8kPKCKnheniYeuNgfXPUCoeO9nH3hYi++ayvRkYaqlcHogD8VDi39GPD3iCRcvoXhTiLeZeOOKj4L4cImPq/gCaBdpC1t4vP4B8Bptm2CX5y8AAAAASUVORK5CYII="},
+    {"id":"flag-ie","name":"Ireland","group":"Flags","base":"#8a9150","dark":"#4b4f2c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX//////v3/sH7/ikH/iD7/gTL9/v5kvJYanWUWm2IHlFhPft7nAAAAK0lEQVR42u3IMQEAEAAEwKMAi3xyqWphNYjwN15ZOG1u0EfrqD6SyWQy+bpm3APE0YLhDAAAAABJRU5ErkJggg=="},
+    {"id":"flag-pl","name":"Poland","group":"Flags","base":"#ed899d","dark":"#824b56","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAHlBMVEX//////v7//f340tnjQmLcFj7cFT3cFDzbEjvZAi6VvchdAAAAMUlEQVR42mNgGAWjgGTAKIhFkAWbIBPxZhoTayZLKDbB99gE7xGtUolYx48KjgrCAQBOUQPurvQvvQAAAABJRU5ErkJggg=="},
+    {"id":"flag-ua","name":"Ukraine","group":"Flags","base":"#7f985d","dark":"#455333","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX/3AD/1QD91gH+1AH91AHKuyc2dZMCXLsCXLkAW7sCWr4AVMbLvdgtAAAANUlEQVR42mOcyYAJmBhGBUcF8QmyvCda0BiboCA2wdXEmokVMCph065ErJmMgqNRPCpIsiAAH/wGJXzfVD8AAAAASUVORK5CYII="},
+    {"id":"flag-cz","name":"Czechia","group":"Flags","base":"#886a85","dark":"#4a3a49","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f39/f74+fvs0NV3k7QOS4SqRlkOR4AURX0RRX4PRX/YGB7YFBrXFBrjEBPWEhjUBwzEGCJTNV0WRHwJP3oANHMVijucAAABLUlEQVR42o3QUZaDIBBEUdSISifRmQjuf6dB0AgIdPX3PZY80YtHI5CTvegguMkOhMqOI1Bt8gGNq6eR0HtIbQM0TlbKDhgnImOQmBYqg8Qk8uMQJAPEdFADMR1UxMckL/mYdEobs0EgG5N+kolJFIxDkIt5QSbmBZmYFMhqTIpkJWYEazEpluWYROk4BH3MJnMpdDHbpr1dCl3MruWh/UvdI//oxvvMZeC0vsb73aAe9Oc/c/d/nNblL3PiPvxZ5syJ1GnrXgAc1uU981+0Lj+cQDXpseBiWB6O4Z6w9MEI7glnABYTJtAnfAOw8pIQVhJGsJYwgszwD1YThrCaMID1hBdkEgaQe8kBuYQnZBOeEBneIZ/wgHxCD4GEHg6KTXhA5CU7xIYtHDE3fwFmzlhBqgIm6wAAAABJRU5ErkJggg=="},
+    {"id":"flag-ro","name":"Romania","group":"Flags","base":"#671e52","dark":"#38102d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJ1BMVEX/3hX/3A/80Rb7zhb5zhimmDntkBsCLX4AK3/PFCbOESbLBicAIYWccXLxAAAALElEQVR42mPsYGBgYPhv58/HwMDAZ60vwMDAwMDEgAWMCo4KjgqOCo4KIgMAP8YDKkx42ikAAAAASUVORK5CYII="},
+    {"id":"flag-hu","name":"Hungary","group":"Flags","base":"#b08681","dark":"#604946","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAMFBMVEX////++/v7/Pvu8u/66+ywwrTqo6pZfmJLc1RHcFDTPkzPLj7OKTlHb1A2YkDKFSZ2lKHxAAAASElEQVR42mM8w4AJmBhGBakpyPIem6AgFkHG/9hUrsYmuAeb4D0GSgCjIMMoQAkQJcq0G2OLIyViBRnfEZ2WVhObwEbzJnUFATpECMItx+LpAAAAAElFTkSuQmCC"},
+    {"id":"flag-gr","name":"Greece","group":"Flags","base":"#689acc","dark":"#395470","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v/7/P75+/32+fzr8vnm7/fj7PW80+mdvd+CrNVQisUnb7cXZbMTYrEOXq8NX68NXq8MXq8MXa8EV6sBVasAUKgATqdIRT2+AAABTElEQVR42p3U2XKEIBAF0OvCuCD0KC7//6dBdCqRyiVdOS/wcEuK7kbM8yzrZNC5IHMBsmBg8M8vimOeQVlWJguGnXkGg1jmEYybgcmCtmUgIv4T9KsFlQUbJj+aB+PNt+MMhn2LG360994F26KbvHNiOwbp7n0Dc1WB1/Gpi+f/Lgv2G+31Vc4KVVp7T6enuqS1Rh/oPGZHHwyuy9do0tpPDNLdxxavMW349JwFF2s+BTcMzhqlFvqzhYXpiS/xHopVZLM1c/U6BcW7tRB8jNlWODoG33fwHYMvJn9cI5P/KahHcCn9AH4+rrilUnmWFPRF1+Ny5+M69pLz6O9bFyDdfWjj4xqLkKppalTmVQS1u+dNU5fdwfi4/gqqGSUMSpiUcChhVoJTwqqETQlWCZ2SvoWNkj6o1irpp0ddx11J32v19KjnMSipv/gFAN1sZM3xZDoAAAAASUVORK5CYII="},
+    {"id":"flag-tr","name":"Turkey","group":"Flags","base":"#e30a17","dark":"#7c050c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v7++Pn85OX3ur3yjJLsVV3pQEnmJC/jEB3jDhvjDRrjDBnjCxjjDBbjChjjChfjChbjCRbjBxTiBRDhAAvgAARXLC5DAAABjklEQVR42u2VW2+DMAyFM0LutjvqXP7/P50p67R1ECJtL5WKxBMf5ySxfaKWwUe9wCcAeUF5z0FKSAADIEZiiKcgp0tbnwTXPkhcU/Ch1IW6IMeSrZmNbwW6IOZkZ6WUcTVTD4TqhNNam1CwA1JORvSsc9bmnjVU/yZqvjVvRZI6oFXTHGopLfgChyDmOE/KtgrQSsB8Jd4HxVlPOpSIFEuMnAmPQHE2DeUzMucQOeIuSMWszlEMGZfqfa2VdkCSJSrlK9zXYaU+vANiCVrJEjeRVLwpIoo7YPVKzcAbSC1oJ6WE36DUT6r8KUhXAfUcH0p+BydlNi9akrda2Qfnb4p28yKOwmnX0h/B1RrGrM1nH/Y2M3w8wwc+XMKfTUHHTbGke5uRtFnutFmSbX81LuJx48putlGQX0rg41GQA7oNVzsbrnWn4m19Xsc1d8ZVDkgCQJ8HwCo5i6bUrh8pMtm38FGzq0znsWeMaxlOgnS5BemlvtNJNMMWzREGwh5ZAn/s+kD4zwvpdbE/J/gB3WyeCwiJphAAAAAASUVORK5CYII="},
+    {"id":"flag-jp","name":"Japan","group":"Flags","base":"#f7e2e6","dark":"#877c7e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3+/Pz9/Pz9+vv78PT01d3uvsrmorLWZX7KO1q+ETS9BjG9BTC9Ay+9AS65AiO9AC28AC28ACu5ACa4ACC1ABkREEQaAAABtklEQVR42u2V2ZKDIBBFEQbBpVkiy///6VyImcTEGDI185b7gJaeaugGbjP20X+p614SQkgpqsrzOd9x3u293wlRth8QdT8ahl4ppSE8egTciQqOM66GcVo1DgofHkiOWYUGNccQc8Ywg9WYWvIN1zGJaJRz8jGGEKNPOROiSsx1My9WrccZDKCwOLeEAkc/jxo58ivHwFFOloiMrTJ4tSWoxuzdJY8vrqbsLbllI0fW50nhd7fuB1Ojz87Ye9Aal/2o2HmPMPZjykQuLHcKjrCgsS+x6gKHOUV6wCpKMc1DXaYQCJiDtfsgvmeEBCWZ1FOmfa6QlCctC4ZMbNpZ4M8yk0U+kgmu52TdaXmik7Np1hzZ9INJtByIkhl6lAc19MegL7XE5k0+HoPRT9jIcxGPwVrKCpo2MIa/AQ2O+xn0reDrZKbhnfI0F7x1C5sPRfMxaz64L69CXK8Ca7tc5bryw+sKrmdcrE5WDcDCAG7YsJyKAZiSCW+ylO5iKU9NyqStSdVusNpeuNpeuNjebXdoNdKzNctHa5b31lwyEntmL3bbQlP7aG9Ib7S4N5pmcxv+6Nf6BlztUmGNCCWRAAAAAElFTkSuQmCC"},
+    {"id":"flag-kr","name":"South Korea","group":"Flags","base":"#d3d3d5","dark":"#747475","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v///v3+/v7+/f38/f78/Pz9+ff2+Pnk4uS4r7eBbX4KS58ASqkAR6QAR6AAR5/OMTzQLjrNLjrMLjrTJjGCNEUDL2+BSE5VAAADFUlEQVR42tWW23bjIAxFGe4IYrCD7f//0zkScR2nXU1eq4c2y2wLXeDISv0B8+YTynjl7Seg9UzbN04HEKOyb5xiHVROxodfSRu8SVnt+ZMY8w4wpfi7x5gSwEy05YQynStaP1VPqZQ3oqwSbft2gNpYazXMGmP0AQKgBH7fyWJBQOcfoPVeQINXaUd8CJP/cn801p6D1cKiJ+wLWe87OAG1Mg6Bi8XojARrPEhAAHNU8Z/SNmgVE83DCKzSwWr1LyqfdykPHPIOjNG8ivWMagDlmDzXe1M7KQfIOhUoA1vEGJ4zBeUsWo3NkyJxqIOL2HV9gPdBzhQdAsJuIXFueEm7RJ2X5jus3yVOREDJaW2Mj0nyt9rA37rcX2xZ4dOgZh4l8DhsQSnOYrg7jX3OpLDM7UBaJrg0ry8U9md2nZMLRq4CIrAo3yvYYQJStMxwM7lJfZmvFPLGvxkVRVmQBN8Ibb5lMkopFV0IreQDgi5F2talP4eHymxdarmuhF7ar6PZ135iy9K3LW8wjuA41j+BfStTaaUUdpvpC6S8A+x95HHHtuV2m26wsl3BMiHIZZRkEa6xlQqyX8DKe3QB1wX71tZqra1OIC9btzIC56MIDgFWtlauYMr1tu8bO5z7tt/qwAC2W9kvWbepcZJibXoG2xeI0xOJNzmstIMbIAquuODGGc1g/cnaVODQ8DEzxvGh4AK3IkVpJ1aLgJ5JPkIuoEClXqkB1oLbIMcMB9dFnbhhtb3sW5FZSTa6oeHs1VHh118MrxbCslwFuVxOB+I+XLmJuaD5YrG+8HXFNUctkSKXcbQEhtri1ls3rqsIAMQpIPPynAt3gGXJspJAAB6SglAj5Xrmgx8ZpeYBMyTlIVLQHrwGCX7UsrBIhYtIiezxzUUVgObR8MyYY5E0h+wdQopWQkzDQ0hTYBF1T0J6SjMeOXcqs3N+PH1I80XsIQaA2bwfE/IU+8v44McDPF49x8e3gWTEvg+ktyPOQMKSzMJ3wx95eZ6F78cwkscY/mCwGxn/n3wqyHfHxx8fH3/O/AH7D9UtR6/MYMv/AAAAAElFTkSuQmCC"},
+    {"id":"flag-in","name":"India","group":"Flags","base":"#ab9a71","dark":"#5e543e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////38//3+/fz6/Pv//vH7+/zr9PHv6u3wxbajw7i5obZYf4b/cS55b5YMbz4FajgEajgEajf/aCD/aB//WQl7XJoAWyMoQvbHAAAAz0lEQVR42u2S0Q6CMAxFL2GOSuNkovP//9QuxhjoGE00PO08DOgO3HQUsxE0sYkHiHfNPBeKP0Xnb2rxYQQXIzhrmAtFnBScEusqFJQEwi4uBaKQnNroF/ieEnWdLHK7YP0amEGU176e7CWYWcJ9VeswhIFDYrnIwzY9SMSURapmZ1FalsZ3xfEjjv8SzdHGZszHYz7w2i90S75DsdrQ2e8x8/sDuTW4wxqXj8epMkZNCIUirkbwNIJJEQVdLUVPUyn6pomxUEQ00sQmHiC+ACmig59A4zDrAAAAAElFTkSuQmCC"},
+    {"id":"flag-id","name":"Indonesia","group":"Flags","base":"#ff7f7f","dark":"#8c4545","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAFVBMVEX//////f3/ycn/NTX/AgL/AQH/AACimyTMAAAALklEQVR42mNMY8AETAyjgqOC+ARZ3hMriF27EhZBRmNizcQKGAUp8tEoGAVkAABVsAPn9HgivAAAAABJRU5ErkJggg=="},
+    {"id":"flag-ph","name":"Philippines","group":"Flags","base":"#ac86a4","dark":"#5e495a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v////7//vj+/v38/fn8+vP58NP96pz84Gb61kTKq5owRJsBOqwBOKgAOKwAOKjPGCrQESjOESbUDiHDFCzLBRgRLZoQA1PsAAAB9ElEQVR42o2W67LqIAyFA4QAvag0nvr+b3oCrY7ucosz/vrMSsIKCPNrvT0GAtzyGCIB5tdjDKRlSBzsoDggKfe6DYDgHI10DhgCmgFxoCko6Xxdu2AIFqXzx9qr0XtA6fzWBYkERLfc2yRokEDsHhAcgXnsbVDrnNLM7X5OEBTC0hQ/pUFjdkcHzEktzK0y3yCZRL7utyZoNHonYMuaZ4km+I54VlYaBdQKsW44wcB4ElB5l8ZeIxNIks47K9+2fkAnaLxzU7KRqYkf0kE+fnKgLZiKeHaEC2EKIQgIVlVslMdNYZJwBuVHSlbtvt4ukQ0BPoH2MFzeizJINoMkXtdSB9FSAqVp77O09x6PWc3rff0bArqMTZM0ZCCtrxVrLn+jBKKO/y5Rlo7PS1yaIUeOd77EZTzW2rnA8WXggHPkWM74fYSoXNxjMaOYInxMIbsYd66BaSKHzQzQvMcSx7/GpSS8cQ38WgUqF3g2o/WxXKnjnbkOvtdV5llNyD8XgKtz/HWlyGW689YD017NjYTvGtPlTC2O3xepbQt/QOwIf6Sx2XEGP8/H/myD+UFS4J7thHw8cXI97NyO9GiismVX/4JTAOs7nSRQHvbUMffi+Kuwb7ELIqUjif2MNp3xxgPSSZhHwJl5CJTJbEOg7PEIx/8BhXmJkkrJykUAAAAASUVORK5CYII="},
+    {"id":"flag-vn","name":"Vietnam","group":"Flags","base":"#ff0000","dark":"#8c0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//AD/9wD/8wD/7gD/6wD/6gD/5wD/4QD/xgD/sQD/lgD/egD/WAD/RwD/NAD/HAD/DgD/BwD/BQD/BAD/AwD/AgD/AQD/AABtc7bRAAABf0lEQVR42u2VzXKFIAyFI/+IgCCE93/Thul05ootumhXvSyAxWcgOYcI7eGAN/hnIOJvg4+PzvkRiC3Gho/AEB6BtW0bTffg0Zyj6Qm4ro/A0qyl6RZETMaka83hmkvUOl6zgevJQYhwPfsEYso5Zc+Yz32HNxK6ZXGPtF6XZZ2CJPIWvPeGMUNL8CfJ4TXfYCwNzbnuqw2vub9GrNGCZJxLyTmTYPf6fcRuBwFs6eDCQJytASeD5RWUlEJIqWDNJ7PBYEXDdAc1M4Mpz+VJVETRQUGlTJM6ktCGKSEUM6PcQ8Fz27igwbeWp8rUuuuetd5rnYMYNVeK64g3YAu8J8NDm4Ol+UVxrhY/OnIE0YFiTIG7A7vJrO1GKzd3JMh7gud3RNwN2JQsmIJtroziATEwvQ/9B8YnCGuqNa0QphKWtunQ+2PQ25DNCDpXCSjVuSmIhV7U0T+Ivszu2I74GYjIY1pHak746XXEmwZwnJafwa9Al753AS+b94/934EfUSDWBLMjHhcAAAAASUVORK5CYII="},
+    {"id":"flag-au","name":"Australia","group":"Flags","base":"#383d78","dark":"#1e2142","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//v7w+vzk4enlx9PCsMXWh556irD4UGqwS3EqQ4AVK3AFJWwDI2oCImoJIWgBIWkAIWrnETflASKEDDcAH2gAHGYAFmIAC1o+SjLCAAADMklEQVR42q2W2ZLjIAxFhY1xgxCOUyD+/0/n4nghPU5lHoau6vJyLLRcidBE5CpzjtXOz9nWmDlVNz2nUGTpFs0jWV8jnyAX9dM8j7/BdQWZNPIOsmiw8zqa3yA+JuNUDzDUxk1kYz6hKLKQm/DUeC07qIwnMw2uN5gBpuY4DV53sHq7zoZcyheYI7ZW3zxqAb1A3Lb4QunspaCR4mZigIkNTK59NiIPnUHvQqRakY21BeQA4t/aHKm1XqEUN/hCIQTe3o4jwBHfGOMSnp4WWR05JdfWME+GCCCyNSDitjifoCWrZLAGQwO9wHaBezwLe9gi2ZLL2PFcbetrneCS3QBw7dazv0mPIxj1zis9P60TlMKBy0fwsrgIF5Z/AZFylPD71i1Dmx6/BbPr8Wt6DnBPeEv0lnBcdAmX5aD3EhKK+AINiniVUOQEUf7kjIEsXlsTZOF4F0Vezn6AzKoftrcvmRnCN9B7fUn7FHATLoQK7hAuvFjtLtwS/GGytQKN89y1QvvMem1hFGePrkVzkdlMHF3YHHlOr+bKFl0X96iH5pRj1Q1UzAkDlydXFskMJZYd3AKxaPtjUqi2gOaJs+Rgyb/yLrR5FFTO2RM1NTfX8AtEIMhG6YZU3AKa00PkDCYvm+M1Yeyp+3n+OLjOjMwOP/po2vbpBbZ29Uhqi9CjHC1tgs299y3TmXmfVUzKuXILTDRzVtkUjcI8mspiLrx5mB0xkrD8XnE5ihz3YWEJ1uLeGjEeA+e82FWGAOj4aG+N4318U60UT/19Xj4tiRcYWfAXP4DlAhGg5/LJ6GVRigYX9P0o6JvrNBhKsqmE/AVEXD4MAQWRb2CwGKw2fAWXNA5mGNPyBVy4oifa+XmbnQvM0BZAX/kmGtT22lrQZTiRk9xtnfMJcuspaofizd5Z9AShD2MwsZzeFJF96hK+jSrnblwsGPZXrSWEkYbuwLpCURwfeoFVh3HU+je4H3HX0ehHj8L85eJ2ctnSg67ClxuwwGIHooer9zdBi2Iv7YTLofBtXWCiBwUSL/lx1wacuWuF9lNE8r0kMobU24N7iQnm2hv4uVlZln8C34T738A/mTSCkISgzLEAAAAASUVORK5CYII="},
+    {"id":"flag-nz","name":"New Zealand","group":"Flags","base":"#353974","dark":"#1d1f3f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+/v7s9fjt0tnIvM3We419h63ZSmDOKEJXTH8hN3gIKG4DI2sCImorIWABIWoBIWkBIWgAIWrKFDHFBSGSCCsDG2UAHWcADlydVgUFAAACq0lEQVR42tWVyZbcIAxFZYwwg7pMuQL8/5/mifLUdU5Os8giUS8a42uh4YkiS8Qtppza7F5ublilxvZlY5X1ZuRmmkPLSXZQUm2enTOf4LIYmmOR06OUyG4z9AnaxU3EpcQdjO3JbrFkJK/fQLabnSbfyg6W5LFDE98dYklFAycT2g42P2/9jLs7BVvAST0hBsj9EVGHcncI75RamBdn4KKDOGDrn8XHzWME2FoLFodNrOCsIfdA2uUvl1AyhfAV2WqaGqOxTgOMIYR0gqVyrcRqZNEgAojFhIzVYj3IFDgITWpE0w7q+r13FDwV5MeRzGGz0aMvu4F2Abhctr2221N6njF65wu9brbdH8oBpuatb7T9ye4eGR5/BlfxwcvA0WuKUPZAMuujSn3QrSBanvmjPL0/ANej4FpxLXhfXAWX3p6Ev3cL0TY77yC6ebVQzj5CFCEyTc71zswGs2E5fr1FITmmXZddZni7WVb1wPnkNnvITFqIu4IpQrg0gzuESwaKDy09OuixeoMFnFkcn6OAz/qj6MHoScjyBjXAbfbncGkgLxyQkQkmnPfpIWSMAH06x7X5adKQa15z4sWH9zySpun42c4LoBRNaLFJXUJgz/dFQGQ26Pf7laJRLyi4avYEjXNQW00nmLImZFx8Ksg+7aD9ZVnf4q5zv5A12gWlmslCPQDRjh38+tKaohYVgxsCGixSFND3OT6vziDfqA/PUlPtIpSIxtS+KqXslxolqcdH6/k/5Vz31bEHUI47QeTYTWlP4dqiy8+3e04+d2kdtH8elL8O5jFQHuUhQx61kQMglOFLGQAzZizWn0HMIm7c8DOo87DwGIjpHQD1vth8HEgGs+bwqzAAViRTRwqe2fNQC7OvYx4l1jgmipLLmMz6r8KYbuW/GNffnhWBwq+GniwAAAAASUVORK5CYII="},
+    {"id":"flag-za","name":"South Africa","group":"Flags","base":"#4a4c46","dark":"#282926","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////y+PLW0pXkslWUoYAaf1FFcUgBeEoAeEkAd0oAd0kAcUPgQDXhPDPgPDHgPDDhMygpHksAFYkAFIkAE4kACIUAAQAAAAB63JlzAAABhklEQVR42pWW25aDIAxFo1CpwIxtqfr/fzrcqpUEyJznvXKaLVJBa303I8D4sL+tQAC1HGC0D7t0QKWNDCN/ehO1MrcBBtssBxVAZWL5YltgJLUaYWjuA7Oa48gplVf3gdv8Kff7LPVymIw69xH1chDTnEnZLAch/CZneVWmB4+RTZkeFOc+DZlghZCGIROeNpZ3ZcL+vJRXZcK+TX4kkrmUgW3fhEAycfzEfRFIpv0pE8DLyCQTB3ZPTkgmVe3JLcicv2XiRHDPMvUhEyeAgSzKiSTwKnOsgeXmkkgCS5k3nAO8jCSSwUNmBKl8wI/Mu66gJ5hkqi6YZSaQyP9BdnVeRvdArh62cO4j5B4K9jHjHlz2q4BfLvo3Eq/rC4e8AKYVh7xS1rd7lyEuqfG10tXltSc951AAKZTrSnAOkEJf/KbAQiHQxR5ECsniCBYKyeIIFgrpgQ6QQlcBGQoTyFCYwO9/t1dtkwAyFGawrzCBDIUHmD+5qgoPMH3ENYszaHqbOOf+AHNwdYhrfdEJAAAAAElFTkSuQmCC"},
+    {"id":"flag-eg","name":"Egypt","group":"Flags","base":"#995a61","dark":"#543135","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////79///+/fn8+vr7+fD58+H66+ns6OXp2avhqICvmJqak5DTKDsmJibQFywqJCTOESfOESbOECXJABAFBQUBAQEAAACWhta5AAAArElEQVR42u2SyQ6DMBBDTWiGTtSFQpf//9O6PTKR4hPikCeUg/WQswwWEXSxizuIqwjuIrH6saxrrfopgqsIigimiFeyCRUsQyEls5RiftqSQTGHOPw4+mjGpdmci5HS2uZA0QnFoSnSLIcXeWhJdE20Ytr18K5ZXqwtOou5BHH7+HScn7WHgi/N47SHAvYn5ufAbyhiiosIbpF5roT4iOAtgpeIXt3FLh5I/ALZKo5+3DMArAAAAABJRU5ErkJggg=="},
+    {"id":"flag-ng","name":"Nigeria","group":"Flags","base":"#008751","dark":"#004a2c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAElBMVEX////9/v1ar4sDiVQAh1EAgEbzeLFlAAAAK0lEQVR42u3IsQEAEBAEsLDAa2xkXyPSKoxwKdMWTu0DxqyB7iOZTCaTrwtk2QPEMepT5wAAAABJRU5ErkJggg=="},
+    {"id":"flag-ma","name":"Morocco","group":"Flags","base":"#c1272d","dark":"#6a1518","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXTIi3OIy3KJS3HJi3DJy3CJy3EJi3BJy3BJi2/KC3AJy2/Jy2+KC28KC21Ky2fMS6IOC9uQC9bRjBNSjBGTTA6UTEjWDEKYDJGau5DAAABWElEQVR42u3Vy46EIBAF0OKplLyKAvz/Px3sXdsRXcxiMmlChMUJ4i2CsDxs8IX/ESL+MkRj8Bl89XuINkaLD+AmU5LbA+gFkfBPIBSGJ9BBbeDuIRrbmv0M6B2id8HEWuMSnMcJNNasMhEluY7pBGplFWSiDGOir6HxShqgnAmMVN5cQhvTaEzExxjtFUQdamtt730fQw0ar+BieK+j151H18sVXDYVezY1xmpyj2q73COOL+FYAEpkgrc3n+IJKjQma4nbmM4qs4m8ZynHQ2zTygQrexWidmmDmR6KALTHuBOE+ekxXpZG1Ip8r8vnijpw6j1x0PMVUUVee185KpxCJ1OhWo+Dts2hyNxz7uUO+pEja80jRz+HI50kRNrpDorKEAJwvYGLLUl4L1Kx83h0eG1ubPUc5Lkyzh0XFFrnbiqzSHdAJ+9uCuNeFcHzgt8/1xf+KfgDSMVMrFVyz8EAAAAASUVORK5CYII="},
+    {"id":"flag-jm","name":"Jamaica","group":"Flags","base":"#5f5011","dark":"#342c09","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/xB7/vRn/uxv/uRz/uBz+uBz+txz7uhz8tx37th36tBzrtR3Xpx2YlykygkEIeEgCd0kAd0lGXyUAc0weFQMDAgABAQAAAAAVIOzPAAACNUlEQVR42p2WWZbrIAxExQy28YzZ/05fCbszdSfReflLfIN1RTHQuE3z8uUzT9tIedzmL+Q8b2MmnaflG7hMWZPq87ZMn7hp2XKvKKl+3D6NOS/b2KtE1qnhkxCLDMpZskmr/J5kLiudANoUIPRGHcIQCcla8tY7DaG3YO61A0TJm5i4zL+EWGRQKRqfSHtrXSP/AhvnrPWaKHTGRR1Q5q9u4qccdHSmC0QDQQnq4ZdQEwnnU2D7QJ21Nur+tUfcmV5HPOxo2KmsPXUQan1/HHJuBTqIdNSvhY4Dw3tvU1R4+V0dwlNWMVnvUdZxUK17pgQhh+/zXQgVYwQHkUR5r5VKqSjTgEQ87iRziAI4gwJrKVSPUlEmumlbkM4yuUBw+NGjwFqO2sCyBlaP5idIZ2RMZOGwlhNsZA48lymotjJa9lVIPHMhN45BoFxm53nMkE8wBx7PcwfxuF5gqY3sTIxnmVxgjKZrHD++QEg1IX/F44qCP0Uad4EYvawcD+sgNE0QcZajAJGjPoGF+646DoDOWXMUOsWdLs9gI4fWTcTjjIJvnb64G8gVr00d8UAUmvB6iTyB/F8IGY4HR8GwyHHjHkAWyufKOLOfbyKvIAthNhjELD2IvIDcsb03LASw3386+P+g+NVSGWl7pA2XTqE4FNKYSYMrXgrCxSVdruINQLqlyDcp6bYn3kjFW7N4sxcfH+IDSXzEiQ9N8TEsPtjlVwXp5UN8nRFfkMRXLvElTnot/AekFY65Ixl6KQAAAABJRU5ErkJggg=="},
+    {"id":"flag-il","name":"Israel","group":"Flags","base":"#b0bfe8","dark":"#60697f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+///+/v/9/v79/f/9/f78/f74+v3b5PbJ1fCXruJMb8w1YMYSRb0ZPLkCObgBObgCN7gAOLgAMrYAKbMAJbEBHK5AjoZpAAABa0lEQVR42q1Wi27DIAx0BwkGA2mzFP7/T3dJWvW1abdqp0rFweEOY+yIsBhJiCchjgQtURIJySSkkZCFhBxJyCcJOZHgqWcSciYhhQR/hO8mbhidpqQOg6fEHR7gNEgqJUlQ9zhzTdwhbFAd1Ho3/On+ZHhKXH9x9MFK78WCvzj67xWraK4ZPwx+8MBa0H/QNBWzMiU9YGdY98F/EB/XWMUUQZxjzCCHsT3zmL4iiEu2ZzwErtSQuduWHKZvjhJza/PxOJ/nWk+nWjGA1VqOcufoglOroLPasm3IrUJqr6aYvIlEENSWklKZbFOvNk2wFlg+3G/HqcS6lLqA6gMmonSuZalR1D0HEJFurRiG3mPV3Qov4RxBYL2tknAkuopuHW+F8V1HlprdDBseOuD0EdJJQacZnbh/uQq/Xy76utIFgC4p/9+56EJKl2a62NPtg25IdIujqek2TDd2+lOBPkIlwWcP/ckVSNDMX3SZXutZjVRYAAAAAElFTkSuQmCC"},
+    {"id":"flag-pk","name":"Pakistan","group":"Flags","base":"#80a08d","dark":"#46584d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v74+vrt8u/J1s5RemAUTSsHRSEDQx8CQx4CQh4CQh0CQhwBQh0DQRwBQR0BQRwBQRsAQRsDPxoAQBoAPhgBOhQAMwtmd0hBAAAB2ElEQVR42u2Wy5KlIAyGuQSCMtKgEN7/TSdgnXO6qgVdzOyaVSw/A7n8QSHOJYW2xcfxEr/gfwT9+hT88whMzpXtCbjmGh6BCx02PwDdQabbYU1zsBrAzPYe/TYBQyhgqmMrJ3T7GHRkpG1gxlJom4AV4Nh99MXaeixpBK5kNTSHPltDNuQRyKEIU7ElCcEY8kOQQPRYOJug+ieX4FqsVpZc9BGNEobcAOSYlW5Z5FhA8ifLAEQ+og6cPQaNnnhkUMKx9qAtAGDyIxBEz07cqHLU7075eUY4sxO3UsGiHebxYI/nwRY0VPN2DXIIWsDxdQrCZj/qnhMMe+gvy4JzEPMJppimIFu3cu2gfNVjvQHPprgTVwAhPj0zBrm/hYR3haOPcVxC1fvsFjRCtb176bIL+9cElNwWZxVTwTRu3GYT8oNHwlf7XEmBH0ytDhGpmle9L8WlpDa15FyqhTKTK2/OU4WXhbcWfg6AtrdSTPKCT6KuZg+rT3LWAbSCobjOISXZZXM7UWEbe6wG0ZwKdhjCZJASC7qD+uNwNJqhbc0hBzcd9o3Umrljmd4KPlWyrH2qyd9cSFw7XoQu3Vxxwe2l7C7c366IjpviwTWcovffRP378/HPwL/uummm1eXusAAAAABJRU5ErkJggg=="},
+    {"id":"flag-gb-eng","name":"England","group":"Flags","base":"#f4cfd5","dark":"#867175","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/v7+/P3++/z++/vvt8Don6vdaXzMIz/JFTLJEzDIEjDIES/IES7IEC7IDy7IDy3HDy3GCCfGAyTFAyPFAyLEASEAlrmhAAAAoUlEQVR42u2U2w7CIBBEx0tDC4XVUtr//1MVE5PuVh2f5TwOJ1x3Abac4Zbg1x4nfKaJTfxX8bCle4lqYEcs+2KneYomtrt0a53xG8e3otP08xjyYGIMGj9JmryJUbbMJSeRmBeVF1w1cheTmBhJIw+iiTEqQqxi0DkumjqjmJgX6aXpw9DXQ184/YR0UdBlRhcu3Qp0c9Ht2r69JjbxJ/EGyK0xHXgspbEAAAAASUVORK5CYII="},
+    {"id":"flag-gb-sct","name":"Scotland","group":"Flags","base":"#5f99d2","dark":"#345473","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v/+///+/v/9/v78/f77/P76/P70+PzQ4vKXveJSj80jb78JY7oEYbkHX7kCYLkBX7gAX7gAXrgCXLgBWLUAVLMAT7GkVE4CAAACL0lEQVR42p1Wi7ajIAzMlZdiRWiF/v+fbh5obXu7za7n1B51yJBhEgAAC/G+5Nuna7nPYIAuM0yXlsoHXGpL7EAKuW4fQpbSZhgEh//jfE/5E/EkAekWAMlz+ZX4MkEwwks3E7ffyEtq0dlB4jmgH5Kv6Q3HxIEihb+S54oZE2RAzAiewMbGtqV34lEY8RYFGZD8BYm4nRgFhDVKPp7In4B5w29h4BSmC7R5lFEYvJ5D5nTHTxQk+DA3WFsM/OgdZl4OjUpmCTvxUiHX/kwES00P4i0ax5My46VmyNs+ZWcgbjtSiAkYjKM04ZYLkZtO3sV8EBsD04rD4XYtxzuL2UnItLVordl1KwWBnYXEdB5iIyTNR8TwMKIN8BV0wRzP2+G8W+6m8btXmQR4QvVM3pa01ihuYeJb7kBcrD1F60l2Inae44XYxFVwiCarZQHJ6zLxMDZVlTWAff2J/AfJPU0Ky0mIp7luZyBbtDvKwzwHJjZEvC8qHB4lqxj+PE0kM1kVMyvXZyCW2555EKOShKfihLNNZSWNc+xQ587lDo/K5AIxLLs5Mi7vQCH/EdlZJyR+lNsJeKXucbQPR8qfSh2e20J0gyCNfelc8NJoQg9pYb4v5zr/L6CWWp0My2O+yyOC26+Cq5dQawqtzbTGVZeCtri05apuANqWom1S6ranbaTq1qxu9urtQ78habc49ab5dRu2fRtWb+zqo4L68KE+zqgPSP9w5FIf4nTHwj+JXHTzX4it+wAAAABJRU5ErkJggg=="},
+    {"id":"flag-gb-wls","name":"Wales","group":"Flags","base":"#7ed59c","dark":"#457555","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////78//7+/f369/fn09QovFwAukEAsUEAsUAAsSy9kY4ljDoCrz8Ipz3CVmW6IzlYXDKVKi3IDy7MBCe+Cyi0DimxByNtcW22AAAEB0lEQVR42q2UiXLsKAxFvUBsBzA7/P+fzhF2J+5MZqmpoer1s81BuroSmab/uNb/GZzV+kXO19P8W7R1fb78ZYYZcFEPcP0K+zPcOmmjriC86VV+1foz3DypSfmgL3DmzEo89QauV0CtTO8XiAjvVyCtn/lXwk2L9ibcIJxphgeR8ixonlelfa+1XqmJFOQIZ8Wf9TvzrL1vrddu1Ag4+V7MZLzXI8jl5rxqtfjeW2i5m0mKX3SoxZPDj/LvAtfJGG18Db7kHtTY4kzmYDXyZr5AHYxW3pua69hSyM2t86PHm7nBWeWgEWl6rlk+aonX+akiWZc7IocQE1id1HyUgLXVDBhoj/kGye09HiIq457uTbiKDZ5uhfoNKiNdgc3ZL8QXsHaM4Jip/QXSULVMJujW8ARrGkswcVW9unWlxhQ86oCKzChkIZJGMyf9rnpSC07NkrzJnu4ij1KKXyaFb+ECZQiJNiva1jIfAUfJgIg39NvI0AjI2JjhCqkFrDdoVt0qI6pviZcMGZhWkI/UsQBlNmp4Da+MygBbu4vJr6KXwACEe3hkKHqjPlMaPurViMY67F4YAiIOiYzbrJtXzD571TPABU4kJqMaA0Ab13melmVdlsDcDbAzcNJnqYZoqw8+ZL2wJvlRwcuPNM37WgiMCHFRhiBkNcDheA7M9QAbZTZptDhl6Kch21halsyjFlCmULhcew0teK0N7Zc1fciq7ePDsjm6LBJlcKk8k7nEgUyfLNuq/bQ1S68FlBYSMtfSe2lWkM9pd7tLqaRNQJlW/kFfoJgUN7ezALez2dbiOTJmiZfzyMtVKyWdL3DfbNoIGS/38kh8h2sp2Yvbp+PYT7vF0oY+GAFHXvlg3XEvwOM8EHil4rYwZDI+RXyv0W3uGzy2/UjD5oxBUODjdiEmukfE43DkrteVqmMaiZVGi5rdHqCjcvlzAsdeGUptlPRVqn5EJGQqfO5X9zr72xljktD2UvkFxpKS+Fya+AS4ndZase0HaFuMw5RoMUgyyool3g59g2l4BIcK0Ii2bbPlDvgA48ieTlFRaqUn1Gjrb2AqMcZt308xtRSq+HPEw52nSw3927Y7myifM7+BCD8bnoAe2xF7SXak/gmeFGnrSMa88Eji057ItW8gCvnYTp6YYif2neMI4P5sIR+xL9EsZ2OKEZc2h7OU5d5T29rkOjCbNI5OMzS7jH1u5xNku9NqMfnESmy81PKtxHN/A4lCq6lguJ4icm2i6eMuPDXSfNRZEuLLGWWbsvj/bSikL6hyDACmiKXR7u6Ilhcbj7dizn3bIeQQTZSHfRzZt+NHr9ke+1wg5zg17txOTe/2oGiscS8Qcb4+Hs69pf7n9Xeg+7fg2/oDQ2Jr24cYLsUAAAAASUVORK5CYII="},
+    {"id":"flag-cu","name":"Cuba","group":"Flags","base":"#8f4a6e","dark":"#4e283c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+///+/v/+/v75///7+/3t6vCDh7ZVPHoLLIwBK48ALJgAKpEAKo8AKo7MGRjNFRTLFRbLFRXLFRTQEA2dGC8AIInLWQdTAAABo0lEQVR42q2Wy3qEIAyFsXUAHaeGS5z3f9OeQJ2VhiyahRv/Lxc4CXHHtu8/BnPHaiMdL9vLBuZlexpIlxnBDT5dSXzYwMx1WcfBXWnkOE0BJfhzZADhknBGBrBI5a/3rloHEXx969ZAIZeoWwclzeCDZidYEwWnWvkjC0ev2QfMFS79962dYMnEKvkBQdbo52mQI6jSXc4qmCtnIY/g5i81dM1ZCuLjMc8KiONG3AKXGcGV4wEYBawtTSVH+V+p33l8DMBMfy4VUaTKMdSUuo7Kut0INzMLyJwyqofgXtd6xCUTSsCHxCcl9MV25RFp+TA5yJHgsvfFJdhk43DHsYEVmaCDrnIkZOgnH5jzpy+251Vfw+U0BeJTRncgDi/Oc+CWoRZaYjsX5A6LVswJEjWP98cjSaIdfdOPduCSZIjUwcEVEkqOIjRdFE2NXboDmeGyuRDaayRctBZQOBy2QmmdZWiuDlZLu54NMRoA9pFiH1LmsWcdpObRbB321ufD/CBZnzjro9mf4d0AysO+7/+3KliXD/M6Y16QzCuXeYmzroW/SPR2z6wMQcgAAAAASUVORK5CYII="},
+    {"id":"flag-do","name":"Dominican Republic","group":"Flags","base":"#864b69","dark":"#492939","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/v7+/Pz8/P38+vv5+vrs6+rkrbOxt8Pbm6CJlaZ8V3ICL2QBLmMALWLQEyjOEifOESfOESbOCR/KCB8jJlUAJFmwAYLcAAAA8klEQVR42u2TWW7DMAwF6WilxDROE9v3v2noFkHBRyHoATRfhjHgLrpZrgdTDFS39WGhKU5xij/il+VPvFtGYkojEVPfOOQcVfy20IEwKXV7bhbagbfomulIKcylNIQykDJ34ZwQchRhluL/Y8TMwlWKj3ixRI0oa4thAbyoJYqUJaIIqChdu9GPzyTq0tUl1yZkSBqx9VOEmlAMZ419H4huDlUj7s1NzVfZtGmpg+oteeG7DpLdIshtv7ZaK7tbIbimddOsF+IDz4/gPp9vESG4eI2ohSbWN2EheENn6qB7PK7w6v4vDpr5FTH1FKc4xZMXgnmB25gtlwIAAAAASUVORK5CYII="},
+    {"id":"flag-pr","name":"Puerto Rico","group":"Flags","base":"#8552a7","dark":"#492d5b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v79/////f3/+/v6/P/34+e0mc2gT5ALR/kARv8CRP4ARP/yBwfuBATuAQPuAQH7AADuAADtAQGmFk8LP/UAPf/0gmYJAAABqUlEQVR42o2WYbeDIAiG3dzQBFfzVv7/f3oRa9s5lcLp4xMIviBmSeP8pzAzLGnSkAbXMU0qkIaURgVIiMuU+sFNjLguKpCokKPCI604pPfcByOVzMf53TQBCYdXmsamFbCQS3r3Q0twznzug3Flsm0bGJFW17QdJIzeGGuuLe5kDu7xeF7aF2QSDNwfF/Y5I7vMHm7QByMW0tr2GVESz8HfwHbBiIETMmDvZ7aHDlR9+jbIQcPXJVyWp3gKGTk+k3A7r7uAGFwFMQb/fHLuB9tkFiBkkn8481MTMOdgfc5Zfoq0pNfRdtAwSFLNmE+70sixgrculHy2xuCRcGwFBh2wHAAqWHttOjZX8ShKdDvILpcDaUQMDuzH4dZr80nPcEm4ck4L+h/uPHS5aRbXF7xIpoLwAS/LI6GNB7cr86rgBfRA/MXeFTLoc6hZt0VBPlRF9mTGyhaNY1e4LBxiPZY+bLZCmTwMaZoLS7qKdhXFqgZAPalipMhFqoaUeuypB6l6NGuHvfb50D5I2idO/Whqn2Htw65fFZTLh3qdUS9I6pVLvcRp18J/Mpp/82ndGFQAAAAASUVORK5CYII="},
+    {"id":"flag-cr","name":"Costa Rica","group":"Flags","base":"#9d678a","dark":"#56384b","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+/v79/f70//3++vr5+vzr9vX339zW2+3YkYdubafcMSVpT1zaLB/bKRzaKRzWKRvaJxnYGgw0GXYFG40BEYgAFIkAA4HV0J2OAAAA6UlEQVR42uXWzRaCIBCG4SnLYRzQwH7u/07jHKvjIvJdtKrH7XdAYWCUKyQ/FTxDcoHkBvGpB0gCJNgekiMk33eAZAfxqRUSgyQ9eHaznDw1SHmxoF6aJC/G4hqCltwi/lCss9D56A0yLVLRPlpvJU3vPYPZ+xBj2Aym4n1dg/qSm0EL9TE9jSCoCoNwRIuVed4MDjg4s6DbPAzRWrnVgmucZ9vemSlr/ZpPW/jc9FyLwqRWZasoVmWmdcCxWWarwtWPhYuPAj5c+Lhi+ErBl9T34asZX/YYbki4xeGmidswbux46r/8k7oD0eF+Bz2FYm0AAAAASUVORK5CYII="},
+    {"id":"flag-pa","name":"Panama","group":"Flags","base":"#b78c9b","dark":"#644d55","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////37/////v7+/v/+/v79/v7//f39/P388vPt7/Pg3OPQrLeSTmXcHyfaExvaEhrZDhfYAwsYLl8JJFgHI1cGI1cCHFEBo/HAAAABf0lEQVR42s3U25KDIAwG4FQMREJola68/5su2IM76hIvujP7j9VefArBCMA2BoY4Xm/bwH+AiJ+Gp4cmOgURvAfUIRIyl9MJCCHACQjUiXSkD03uInJxpEADnjklZl/+tiD2XiQlEd+jAgfJ85xlUCCg45RzYodKMdiD5CzQo1o1hpwDEnwMWqhVl4v6ZmwKIVn1zZTeEV8OQB0yAOvw0bZEn+xwoOVoQKyxSIT1ZxFdX+EuD1jp6+Tw+Il2G7IF3sZt4CDuOu0DfJB4EEj7yNHNkPe5d0cTmnfJyTty2+zhvUDzhMas8L7LXGAhNe55LYGvbeoT4bVXmnWOTfgzTfjqKAWue2YbGuqZezIn4LJn6hCcC6EsoAqJuhi7dz2/wfJFsI/R8wCmCeunLjGKvApvwWkcJxUCWr6O45UtKsUgdGEcQweoVm3DNAVL+vJghahDA7VqOPFmIIYQ9e6p6zMM79VpwveeqQy97plqh6+904ZuOU7AZaaf/Qr/FH4DuJVuAdVhE+oAAAAASUVORK5CYII="},
+    {"id":"flag-gt","name":"Guatemala","group":"Flags","base":"#4997d0","dark":"#285372","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v3+///+/v79/v/9/v78/v38/Pju7+Hp47vY3tDR2su+2u692u3D2eC+yq+isoqPoG1LmNBJl9B/klY/kc10gE1cHHCjAAAA60lEQVR42u3UwW6DMAwGYEMDsbFb2W5T3v9NG9ik7dSfQw+bRBROfOJ3iGV6/Kz780ozfa+Zrs/7r5d0whP+cVg+Cqdaad8TgnuBA9F0IHrcIIoeWclkEC4AkvngQar0Ft6ohrM37hZATpcl1ZIBlLRlWVxD6IagbDAxlA4NQ83CPVtCAbQc+xcXTQz5q0ZD0VE6DA0IcysxDEZrU+3QG/w9ESLqAW+mWhMWT6+oe3QNllxB9+wwRdsqCBZtTa3DC4B160ZrwajGSuL96EIIzgMzVTkwAIbDI6VUuvTnACz7UPkgPIf9Cf8BfAHNs5S6FsNB4QAAAABJRU5ErkJggg=="},
+    {"id":"flag-hn","name":"Honduras","group":"Flags","base":"#54d2ec","dark":"#2e7381","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v/+///+/v/8/v/6/v/5/v/5/v75/f/3/f7t+/3m+fzF8PmS4vOQ4vNS0e0jw+cjwuchwucFvuQBvOQAvOQAtuIAteIc+GYHAAABG0lEQVR42u1U0W7DIAz0XLPiQDBLt+z//3S4axVTYYnHTcopIrlwOttggK9JwCk8hX9JeJsEfE4CdoPvfXcpVIOPrXbUElgtiktWSAbL4jOwIPKZAULOaHjOYOn7ARJZQnvH2IbAImQmrSHJtjxNEJZNqLM8cgKpR15EVWCcJdFaUE04qj2W1SsnpsT3mpKG5JSiUzbpg3gt5aqWAN76NJEatnJZLRFdHVGbIxRpqT7YeMHvA2L5ren5ayBMScNRzmqIKY2FCLEUTQ4poKZaSnQso1Q+doarRC9HqaixL28aGdvODJsisJarXxwfLYIcBk2hW7IeHvjaZhaBOxa6yemj0B2n4rPuuG6bz2CfxPyVMn1JnZf9KfyPwh9WV5XhX+qbewAAAABJRU5ErkJggg=="},
+    {"id":"flag-sv","name":"El Salvador","group":"Flags","base":"#5583c6","dark":"#2e486c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v/+/v/9/v/7/P7+/fHu9Pr59uDr7NC70MChut+WvbNspYpBgIkpWbMoWbYGTa4GTa0CSKsAR6sARqsAMaEAMZ8AMJ6wrJZSAAAA5ElEQVR42u2VQY7DMAhFf+y4QIM7k3amvf9Nm6Q7gwSr0SzylNXXU6xgIHgkwSme4h+IP0mwGr6PZwT3JPg1PDdsipvha8OmuCbBxUBMZFNYmImduAxU2kUa44J5oFFjajTGszlhF3mmhoDSRJhlOzsQ6yzKvAjV4IWgRUV04SkQJ1Zl6poQ+yKsPRIruOtORtyIxfIRuxJKJB4n6yUQUUj38mh4M/VTR6fgpink+GjTFabNQNK7cJnG3EBHT9jcGYXmjkJ6uNxpdeYVzvy/Xs4GyK+U1dlSzo5a82vv/H2c4j8S32UHhsYWU4t7AAAAAElFTkSuQmCC"},
+    {"id":"flag-ec","name":"Ecuador","group":"Flags","base":"#bb8931","dark":"#664b1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+5AH93gH/3QD73Qf72wPZxBmxqzZ4nWS/LzvtHCXtHCTrHCX1GiCBc0pEbnoPVZoFTqEET6EDTqIDTqEBUaVTOmkHS6AARauYYOWcAAABcklEQVR42u3T23KjMAwGYBkd7KYrmZAovP+bVk5v1rBjc7md6T+EC/SNLDEElouBX/hjYLoI6X2jK5AapBlMAEDv2wQCMgIgJph1FBVYRHkCgd2Vpd0mMIzn+LmkIUwc7QKK8GwZQFVXxMnrScgxpiLE7pNlmNgFYoQxJGxDMhEjDWEwEc3cMoBpaU6yZWlrpwHEt4uI4ADSEiNqjpgwLt2UkLoQi31Dor7yDxiHx5SEB3gI6XdHpWOFuwirN6jxCfUVsC41B4x1XHPtK7D3ybGMtWXyoQDb33kFjF7RMeCrK8HaJWCJ860E7CsnmItX85JPsOvfoGutbfV97Y8+QvFiVtqME4hWVIvzDFrKKuKGNoT3zeLziU9XuD62AdzWKiwaTuq6jd7jejdrLc1e69a/nnuXx7rt0VH3Z8CucoJ1i/+/7XV99BV4nnJ3Pz98Qj3Gq8d1egzlYuDPxcDtYuDjlM/b7fzwAz4v5vrRv/A/hV9nak+3AHj53AAAAABJRU5ErkJggg=="},
+    {"id":"flag-bo","name":"Bolivia","group":"Flags","base":"#977c29","dark":"#534416","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX08j726jzx5z7z5jr25UHw5T3w5Tzw5Tvv5Tzw4z/w3z3i3ULdqz2ftklRfzcGcy0BcC0AcC3YRB/UJhLTIBHTIBADaSy3IhOk8c6ZAAAA8ElEQVR42u2Sy47DIAxFPSQTHvZ1O05T/v9PB3YlkRIvu8gRQYh7ZIEDvZzQLd7iN4mrE9qc+EVzQuKE8o6ZMQvm/XamA6wMHLcpjETOqsqB4y6gMhALF6gKc1sO0PJJmridGw+I8JQ+k99RjInNRN8Q4xTPxCDVBAp5STgTE0ktALRUoXQq2tra08Zql6JoKirXoqFXhHnE3h+XCPWI7TLt11xfRrYugrer9kiV9iggxz6mgYWrddEqL2MyVlymYLWfsVqYxoR+RoKgPZ32hV1A80hmcCltyruA4ITUCb2d0J8Tejihp6/g8xZv8ZvEf12dlAXSBgiWAAAAAElFTkSuQmCC"},
+    {"id":"flag-py","name":"Paraguay","group":"Flags","base":"#9c7596","dark":"#554052","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+//7//fz7/P76+vv89PTx9frj4t7AycTutbGouuGfub+LnqcrU7PXR0AFPaoAOKjWMCPVKx7VKx3UKh3QFggKI5jx3gXBAAAAv0lEQVR42u2STRPCIAxEt1hIotTPqv//n5r2CIzsTQ+8S2cyrxtgFg8SDHGIvxHXtSXeSfAkwYsEFxIcSZAqYmqBmigq6DNBzTT6t+BQksyyaTUu/wtboItTd3VUUzdjX7SsuljixfBVCxBbTP2QXVE30VMJ0eMyIcomLl1xv0z27UKI+3Ihnif5k/dFv416qbRePJeIl8c0lONGqLfCDui3wmvRPKFUzCKxnuJEgjMJ3iS4keBKwicOcYh/JH4AJKeA3v4beRsAAAAASUVORK5CYII="},
+    {"id":"flag-uy","name":"Uruguay","group":"Flags","base":"#a9b8db","dark":"#5c6578","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+///9/v/5+vz4+f33+Pr09/vk5uXSzbynut+dnZlpi8yHfW4hUbMZRa4GPKoFOKgOM6EALqQALaMAK6QAKqMAJJ94p15hAAABX0lEQVR42sWV227DMAiGIXYphGY9Lnv/Nx3YSa+GS6VJ/SIlN784/nYA3qIAIuaEkBMCQtcViugyRMIpEbNSZSIsL9OSoIh4qSQc4MJKyiZEKsCnCA/IpCJqsSaYbxHeCYuqLiIu/Ple/6ZFFF2WRRQrzPdLQBu260xpFc+Pa4AJmaUL1YTrI8AyW4VLh4C/Ily4yRaxBc0RgKXuAbHgNNof7yGFxouWXagCeIzYalR7XFhCAKZnaiYcm4f3GqutM3SPmUyf8xm5xwe+bcYsKecIF25tC9DIPbYNXlrjCs09oSmsGcut7olp6B5EMUNa/mbc9R7QHO5lipKfmbiZduw9nBQ/hYPDBd27yNWnf4joFwURQ3lxU/SN+2vyVxyxdkqtB/8OU+c4JIFTEjgngXsSuCbJC9ck+WbS4+Ekb/wGk8AxCfw/cxL4SgKPJHlTXJLk3XNL8kn3pKEk8Dl+Aar3VsPnbdaSAAAAAElFTkSuQmCC"},
+    {"id":"flag-ve","name":"Venezuela","group":"Flags","base":"#9a5638","dark":"#542f1e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXu7/L/3QD/zAD+zAD+ywDqwgqxuMtwdm0+VpgVLXwFKXoEJn0AJYEFJHsAJH4AJH3kEiLQFCvPFCvJFC26FTI2IGgBIX0BGX8AXbK0AAAA9UlEQVR42u2TbU/FIAxGH/UKLWy7vj79///Usugcu2L6xcQPOyGDjkPbZQGX+xAXnOIp/isxCB6C4C4IHoMgB4HeMK/jCCwI2LHQJlGVyXzZgXKAmkSS8vge1z2Vng4i3rmwdlu9WEwyW0ZmsfKLSEvJpFZpM8diJVPi3Hr3ua/dZxQVodGHeLNcRiJTnmtL5A/vcijWteDnmbYeiUvbrLtD49Ii9iWadzv8GNWybbKoDkT/ebsPXdbwJ9GLYat8E14xb9B32If2HWLZoGYvPQox7dBpGob7qzBbdwX6EO9B8BYET0HwEgSvQfAcJF76FE/x78UPgFRzmSzL3NQAAAAASUVORK5CYII="},
+    {"id":"flag-ht","name":"Haiti","group":"Flags","base":"#691869","dark":"#390d39","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///78/vr19PHZ2cytrZyZjo1sj4C3eGVfelqaTUZTUH0iS24IJJ0EIqMCIKAAIJ/UETPSFDfSEDTeCy/CEzvQDDImGIkAE57u09q/AAABeUlEQVR42u3UXbOjIAwG4EASvkS3Wgv//59u4pnTYmfAXu/2vQkzeSYoMsKfDwNf+E/BZW6Tlz7Mp8xdWN/ShfktHbjUxO7IT+FUlx7EU1yde9CARsyx4AuIzM5eQGuMsS6EiaSa4UQDGCQMsvoE0oeQ8RKC1WdEsJfQWCQnr3I9EQEJ8BJaZIGW9MzPcHkmK0ROSCRnjnrg+dVt4HzAlIkYXTrg3MDmSgu0mKojT7mQVfgKlCYCqdRE3tUqe3Pbg72JB+NLLd6nKt8dfNuDexNvwJUlRZ9ymQS2Pbg9sz68Ma7mGOOeJ534WF9d2J5RCFTnPcZH0RMQ+Oq+QUNlEnhLxVkzgNZS1KwxsqwHENF7lT7SGFp7OIEIo62PaxuDj17u+AiCDAxKg17e0dYcfPiNGUAKTO5QLJv3tt7u0QVmVue09OEeZJwjidYQ71tv4iQ/iaB/sqCrPtzjKfutA/V9tnV7SLSsp9YJ3t+y9See0p84yhf+P/AvWWuRM6pjn9UAAAAASUVORK5CYII="},
+    {"id":"flag-tt","name":"Trinidad and Tobago","group":"Flags","base":"#d52740","dark":"#751523","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////48vPiztHCmJ7eSV7aHznaHTfaGzabVV83MjLbGjXaGjXaGjSbGizZFjHZCyhFChIEBAQDAwMCAgIBAQEAAQEAAAEAAACZGwXmAAACbUlEQVR42n2W65KsIAyEEQeYOVBYQGZ9/zc9Sbgsalh/f9Vid5qo1H6mEx84d/U6jF89atOfb0GwnG+1R+eWoFZvliznZ9teh12CL6VTQknIJLl+t3IkmVEyk6RZkuogSQD6HNj/kFQxzpLaxMUplTl2lPyiJKSTJFegjUZvn5yqpNIxyA4pT5JoOkqWlDSZHmTQxheafpLpiSUXr/bOVkk2PeltkaPy3qDk1iXJdOtk0Luj5whV0spgMAeeknM8q0PGLRTNMUxPlKNkOoHoEOYImU1PLBlk0AaPpk+jIUgyyJJ7ocnAl8uTXkHMkRxKYzSClcHAOabEp/wRJSvYJCE30/XT9AbOOeaaYxBBz6Z/ThiS9z52kCWr6dhHjQ4ZGWw5rkejg945LE81vQBV/Gb6AGuOteJtNBYglUdV0xNwH40MtvLQIdGih+QMch/PPMpzOeUE1hxzmfoog48cw2z6DDqWBJ6h8rlVfAb7tAFP2+0SvIDOjRxrHyeHLmDPEUYff3O8gN75gH2E3K/qqTxX8JJjuZh+A90/10cjw0XyBtY+nvmLkqXsk0N30MYhyTnaLnkH62iUOpZzjgJIl2DObZmNPj5AZyNNG11EpUySD5Cv6i1BaTnqth+foPPjEuQ+Nskn6C99HDkKoAuxX9W0eZrpAhjY9JZj6jkK4NxHXmYmOhn0dkw6kOl8VctgnfRWnk0HPKUI9v3YJp1NX4C/+zG3HGWQJd+Zc0zUx2gWoEWH2mgkoBxXIH7PZDr9lCzAUMsz9XEF2hi76YU3z+rVbfPAkFyBOBpmLs+2BGsfWbLQaPwB1j+Ivnn+A+qEcpWE7EQ0AAAAAElFTkSuQmCC"},
+    {"id":"flag-bs","name":"Bahamas","group":"Flags","base":"#2a4e3c","dark":"#172a21","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/zyf/ySr/xyz9xyj9xSzwxC/lwzPPrCyTo1MkfoIGeYoBeIwAfZMAd4wAd4sRZGkAdYkAcJQAbJQKGxoBAQIDAAAAAAkAAACHcKOfAAABIElEQVR42q2W0XKEIAxF2a6udqFKGzD//6fNqu3sisrpTO/zmRsCIYkbQ4wDkBNIOpXBMzCJJ5YuaULBzVHH4Blo+QzRV8GFrHoaqJolhvhRB9ODrFnOjillyxyBKqESfAaNnMZw7rmAdsxphGCWc3IF52OeZv4DrsEjAM3yHuL9SL/gcpm+7ri++dfngZ7AmXw/0jNo0aU/0iuYU+9u+3oBH5Y3dyDdktdrc9nRFtSpd23blNqAmrO0l+atVAma5R65BTVr7pxr6qCR0jEwTdKVwUtwOeZ/gjg0TSbB68EXTp8QFwUtM1q4+CvQz0W/K20AtKXgJkXbHm2kuDXTZk/HBx5IdMTxoQnHMB3seFWgy8cf1hm4IOGVCy9xdC38Bn5mjML+bioyAAAAAElFTkSuQmCC"},
+    {"id":"flag-bb","name":"Barbados","group":"Flags","base":"#00267f","dark":"#001445","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/3yj+1Cf+0Sj/0SD/zSX/xyb+xyb+xib8xCf8xCb5xCfTqyunkESmkESihihSQQwCKH4xJwoxJggBJn8AJn8AHYQtIwcNDxsJQfBlAAABE0lEQVR42u3Vy47DIAwFUAwBgp3ikk7N///pQJnHDrPIqipCbHIkLEMu5vH1N+7Pw+3+Z+zueN7/vz3MB74jjPFiGEOIl8LoEduiwWYskW16Cm9uDwlyhhR2d5tBA4iG2SCCmcGjgQSlQLKI0xrbrhuK4GZznkPJkGtti8whVh6Q63xrVwRJhFDKvD2GBS2zRWEzb0+uoz01q5A6JA26Lkrpfn4yDmVAwSk8nD25Qz6tcnuAB2RYgK+pwjxg1qD9hVaH/QgXIAnXykI6rK+hwo2q1DZV6Ft55WyFbtp/jdRaCYR6AEBvDywkxbi4OgwDhgXYa1yAfgSAvxDGXmNciuaWj2uJC7AWzT6lq5+PzzP8nvAbgF+cI6wn0A4AAAAASUVORK5CYII="},
+    {"id":"flag-ru","name":"Russia","group":"Flags","base":"#9c7696","dark":"#554052","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAPFBMVEX////+///6+/3Y4fFihsgUQKkFP6gAOq8POaIEOaIAOacAOabqKRHVKx7VKx3QKyG8LC1SM3EBN6UALKBIn+TWAAAASklEQVR42u3Nxw2AQADEQJMzR+i/V1rwk5N23pYMETVqJRrJrzuJXmKQeCUeiVFikxLWHy4Sq8QkMUvcEpfELnFKFIlDSpjwT+EHk2hRGVlzliwAAAAASUVORK5CYII="},
+    {"id":"flag-by","name":"Belarus","group":"Flags","base":"#b65851","dark":"#64302c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX20tTwtLftoaXnjZFdiVwAhTIAfDDic3neY2nbUFjVNT3PGyOCSDDCHCHIGiAeci8EejABeizOFyDOFx/NFyDRFiDNFB3WDRqA2v4eAAABWUlEQVR42q1Wy5LDMAgzaBrASdq03Y3//0/XsbdndKgmR40JQjyKuhTXc30lKFpVqr7eKREVWrGeKbHC3IIgrhJVKvOiRlDEcDNnQtuVNd551hpSQluuo6AUSBq566iiwugY8EAQlakW1SoROmAGRh5AFCBCq4l0mxFZD5udP3llGrQx8lhzb8a456z1zbjnjHXtX571ieidwDhczZUhhsCFMm7xKEYILhdRKKL1WdEY4xrAtEI41J2YPREqQWVtKsbUWjtEv0mkQ9PJ0PLQgtMl/DfFPcPHZr8ZPsZtGWYr7Pt9TzCba99SzHbdHinGAGjbLcUcKf54LgnmkLIjxRx7eB7pi32QFpOUt1yjuc9m4h/HsGeSudYHtttCvOgOJ4h9xYngkRPn0nzmxLmGCR3nYidCj1PBD0KefnzotuShxznDEMeBtBGhx8llRAnnEUe4Z5yFkuv4B/B1guYpgfAJAAAAAElFTkSuQmCC"},
+    {"id":"flag-kz","name":"Kazakhstan","group":"Flags","base":"#00abc2","dark":"#005e6a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+8CT+7C386y/Q4kWS0Wx9y3htx4Jgw4tWwZBGvJszt6YesbQPrb0FrMACq8EBrMEBq8IDqccAq8MAq8IAq8EAqsQAqcYApsz8tf80AAABtklEQVR42u3Wy27lIAwAUAp+8rokt8D//+m4VUdKI5HcRWczKusjHBtj4p4vLvcL/yFs7Wdhq7baC3DvY/T9BdhLqa3fw7onkTTqLexJECW1O9i6ABNwrdew9YQsQpj2dg2HoAIqaa9XsPWCAiGAYu7tCg6L7J3zgmlcw8jgvHfAegOVwwcMcg3rEApvtjzJHUT/CVHasTPcuR+KoPuUqPnYGWtI+q0+7tQ3uTG+fYUu+UBPMMfK6D4lco+HUrpTtSl/Qcs606HZ3PeUIyRh7+0jA0sCHY8FlBD/FpxVgyxCf0BKFtsgciLPy9DkwbonONuQCrgLGKAQUfDItIXljo+hgVMEZVbQBCEuYbKsM5CqXQWVsCqPFRwSJUVA1MQpLE+mbqyi0/bTKRpha4uzrjOSxS4pFjsj0llXcGTYEsXRI8YMeax2fLaN4rQPVMQpeBwrJ/iYUWZEADAf5xpaR8aUM0mcmcveru5MTtNymZum+bgaKftei8WdfDMpbDpa5lbtALldwmftmW3sBbrZ8dneayYAzeVu4r73qaxz9vt3po45t9MDsoS9vvJyFXtAfv8A/jf4B15/qj01qsZNAAAAAElFTkSuQmCC"},
+    {"id":"flag-uz","name":"Uzbekistan","group":"Flags","base":"#7da7b3","dark":"#445b62","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///8///7///++vrA2fz4xs5anfk5h/gwhzgoif4qkD0riznxaHeTTGBEZ3EyhXg0hDczfPAwgvgwgfcwgPctgfgne/ZSWcBcAAAA7klEQVR42u2TwVbFIAxEI304EY+e4wOS//9TA3UpdFZu7G3LprfApEHUvQ2st97bGnHV+d67x70RFaeoTePeiDnXuTIUsNw3IpwUf/YFvVgaHktHXm8RfxcGPUSzKdZtaosJq1oNW+ODtThqqPARpmIjjuI4suer1DFjNcVZHuz32GcOu/iFUZ7oB7suTxTcrNp4qtZWV8hjBJ6pA/Ql0RSegTmg4blEkMuYsYzUBWWJFNXCIE8S+SSRDxJ5JZF0HEdKR1wpncPvyAuJPEjk5v9ANwXdZomEPwr04aKP6xeJvJPwIr30G8kt3uIfiN9TkmLb2R3RmgAAAABJRU5ErkJggg=="},
+    {"id":"flag-ge","name":"Georgia","group":"Flags","base":"#ffcccc","dark":"#8c7070","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3//Pz/+/v/+Pj/6+v/1tb/ubn/lpb/jIz/f3//Z2f/Wlr/QUH/Dg7/CQn/Bwf/Bgb/BQX/BAT/AwP/AQH/AAAAZfb6AAAB2ElEQVR42rWW63rCIAyGE06hgthWW+7/TgdYV04+sj1bfijGtzSBkA+A0hhc/ePhr2HwxhB74OH9DYiC9UAm8E0EH2MUUvZAKUU5DyOrkdcgR22J5XNz0N5AC4LxOrnPyMib9GgBMmY8FdEKqZYJZA1KmBaVRYmgtF4NURhlIAKRWbVWgOeLnduc02GUgQx0cp8vjxFGm0LcGchhSu4CvPn90QMfu7/loLJmvZr21ea6Gqu+wZAMhaxVm4wKWdOZTFge/n55eL6JGBcc271G6wny+uFIN4OiBgWaGyEvqlZpwnYLkbR61S5GS5UcP8PjB8iTO9X4C3na8Yh4gSL3xpE4TL6+nuD5+7C21o8ZO6evsJjMtsVkqj/gUpuLoGvcMNe2xYrZGjf4QYN7bc8ZGzfsjUWw9Y6DwzEOg38f4/DyDMc4vIXDRTFcZsOFO3wUhg/X8HEdbgA/bCmxSaVuVM4Ipm5SgpYJ27aH00KC56pANF96qnCZiXJVUNYuzrat2brFZq05Nfutrwpb2eyDfOx9cK/kw7m1L0j3XJCSxM0X3SajzZJLXBLNeUA0DxnubWEtw1HYbU/YbS3s8arAWpDVV4UQjpI9QQru315n4N0F6f/vZh9j/AIMIFH3oaVuxgAAAABJRU5ErkJggg=="},
+    {"id":"flag-am","name":"Armenia","group":"Flags","base":"#9a493b","dark":"#542820","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAQlBMVEX/swDzqAHzqADyqADspQPanRVoZVsXOJcFN5sAN6oAM6IAM6DtAAXZARHZABLUARXDBx9dHWMUMJkEMZwAMqIAKqyvCq8aAAAATklEQVR42u3KuQ2AMBAAweX/MTbQf6u0sBEC6SYedomIEb8Uk8QmsUocElmiSEwSs8QpsUgR/x9HiUvilhgkeolOQqskWolaopEiRnwhPqfjYQm6Vi9EAAAAAElFTkSuQmCC"},
+    {"id":"flag-az","name":"Azerbaijan","group":"Flags","base":"#6a8270","dark":"#3a473d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX62t79nqRQni8nprxPni9Bpy0AwfAAteMAteIEst/wSlbyM0DvM0Ctb4OuX0VTnC9jkTAjl8DiP0nqN0DqNkH2Lj7vMD72JzQtj+qPAAAA10lEQVR42u2Tuw6DMAxFr0ufTvoCY///nzZJO5SkAg8dGDgDSNGRubENzk6wiZu4JvHiBCcnODpBV/NMdC24OkFfoVcill7qc1hFAEDWgvDNGIxATDyGGsgUBnpjlgbECbmgRRPRWNGKbFGVJcyLSrD0TCllVtSILFpOqrOi5Ig5QE4wJ/ZFTAHK+x+i+9MfcfEypT2pMYvteTdcHQ0vI9RUtB3hZPKDpnSszNouRbVNuST9XLNxSr4waGzBUFF+BR0acHOChxMcnGDvBHcn2DnZxE1ck/gCZAJUZH1PGuUAAAAASUVORK5CYII="},
+    {"id":"flag-rs","name":"Serbia","group":"Flags","base":"#9d7c8e","dark":"#56444e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////39///7+/rt5uLix728mY/Je2PFXExqXGkVRHYGQXnGOD3MNjrGNj3GNjzLNDq+Nz3DLjc2PWgMQHYMO3EKQHYEOHEtF2uuAAABvklEQVR42uWU2W6rMBBAB2YluEltEvj/P+04LLkSLvbjlXoC5OVoVgM8GoH/RAwhX01iaBFDSI981cUUgoV6jeGeTFUtVUQPlT037zXRxE0TDZeieypmEt29FnOBwTSZ39fNmBP0kcVw3bVttIj6DlsduK7j+UW8b8Rjjj76Av8eik1MxYnD18EqWvz+/ioA8eCxdhNDLAHDxhRD1jSrQwG47URfoOR923Cbbidg3IlusZKfimksAPOb5zwbmxJzFJ7G53ziSP1StMAkSWgab4XUz41FOkuMmtjF55kj9SIgiXqJhMNSSv2JiGyEokguFiJ+RCLxGhm5QfT5MPFUFVXYmkX/G1pEbRK9GW5KTYR+/yJ+Bo7Ebvl4ptrA1xp7Lq9wX/qshzgUD8VrYxlyMyy+yWl8nYFlZ/D63uPxGgvAtJNPrfqPeZgKgBxwFuUdtQDQjojmZtRjUgE4YPMTThpNEEr0K/gRFaHrTwBudORvNGP+PGOJPXDXofrrmkWGDi7owD/0vmszqokcfYv5cem52KufC6plfofMu1aqil3PeT81L4dEXwpClc5N6usB3cT1bjB7aAnoILZ5f4YfWaJj14mMGXMAAAAASUVORK5CYII="},
+    {"id":"flag-hr","name":"Croatia","group":"Flags","base":"#b15c86","dark":"#613249","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////9///9/Pz/+vr18/b/6+v83Nz7qar5dniZo8aQbYz8OTnWQFD3IyVGOJQcH5gXF5YUI5z/BAX/AAH/AAD8BAVAFHwGBo9MwiR5AAABvUlEQVR42u2Ty3LkIAxFMQxvCTCP+P//dOT0dBLkCe7FLLKYU3Z1Fzp1LZAt+ouInyW29pLYTrHdiq0Pktq4qFex91r//FmIbYzeEUke7a5HQIBTvU0MEOiqoy7E1jHAG6SQcnQ4t8lE8AFJ3A9KXYphT5i8T3lP4Xux9Rr2PbxDYp1MLqY9QaAr+IVIQwkpDEwEBJhHLuoXRqPNwJv3ZwOxfS1Vfjw+pBTopt0vdk1QIiIOapJPBmeCQ6wVowusIOyMA2cB3n9mhJ5xaHWM2qJjBTGzxW4kojQ9bmLFBsMoRGUGcFFNSEqkoxWUKOcKj3TDakRth1s+WShjXbQ2OmvUWpQidqV6FPJG1CJWrWsU+kZUz0R1Ixod0RiMet3jJt0HcnXi2wZoTYzGImzL0ZwjpBdK3I/wczI3ons+2q1FZZ97sXzXckKZM8+gM0bNlcuBU5daU4dart8K/SHyyq8ZYwAfj2YF4Rm0G3vefF0kBjyOB/i6OBhgtjGEAb4uysyRHh9XOlhB5JmSPX0zypfCCjwxH4neHArMPLFcOFu/rl7EXI59P0ou94nlOMoLid/xNzHnf534X/wJ4m/9L3w8OXbTNQAAAABJRU5ErkJggg=="},
+    {"id":"flag-si","name":"Slovenia","group":"Flags","base":"#aa55a9","dark":"#5d2e5c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//////3+/v/8/P/6+v7f3v7Px/N9efpmR9saGf0jCeEGBv8BAv3/AAD+AAH6AAXcACNtAJIcAOIHAPgCAPwAAP8AAPfM758rAAAA/0lEQVR42u2SSW4EMQhFaU8YKDLU5PvftOmKkl0MmyiR0k+qkhdP8P1lgP9LLrXkiJdvcMsBs5TPnzcwVazJH5mhYccGrphqJ6Zek5cwIcsQxuSkrECH7HKQnTxxMPFwxWLiQouJJSCyK9ZaCw1lHVTqBGv7ytivjPl7HjUC7YT2wbTIZhBjQ6Y2A7qxWrxCa58BbAhahSg8A05DWk65yTnjEjd7ZBXlPGbiYmzdnlmXZcbHRLK0tPmrrUa0Il1RVRo0UfXEQ6VDFz3c1bpTp139jHaddX6VL3FsIybqojHR5zfFPcgPrN6CwBoE3oPASxB4DQJvQeKrn+JT/EPiHTOrdpJplUl+AAAAAElFTkSuQmCC"},
+    {"id":"flag-sk","name":"Slovakia","group":"Flags","base":"#a77897","dark":"#5b4253","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v79///u5+6ol7ZtZ5oJU6gQTqELT6ILTqIFT6X0LTTwHCXuHCbuHCXuHCT4ExndJTN5OGboHijmDxkaS5oKTKABQ53+ceC2AAABiElEQVR42u2Uy46jMBBFC1w2iR/Yxib+/z+da6CjjlRAr0ajUZ+FlcXJLS6uhOiX/4ThzV8XR/B1XgaqN1eRAykHOPdT0XA6cxhVBexqTVWNIl9iCqEqrsFXpkEUd1QtqYu+izJHhRhyZa7FF1YixDveL5k551RYhqaOYYzs30MmTyLUNiAq3AraB7ZNgl4dyz7tE5BoXxL76C72MrngGY08+gkgphJ6a+dmNq+nwFvEBaIL53grjgqbMS5J34mkxkGN+V5kpxTm34ol9jIRV3gt+li7mNKtWMq2FLFo0fuWGHbR6TZdiDoB3c9L8dG0y7msLed6Ixq3LIu1OLJpD1HcbvxleJ1WY9Z1RWl5KewGRGsxEh+eDyuxi8ZqiHgGq7kZWVx39NZhalqvMrQcsH2ihNXLCZQP+mtBIJcsQ+nAsWnNsEsnUDhIrBveey1BhspBRaTG31Q5gfxO7Oa2FV6G5oMQ8cvGDs0nvEVEZgyOt+I8l1pP8z7EkH4oxnI++EO85lf8V8U/1gFYGmtSrnAAAAAASUVORK5CYII="},
+    {"id":"flag-bg","name":"Bulgaria","group":"Flags","base":"#9c937f","dark":"#555045","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAP1BMVEX////9/v75/fzW7+levqQRmHEFmXIAnXQAl28Alm4NlG0Ek2xRbEwBlWwAj2PWJxLQKhXBMBvXJhLWJhLvGQc/Y15BAAAAS0lEQVR42u3NxwnAQADEQDnn7P5rdQt6GQ523gJBRIlqiUry60ailegkdolNopeYpITlh4vEKDFIzBKrxCXxShwSp8Qt8UgJE/4Qfm7wXNGob/NwAAAAAElFTkSuQmCC"},
+    {"id":"flag-lt","name":"Lithuania","group":"Flags","base":"#946e2c","dark":"#513c18","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAARVBMVEX/wg7+uRP9uRP7uRP3txXXsRheiDIRa0MFbEIBa0UAbkYAakTXHyrCJy3BJy3AJy27KS6tLS9JUTsMaUQEaEMBaUQAZUfDWwVGAAAAT0lEQVR42u3Ktw3AMBAAsZNzzvb+o2qFqwQYeNakkogYsUBMEo1ELaG1Ep1EL/FJvBKDxCxF/H98JEaJSeKWuCROiUVilzgkVolNihixQMwQr1/xoLg5FQAAAABJRU5ErkJggg=="},
+    {"id":"flag-lv","name":"Latvia","group":"Flags","base":"#b04d5c","dark":"#602a32","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAHlBMVEX//////v79+vv9+vrIgo2eJTedIzadIjWaGy6ZGCxVCndFAAAASUlEQVR42mMsZ8AETAyjgoNIkOU9RSpZXIhVyYhNJaMSA5GA0RiboCCxjiceEG8mC/GOVyJWO/bwxOYklj3EqsTueMHRjDDYBQHCOQZk3mna7QAAAABJRU5ErkJggg=="},
+    {"id":"flag-ee","name":"Estonia","group":"Flags","base":"#547b99","dark":"#2e4354","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAOVBMVEX////9/f35+fnX19cAf+YAcs8Acs5fX18Acc4AbsgAZ7kAK00SEhIFBQUABw0AAgQBAQEAAQAAAAAmjGyxAAAAS0lEQVR42u3NyQmAQADF0Lg7rqP9F2sLOQkD/50DYZZImPCHcJIoEqvEKLFJ7BKXxCvxSNySXydsPjwlquTXh8QiMUhonUQvEdGiD1bKTVkzkI7xAAAAAElFTkSuQmCC"},
+    {"id":"flag-al","name":"Albania","group":"Flags","base":"#ff0000","dark":"#8c0000","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/AAD+AAD9AAD8AADyAADcAADQAAC9AACoAACeAACNAAB/AAB4AABwAABqAABeAABRAAA4AAAqAAAbAAALAAADAAABAAAAAAAcnyykAAACCElEQVR42u1V2Y4lIQjVcgf3pfj/Px2dLZ3Jpfp25rWJZTQ54cCRAiG+7Usm/27Pdqmzq+sRpKS4hFQfDo+0Ly//utxLi+sSWv28cGaEMj4YKU3wRu0rx4tG+9ZRCOzVa4MMuxI1Ctepad2oORErw64ENOPSmMbMkZxtwIapay0+knMUfalFszFarDO7kfNweVawbIyIQGTLGMUSASIboytpkYWbwNJMxYnXD3ltYJkLEt0J1iwbKBkgYlzUB9HotOKm5jx6xEmL7ntvE9GzQJvjoHUT3YtGzJYFhpzn8Xe+mXNggFI4KNvZIlrbbQEuGSlMqIf42L1qMKzgoeVxHB6XI7fACh4qbF1+AqlD5YD7rV0Yf4AjOMsK7hGO3Cfv0SFyOh7qVGpf9716LemROoWcxn3vSoP0QG0xI4SjY4B9tCy1O4Hh3IY+Qnd8PSZjXU+tpe6syRxwU3uhMtnWLCUlvGXf2oKws+u+17SC+2ekUB531sHN6UIJCb16iZRCQ+zR2EyUrUk9gn7t8rpcCWiwETU0MRR3sRUOym1XN/VknAY+GbP7l941uWtxdwlj2BZ5ZFOQ5kygxGODvJSSPraGXqqnNi7l4cda8LBK+QiU2rXmtHwE/pZzDC3lG/NIjaHemEjykrXu7fPRtcvGPynzISP9Toi/JtZbuC/YJ6P1vWn5bf9pPwC1DB06YIkEggAAAABJRU5ErkJggg=="},
+    {"id":"flag-mk","name":"North Macedonia","group":"Flags","base":"#e57329","dark":"#7d3f16","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX7+y/69S758S757S746C745S722S3xuyzrkyvlcynhVSjcOifZKSbZJSbYJCbYIybYIibXIibYISbYISXYHybXGibWFSbVDyWoB247AAADNklEQVR42pVWibLbIAwU9w1+roD//9MujpN3tqWeyTiGRUirlYC0tL+4nM+nzkDGUJj1NVT4l5WatLJx1OPPwKOOaBWAWrrc2ws4ojBGYO1zpPXspNZktBJh5vfhpPGk96V5BqG0IamNsGk8vWycrVI28xNYRrLCaElCA+1nub08uCxg4ed3mR67akGOlsk4Mt8m2EppXx8ZkcAgYMGIZbK/THQnpeuvDboHTphADFeNUnHeJuvwQvg7aM4zakyLwDSzF9KSO3u5kPAJwHkFx6WfTlgpfJ6EqBw2F+E2UsAG+Cq3+bA2dmCFCsNdMsLlRzxr7l6FSLIThhAqF+LMMyh8hvHWHqmR8pGY9jaQTwQyAaKVjAORyZv1NiJCG2tN6clKIzyvNNHJtcFNrESobdGTjEmLnlYRlyGXZq0M4MmtTOhjmVxAbta2xSrWWwltzdJ4WcRc4x60lH60dh5nd67j1Y4B6nXo3Bb7dPGfZ/WaLmEemHcDL0QFEfo6HsqiW0sgQgpXIZo2nZt4cXVCLtLOj0CwiYBkwHAbHj5gaVAIZDzLhJ4qAZtIZO4VW8KFCl2TvRj8BFyKZa9WSmrHU68EeX7p9yS4z8xgs4zsyebROUbuI1vyaRYwiGmERicCbPidYBNuIg3RudjZL6ZLe00THyXnXBZXkIdRKS2Fp6QMpLA4vqYPpjHmwHZHrSX3HkQMJASFKELvudQKjV8QSgnUjN6XIxnyiG7VtYv+6Hm534HjkhI570NMbcw5sVVPyWhjlEmpw5U12FIM3jsiaZ0DNqZ8gpeJRoECFnHi48wpAuWclURKSYFSsAsM7Go9q9LDXCiALEpBSKWulkJEQllgvU/+AcQf7GftPYkRjK5HyzVCFJ7AcH0KeU/rfeD21tvBfKZnvNMzvtDznXD1M+GfU1h8eqQw+fIlhV9EoZ6iUF9FsS2zbeF+KwVepcA/lMJucf1nuW43gN2W8mhS+l9N6mp7BqfLOP7a9v7WSNWHRsq1zkdrnt9bs/zYmttKw2r2/Ydmr17N/mLQbBwfdfdA2j7itg/N7WN4+2DfuiqAza3Lh4bN/evM9gVp+8q1f4nbvBb+BuOyfW9OT66DAAAAAElFTkSuQmCC"},
+    {"id":"flag-ba","name":"Bosnia and Herzegovina","group":"Flags","base":"#022495","dark":"#011351","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX15ZD4zxn/ywD+ywH+ywD7ywP8yQHCtn5xep5DUYAsQZgQLJYJJpcCJZQBJZUDI5UAI5sAJJUAI5UAI5QDH5MAH5UAGpwBEpS3X5kQAAACLklEQVR42oWW25aDIAxFqY4SAkhFkP//00monfGCkdXHvaBne4yoqaDSya/QjT+NNXZm9ZGW8gWUtj6ZYRhF0BUAsIjrq5PBkNBiAVNMN3YSGL0rCTUgNrfcgTFlC0rBqp/A4K0msDTj7EEfM+2IybXO3oNxyqgUqTRPoGfn1jt89eMDSCpJUivO8eiEiMFQnH7sJTAGVzLyptc4R3BOi6sq4QGMi/uA+DqrPIF+YpWQrnFOIKm0StnlqvICJuSHYy9xzuCm0lziNHZEUg4FT804gzG6UhA0ulOcCzinEDi4M0/g4hKB2tljM65H+8Blu6i8grQSG1rN0PciSM41qzwWvQUmKhAks5r+AczIC4rdN6MBzl+V732cVph5CdwhbY0c5qtSHeI09fjaITiMwCZIgWgGYnrvin4DxqRptliO00nglC8q2+BcVToo4a8ZN2B0udAMJLYTQW5lBq004rBteQduKv/H0F3qyVeVlso2iGB9H8nQ+9uMe3CqoOWn00ngvFhSWUzGoRN3nLOt351SPnGEHVklKpoadare/0dWiazy894KIKlEVllqM+7BOIVEr6NmlaKef5WOzxbBr0oeQyJI4wogG8dTVQQXV1VajvMAJlYJlr+3EkhnV5WQXv0ggkuoKqFwMyQwhnopQJronQxuhjwV/QH8OLeZpqoMhkQqneExJIObSvo9goFUarpiDTIYl0Tjpd6GnsAQttuQWScJpNtQ1FUl5gr+AiQOePzMyihEAAAAAElFTkSuQmCC"},
+    {"id":"flag-me","name":"Montenegro","group":"Flags","base":"#e51300","dark":"#7d0a00","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/zgD6wgX+vwD/tgH9rgDztQrzpAiynTDtfgi7hSnkTwnrOADjIwXjCgHjAwDjAgDkAQDjAQDiAgHlAADjAADiAADhAADfAAHsLCveAAACCklEQVR42o2W7bKjIAyGtUqM+YDSgt7/ne6rZ3Zme1Ys+VPGefqGhJAwPDpt6La50wbttGHrtKF02hA7bcgXli6+XbrOV64vsHRFXoHuqQfMxa2kbyB85ixy/n4BczFmOxc34CkkzPL6T/KXoseSwXEs0W8UU1HP8QA9u9bcBLMLdIRYasGyCR5xQNFCkJj8jOgaTMXITBS+xRLpRzY/QQVIbMZBnaS2QQliRL7zKBpka7quAJ1H80CGZX02QSZ2SOkoOyOiFlgAYnOIhdwJ//k37A/QmUbeIcu7BPrMz/BRXwDpxRB7YdFUPPJN06jrsqw63YJQnGZZYHKnWMrr2KOdIN+B7yNq1gNcf8BGet4RYOCFAM6IemuA5x6xt2VGOBNCb531D/gIy3qCQZrVg+tCNC2nAbQbEPVFPyChiJqFm5NB8iRpRvG0wSJ/JQmFVpu3EPWoOMUDZFbz2gZVNj1J1l3s3XZtghTN8MzRFnu/mqBLtUArtmhyC0Z2GXmeOPC6yJaanaLI0SYeD2HINo+wlHi0E1N0CgS/to+wRNxX3ZB03o2kfTIHSPGoDGRbbbtpe1U5G2oy6HPb020jVfcQcLtxyW87bnV3BmnZ4y14zCIlkvLsGB/oKf7+OpASkmlWU9eIe8W+WZgqVHvAktLVGO6c67n/qdD9+Oh+znQ/kLqfXN3W+yz8A+oAmxhJYLWBAAAAAElFTkSuQmCC"},
+    {"id":"flag-md","name":"Moldova","group":"Flags","base":"#66276e","dark":"#38153c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/3gD/3AD/2QD+1gD/0gH/0gD80gH/0AD90AL6zgHXsQikhRl1d0zTUiKSZyNlWD8DSasARq7NDS7MCS+SMCnIADE6PEcAPbccFDxiAAABZklEQVR42u3WwXIDIQgAUJVdEdhAmhrz/39aNp3M9BLx0kunXnJ5A6gsJn281vVxlLb/WJgu99vna6V/+FsQcTXiKoRGuAARKZdn1AC2xlR2bCEsIMLQcghrkq51qxDAyolNqTDNIbAQqxIJlTaBlMU4q3pUTjSF6kJOKBEcmjy1/+QImtcotgK1d12B/bkiWGT0W+/3PmR+PEmsX7pbk9ymB/4NLw6nEcF3/IK0vYfgF+NQpDvkOoVDuzI/4WTXUHj4ETKPoco1v69xo2HjIfJwT/sMekSHh0Op034kMxuiV4fBgZ93LTqGLUA79Gqqc1i8EYcdV4lSe1PIOMuMUp8dLnaWGcPu980S1uipyaEGqVv1nGzmEQWmkJjFa/Txw/ObaeSt65thojncN//2fXEBnEME0uNQ2qKxh62cm4FWw9EMPqQyxKN5x8ycceFVaBWgtqUHCQDXXq59w8WXC///AfxF+AVuT4kEOm883gAAAABJRU5ErkJggg=="},
+    {"id":"flag-cy","name":"Cyprus","group":"Flags","base":"#ffffff","dark":"#8c8c8c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////79/////v7+/v7//v3+/fv9/fz8+/j28+vv6d3j2MHXv5jgqGDajS7XfAbWegKkqpCVh1TWeQPXeQDWeQDVdQHUbgDAKDeIAAACV0lEQVR42s2W567jIBCF6WXo5hre/013sGPvSguOf16kKIVPhylncAj5tYsq+g6UbwVfglIRsOT74ZwSCC9AbiQL0XwHFWE+eUa/gVQIlyJbCfLrXRkCsbv7h/9ALYcEx7rY0AMzqwJxpfio3wiwJYeBLhbD4imjKAMfu2dqWXGw7OAHF61Uy9YGP0hmQ6oYoeKrAEmIwTvnQ+0tOqqWmRDfW44x9ZaqZ6sARxYI9tZarzXaeQ35kTLBmqTWako9EDPPA0lrSOh5rznvuftVDY0AzCM2hE5wURtNUC2FtOd9rNzCNBdOgJg4ct3PlXYsN5/pOecQ6x+u1tTcbLSwgDFgcCl/yIaN0XLWO0hpZJFvrkaYDqGI/VIbIWIrA8zO5iz8BXOLBsBMC44D1+ut1wJhbGUwfytm7J9S0tA56NLPxdXu0WFzLwpqU02jd6k2tCJfDoFksQ/wZ289uodrbATZUqut9+Se7hEuISLUEs6CXk/pcYVAzBH7ga58vBYpYw79GNgY7SM/vb5e0eEBB+cUFEtNgUPjcQI4vaw8F0TrKgWXZaggME+desv/aQYl1tP5zJQi9R2X0LSU6ek4DBsQrfT1FTY3BTGk4qWkVwWkLzBNfICbY+bYE4a57Qn0Cm10ZKz8CiTaHCIaBwADHfJGL8oNWykO9VDTlbLBsjcWd4vVFFXxQ7FrS0I5NYdegbWF2EloffLswRTj8A1gOw5+cI9WgJpuvEBp8WBe3MNHgvfuyY0f0FjnwXwFNc4VYL5aiy9P6YG+wEYxkREvuNF0/bv+pP0BHDEjIxid0rsAAAAASUVORK5CYII="},
+    {"id":"flag-mt","name":"Malta","group":"Flags","base":"#e58792","dark":"#7d4a50","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7//v///v7//f39+vr68vP87vD47u/16Ory5OXr4uPs293u2dzd2tvr1djmzM/X09TYzM3Xv8LSIznPFSzPFCvOECcGo31FAAAAs0lEQVR42u3T2wrDMAgGYFvNmqSm1WSH93/TdYXebGx6MRiMSCE3Hxj/GgCAcf+OQpjOt8v1ueClPkCKkRwQIYrE7bBhFsmjC6bkgQDpdEqOO1IoOZdAJozcqrYSjyzfQpbWahM2obBWVRarNa1h2SqsZEEOy6wOCCvrotVu/RhG92HQiqc03eNBO/DZFbj7FyI6lwJH95o5F3cbZ5rI97gQ4buvEIYBftW6ww477LDD/4Z31hp1+KKkSe0AAAAASUVORK5CYII="},
+    {"id":"flag-lu","name":"Luxembourg","group":"Flags","base":"#a497b1","dark":"#5a5361","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAANlBMVEX////+////+/v6/f/u+f3+8vOh3PP4rrQpq+EGpN8Cod8Aod7vPkztLz/tKTkAltvtKDjrECGKX9CEAAAAS0lEQVR42u3NyQmAQADF0Lg7rmP/zdpCDiKC/50D4ZBImPCFsErskl9fEpvEJDFIPK+ViP/oJBrJr3uJUWKWOCUWiSKxSgkTfim8AXqGVmmzHr0JAAAAAElFTkSuQmCC"},
+    {"id":"flag-li","name":"Liechtenstein","group":"Flags","base":"#671d52","dark":"#380f2d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXRsTGskyl6bi9VUzYXM2cCLH8ALIYBLIAEK4ICK38BK38CK30AK4IAK38AK36mFjcnJm4BKIHeEB/PESbOESbNESbMESYBCzKF7by6AAAA3UlEQVR42u3Ty27EIAyFYRubSzhMW3p9/zctJJqt7cUs80uJsvhkRELoEYyeD/3VsD/eXj1RRwSiQ5Hhwz5UMLoLkcuCpXYPjgkIAB+qalrXsGEfkCsYL/OEmngxTjqzBfMU5pQSs0xYEFOIWJhI7InYE3kNZIkv7cC0B+6bD2ktzORAlL2RZd3NFKUrLbCXfkIYx2J/64l0dXiHosnfTpsHK06I4Z7wMltrs/i/Qh611pFN2Hf5DN2Ijh2uDiM6glEJRh/B6D0YfQajr2D0E4x+g9F3sBve8IY39PsHUD6b/d71nngAAAAASUVORK5CYII="},
+    {"id":"flag-mc","name":"Monaco","group":"Flags","base":"#e68792","dark":"#7e4a50","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAHlBMVEX//////v7//f320dXYQFHOEyjOEibOESbNDyTKABaplt/BAAAANElEQVR42mMsZ8AETAyjgqOC+ARZ7mETFMQmqESsSkYXbCrfMxAJGJWIdTyjIMMoGAVUAQCgyANO/CP98AAAAABJRU5ErkJggg=="},
+    {"id":"flag-sm","name":"San Marino","group":"Flags","base":"#aedaf1","dark":"#5f7784","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////7+///+/v79/f3q8PGjy924u6liuOZft+VeuepetuZetuRetuNat+mOp6CLkHJdtOFOsORemaySfUBpemZwaDZBWkqw4LUdAAAByUlEQVR42u2T3Q6bMAyFQ5MQoICT2ibv/6Y7oRs/kwhc7GbTTlEr1Z/OsZ1gzD+upnkIWvvns58FG+/Nk3BnQsDXA9CF4NyT5OL4INs2JkbT2PuBfRAJ/nbyxsUoEqNr7kb2QoLnbnDsZnkEYtuy6m7n1jlZBI+rr7K4hAUKpr5Ki89P0FpXPT7/+oIueGdrowQvBRQfQ9WQaDWEJZGrHF/QGBeciyyRlC5X1FjVKBqJogrlfAZfm9Ch5ijMRMwSszq3F18H0GHgHZQcz6Dd5GzIikyAhPPOGvDXplOTHhwcGSyiczhdSn+UZoCqmLiAdCyZ7iDWrBKVKZJoznysmc+umXMBEa0sC8BD7WPGTWkAmEuPMIWjpmHaq6bfNH3BqCW8gP24F/uD49gnNCaiWg4IXRwNxxP4BrisYGnxGpwGLdm4GLEkc38FfqdZhOKa3L2vHdNKrlzO6TIaXX4tFR1mroBlQcy6LBgnz6cWfwcTc4tZKDAPFRCbTG0AR4E49eM12H2oxXsAtA08TDWw9VQWTr5NXS16blu0yZzadp4q0eO76+YEzV03jDWwnz9D0fsz91UQF2sqwu9YB8df4HgHXuk/+NeDPwAX5VCB+/vDKgAAAABJRU5ErkJggg=="},
+    {"id":"flag-ad","name":"Andorra","group":"Flags","base":"#720368","dark":"#3e0139","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/5gT+4gH84AP/3QD+3QH+3QD93QL93AH72gTnxCPWrzfTnjy+m1jMh0StjG3hRCNcQXQZD5kQBp/WAjHVADLTADQEAKYDAKc8wqR4AAABOUlEQVR42u2VW3LDMAhFhUksXpIyfaT732nB6bRfBS/A15btjzMwXCTc3v70fGz9/idYn+8fv2oXeIEl6Bfd0V81iK4adCEQ3fZegAjILgAsQCI0M70R5SCykc4pbB40A50SmbF0z0CgOc1ei/KINsZQf5htKQg81lB1WKAA1+Ala4mkqYFtaQtQvewsos3BPAKctv0Lfj3oBbKnnkYpaCYSEcUS8Ehtbk5UnaV+PppnDCNVvENZMY3n4aF6D7noTFQsflvewm7qICuLYWH4CJBJcsO9mIgobuaUloF6gLxYCvAVkYW1BC3sEbESPLZ37PAa/FEKuj3BHKcmtcdPv4Wcy3f4hsQH6pbnA4AQIM51A6iGFAJP44b1NNs9O/lHOXE9JmA/M5oDPDXD+773c8O+9+sXd4FnwG8NApKiUqLstwAAAABJRU5ErkJggg=="},
+    {"id":"flag-va","name":"Vatican City","group":"Flags","base":"#fef77d","dark":"#8b8744","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///+/v////7///3//v7+/v7+/vv//u39+/r39vP59+r/8xL/8gH/8gDv697q49Xi2sPYzK7PvZrDrpfHrFiyl2ybdFujY3RVAAABg0lEQVR42u2V3U7lMAyETUvTTQIk/s37vylTjhASbHK4Q7siUtSLfrUztjuhl8/r+eXpD+30Zf2C/yR4pJ9KnXJO34vY2kfsOZgSsdCZ7oAp7WcVqef1wRLEZjOm/WFbgZmokEYoHpTnIF52ro5Ves+LiIm6qVwgi3VKU7CwjHcwhAsOPAHNgtk9nBkHnYLbKcHSbxHZ5Srm30FqIdqRWxtOwDQFj46EzCrcUCNJx1SMxhARZhYd4YWOqRiApr2riy/AbZcIM+vQo+7z1BBjJmIRrmh4o2PRGa7FxrBWedWZnbZ8EEBF11fTQ6WmzI6IXM5aFmAV7naBwZ0LzcVgxKAa0l1NCi1aiDajQKGuCtVzsLtooEAyhG8DOQfDm1iLuAfGMJJAiWKZuvlVQwF7FX0BVoYQbPwJwXPVl1MUUYwQfrFC29pSSusWvZW1pTy++RjOeHnavox4HBlWQdu7687BMycbLeV01x83inGbxXvg4xjlO467JZUfu5By/r2v/x/wFS7GYoK2d9n2AAAAAElFTkSuQmCC"},
+    {"id":"flag-cn","name":"China","group":"Flags","base":"#ee1c24","dark":"#820f13","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//gD+6AT5sQ31dBfzVxvwNyDuISTuHyXuHiXvHSXuHSXuHCbuHCXuHCTuGybuGyXuGyTtGyXuGiXuGSbuFybtFCbtESfsCCmjt58bAAABZUlEQVR42u3UwW7GIAgAYBVFxlzZBO37v+nossOWTP+edvpNL02+oCAS2o9FtS1X+PV33IRqD+HXnizIsofcHbAVqPoAqsM6IaLyFvZSj1ZPCMXqDpJl7K0OiGXsIrKTYsS95Gral1AYLfmenQ0HWpUl7KYxn9JbF82FVlDqOFuEc75I4wkwaQVfcoaQSi5KOFOadQHZUowhRj8mCafUG/8NaUC4VsJXbgogS6g1uYvF96SBqMvy0MwxBJgekEU2daRhDsuJ4hVofXMzgg7zd7ayhmQlxAAnXsFrXfRPuNorR0jpgmw5r5PBE5J/48rlqqPwMmvIJwJ29u6IadIK8lEMZ/HmFhoJllfo8sOoq3eN1zDn903jjtpwqKcy+INQNk/BT+XNJaU0s92buU5P11Um1OPxpPh6hQfegP6uvXkfQ78WQOEbQ4rfit2aZqx6dz5qvQeZbkZkvrt1e8InfMIn/Bf4CW0Edaqr3qf8AAAAAElFTkSuQmCC"},
+    {"id":"flag-tw","name":"Taiwan","group":"Flags","base":"#be0025","dark":"#680014","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX6+v2rq9yAgMlhYbo1NagPDpgBApYCApL/AAD+AAD9AAH8AAHtAAvOABw7AHISAIoCAJQBAJMAAJ0AAJYAAJUAAJQAAJIAAIy0bzqGAAAA/UlEQVR42u2U627DIAxGcbGhaXcJK5j3f9OZZqmm1bKR1p85ipxEOTL5CCS0nVJ+zrfPt/Nl+UvYtSGWKfFRHDExpxmRmYjZF5kYUYonpowUI2FOntjjne6JpUeIcvRiiokJEU4nQCSJbooRI4AUW2yZpF8I0pOy+Y6SBSAE6SlpLLH2Lg2lZe/VEquE2UQJU80wOEYeY6OTelr8NXR6RZj56ZEJhzHh4Ez49CcUkbZFQU6Y1vZl1l61cKe3QpnYXGVj267jKlddXAdlzeMHkO83N0OUp2utUgzx65mqih8KqviucF2eCWcNTbwoLP8SrwqquExyiId4iIfo8w2yCWcQvlOIJQAAAABJRU5ErkJggg=="},
+    {"id":"flag-mn","name":"Mongolia","group":"Flags","base":"#e04028","dark":"#7b2316","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+2QH7wwb3rwrzmRDtehgAarnpZh4AZrLmWSHiRScCZbDeMCzcJi/cJS/bIzDaITHaIDHoHCnoHCjaHjLWITOSN13XHjPYFjS9N+fEAAABPElEQVR42t2WwXLDMAhEkSAqBEdyilP+/08rZ6adnqo95NJi++Q3WhYhbNq/4rg/Lte3H3G9PO7H92v6Z+AIEOweAwFjUwgc4TIQ6ZHKT+21tLBlR0AuioA9mSBwhAmU44huiblu7AmsGL2SIGAaUUWkU4nKNt28DIwnCEhvVokdMOPKpdkOSIuonHu4NNOY2QIAfeYYEWswTSwzl6D5TNFVxwpkLcRWaj/efweLz8Y1KrePBVjTOSHQtJnOXVyCPC8pAFipEARaE0w6rZ1m1qDXqhCohRmRZiGpDQF5gohrrpULQ+C5JgLymSXiuk1pqOAulaE6pos7tKKBez1LU6DumfXBQJU5KxBp46frG9BmJNgpbHWWZ32uW7rmJm2svwpz7uzAkIoROe/1kBp77+cDgGeM8TrwD/xJfQJPDXVaYVZG5gAAAABJRU5ErkJggg=="},
+    {"id":"flag-th","name":"Thailand","group":"Flags","base":"#97677b","dark":"#533843","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAAPFBMVEX////8///19vn09vn09fjy7/Pv8PTe3+Tr3OB6eY7DbX0zME8tKkqnHzemHzalGTGkFy+gCyQrKEggHT6TWW6lAAAAeUlEQVR42u3WSQ7CMBBE0Q8kYUiYwv3vmiu8LYS3bsmy1K5yT9RPDd5RL9Qb9UDdUBfUATWgRtQJdURNyC/DzqgrakZ9UCvyoxf0H/z+QV4KXjNeXD6aHxc/V8aRwiHFscdBytHMl+H64ELiiuPS5BrmYuevwi5/UhuyIGpBxg+o3AAAAABJRU5ErkJggg=="},
+    {"id":"flag-my","name":"Malaysia","group":"Flags","base":"#a35c77","dark":"#593241","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v///vL0//377Oz99tT10HjuqanlpGHhlHvZR0eqPDXOERDKBQXPAADGAAB0CjATBmEFA2UCAWYCAGYAAGoAAGYAAGXsoXJPAAAB8ElEQVR42q2U647iMAyFM7OlZMgA8S15/zddO23YpDSr/OADCQRHvhzbdalCxK/viQXvjw5XZUiE3Aqfj+epMImkdBC27EImya1Uhb89mzATQ4wASZOX/Jzwp2cTkkDw/gZCu5AyLt9LSxWqLkR45VbhH9ezB/Q+sggz0iui+24pQpSwal4RBIVKoXi9dLhiNfg1CqKYruRX4e29Gc28eiDST9DWBUc+osQ1iI4GIMQA5pIJn29C6zlanBhDCOon88Bw9l4tNDODV6W6aTX2OCucVKh/IqqbPgCS2XPtcaVw77POREv0qwpB+NTwYrdOu4xxtZBaxv+EnKIKLSTRaepdmLJ+rvqCUTM1YnqltjpO7GmEpZkAiU4Nb7qOtevBKZiPaglZyNL0YCl0MmuZTGwnc7Jmto42a456OEEXqBh+srjWTUhIurbRTmw0ma1tXcO6jzQ8LuKbLaR0G352rtqGhRRAzV7Oa/QASLpgttqolTaPlHvDLrQqdSR2qlKFh8nkAlpyszpnTvbD+1JwActJI1cow2Xpu5YNlJ705mP9h8r7H7h8dTjcKA4CVgDhcph1HHE0/D7iaPhjxNHH+yTuNom7TuI+zzLJfI3TXT8nmRd+3vBpez7P5w2fXtxpw38ncT+TuMsk8z5+TTIt/At4jnOaCejbGgAAAABJRU5ErkJggg=="},
+    {"id":"flag-sg","name":"Singapore","group":"Flags","base":"#f6949c","dark":"#875155","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v796ev70tX4p63zanXxV2PxUl/vO0rtLTzuKzrtKzvtKzrtKjrtKTrtKTntKTjtKDjtJzbsKDjtJTXsHzDtHS3sFylAKr6LAAABOElEQVR42u2Uu3LEIAwAeRopOkzgJPj/P41i1ye7SDpvQbWDRk/XThCpmbjjrcjCt8Q+57ghUl+9wMArsdYJKQH3K5EGJp9qH/1KnDnEwgTDFuvA6Mriki9Co2QfdpYUqZIpruTS0jcMIx/XauPos4o5SR+G+BLwoQgwlAHY948izc0FLFpHgZT59VHUmC6u7DdhCEnIEn1cW9BCYtCk7B8FMnbitNk/usgIWCsC9GaHFpzMgxdTuwi9M/LA3Sr4WZ6BGVouo1sFL1rwWWKhlKUaLaxHC7MrNaRJl0OxJXinbIo6tz4gF3wXsLI+Bzcv2cnaGhW/dXKDprNX4XqxXKTLpUGta+FIQfld1456Vz5yHoDX+tIDUM3lGgcsk4eJmwey1pombruJizdxt/E3+Qfx4eHh4e/4AR2ZRpyOov/qAAAAAElFTkSuQmCC"},
+    {"id":"flag-mm","name":"Myanmar","group":"Flags","base":"#b58c24","dark":"#634d13","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//7/3Fb+ywH+ywD+xwDp56DCwyBMuEAsuDI4sTA0sjQ0sjM0sCctsTGTiVEwri7mMT7qKTrrKDrqKDrqKDnpKDrtHjKzoSQpAAABoElEQVR42u2SfW+EIAzG2/NkKDoBj+P7f9O1qMiLGv/YkmXZk0ss7Y+HlgOeNwX/4I+BTfPNjk3bNnfAJugO2ArR/i6wqYV4kITa8AHwqC0P7pHB542j2wciOVZHf9SCw2S/Swb1AkBs8S74rMRgnYVhk1ozGgFQrwsVy+nR/ciSSJIhTGvRUQ1LW1IAIoh1MUTLBOxFEDKIS9wfgUrTFCwMP5bQqgYHpeVa34RSJ8Ps4KAnniPQIZj0cARSchQQTWmgMeEyUI0ScCXpK0d1DNJ+JXZQqNQwA5d5lh7zSSowdll2WIDBkg/nPzE3LMBBLZZsmHP5o+B3EcGiAF0q1SkMlw1IYVbKwa4Ljyw8tKIAMlM/wTIMTH1eganQ5ljmwWTyhl8tv10KM4HPFZhAFwWwqWZHDQrGAd2clXLwbehijPfh885Bl8g6S1P4efY0Ey3SWgF6nsJanslfgQQIb5wzXvCGC3CtLzvOQTIy4UTqwQTrU8fJLz7WU3ju6F52q1LwcuegjaPS4fYCpDuOe+z7AnQp6C7Bw/AAPNefAr8A4idrMxNTF8wAAAAASUVORK5CYII="},
+    {"id":"flag-kh","name":"Cambodia","group":"Flags","base":"#721763","dark":"#3e0c36","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXX4uDKzMvCwsLDsrTLX3ACL6MAMqnQLkgFLp8ELqEDLqEDLqDiBSTqAB7iACLhACHgACbgACXgACDaFDHWAineACSiDUYyJIZMBRgnAAABXklEQVR42u2V227DIAyGDWbzuhw4bnv/N50NVQLpQriZ1Iv+TSw3+mT4ITjwOSh4gc8KfgxqvOLboOB9UPAzKPgeFCyDgvVRzv3xEFwtL5clsiWrBV+1nNzBmOBc+bMLfKvgC8hJqwM4z3wjziU7B20ku0bEuFqK9hx0gUzIoA+GePwOiMElxOQC9kGDwZeKaC7AtJBStKQe6Hh6KgajlAlRsSN3BloCMFHAaABkf05AKYaIWnMA1Y59ADVq0CwJV6DSii9OeiApzQxApqkLSjUACVcgT+4eOq4XYsPyy9bpwsxdHTOyMQVUBW22Bg6mMdspoRm7AQ3I2vBil2BOQdwYWUrAE9AnrCsymGoz+1EN/O4Ar3aRJDzJ/bjuR1yWG7MZcSMZg3sD2HqGX6M5KPLDraXUjSjGeZ5jVk6aJlW3tnRQ0/aGG+lwax5u9vUnYpput6kK//xBeoFPCv4CNzp2oIQy5tgAAAAASUVORK5CYII="},
+    {"id":"flag-la","name":"Laos","group":"Flags","base":"#671c47","dark":"#380f27","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//7+/v76+/zo7PGltMpWbZgWN3MDLWwGKWqjFjQvJ14iI1wCKGkBKGgCIWQAKGoAKGgAH2PbECLQESXOESbMESYAElqeWeVHAAABSklEQVR42u2V23KEIAyGU1CI7XAw25b3f9OGw67I6jZ3uxf7zzg68PkDMYnwIxS8wVcFf4WSO34LBReh4FMo+BIKYifENSWieq2I/Ry4Ju+diytRWCxrCURrrKNVHYgLJWvmJmMTLeg20DfxMwXmpkkD6GliMlDIBlWwNqELxJhSUKQUo0QOr/NXMPK6ZtYF0u2WTT0OIBLZOTNaZfGd6ckE2oPRL8xpULotXWhQs6XFxx6Mqfq1HRaWPfVsU+xBDrThc2jYiV+bDAd+A2M+sYLer3rCh+EQxRuIIZ9kNCyWvMuAG0gcQh6/AwFyMAdQHYHqABQ7PmlpaXjOA672AT/9hGr4hKdJAWNS3NKsZNctzfRdmvWJq7fEZY5QVApciHEAj4srdMX1sFxdV66PG8Bhp/inpYiblLjtiRupuDWLm/0Tf0hv8EXBP2kGk2PGo22oAAAAAElFTkSuQmCC"},
+    {"id":"flag-bd","name":"Bangladesh","group":"Flags","base":"#395b4b","dark":"#1f3229","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX1KkH0KkH+J0D4KUH/JEDwK0HtLEHzKkHxKkHcL0KrPUVrTkg2XEsFa04CbE4BbU8Bak4Ab08AbE8Aak4PZ04EaE4DaU4BaU4Am6W2AAACO0lEQVR42uWWW2+rMBCE13dzMdgGzP//p2fWgTZtCfFDn3pGikSkT2t7vcxAS6Poj4KxlA0qW7kF4x7jEg/t8SXIxaY8V0U8x2uwlJhTyoHRGOrjVuJPMJYlzyGMp9Yw5+UCxKIJ1NB3D/X9MKLotu1fwB1YWoeht1Ifoq4fx5By2Z/Bss15HTrFIuEcKSWlAppTeGoUbXOasKjUUnljrLXGeIXath/WPJUPlOK8jp3WAoR3goiEcOCd1t2wYvXzSITtdajmPLBT/MdJaUFO2wlWzlrPpU6hrrdW1ZpbfNSkodfGfhb7hLFjkCHvj21SZ6Qx4gIUxkrZj+kEpbKOxBVJxkga1mUqB2jEJQjUKpSccz0PWuxfgsYp24f0AHFe8VLO6m5Ngc9N5gYkgGjmzDNP3ok7UBIOXsEbjkEluzHxjd9skGWENmOa4lvQeemHMOEa34G4N4zbUt6BwkjVBuK+0Z/4q2Db0q4OUAvodVt7DGl7NPzNXdcrfAyFbxyK5jFrHtzmV6H55Wp+XZsNAJbimyyFTUpZ4+jJpfDsfpgUbM9qcs7B6c6mVA9U1fbCh+1NaeytVp6NlJ2UzZF9V343UljzOMCZYaZUvdmgr4c1p2drXsrEpmtJQnD76vXV7MNXs184tNaR4+ORHaimLuNjiVtIqXAg9X2NoyOQwrdAghCmOc1hXc+EQ7WriFv2snFopjRNeeLMfBWaRwyHwCEM9HUMc1UEe012/u37/TdFLPyhUOL/9IF0r39rZGy8AlNqrgAAAABJRU5ErkJggg=="},
+    {"id":"flag-lk","name":"Sri Lanka","group":"Flags","base":"#73553b","dark":"#3f2e20","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/yin8xCb+wCn/vSn7vSj7uijvryXooiXhmiTYiyTvdQHrdADZehbhcAi1XiqhOzCQGjmOFjqNFToeWEYAU1B8GjyHDjqDCDuQWOrdAAAC50lEQVR42o1Wi5LjKAzExAi0S0lCMwX//6fX2JmqXQfvWUnFM0lbVuvRIkTY68fivYWU0uuJhR32CAjb3t5fMfzD5u/7YfG1b/cWSimZDtsjlXsLX19f8qtOo1D03sL39/fXr9/TcuBhfdzY30BjHX1p/jdQgnSzZh/m9gEczd3cvXnD209rXa/AGaZpb346RnDdFkAj7jZERwMrvHCPdtz1ARxazTufwIYMSJn/tNblAnQFsID6UBFRRR2AtOYXj0gDqJQZHAMjlWom9vntBegd4ZDBGYVAtaqCoA73fq0MwtHUOcNhziyKewjwa8L7jFt3hB5yYSoCDIJllGEFTEhGgMedJdtAhCzjA4iUSXJnihGE6yaongkqsABqclMJxIVlT6KghO8/gUMJSUQGC8gg4VXqbIAFUGhIltnybKYVaS/mvooRwI0SlY19NoehpqsY4bEr00wPj7Phb4HetYJKrke7N+W7R6NvtORCbAr+UqTfkOnWNSPhBTXhnNH2tk4PGnYO+07pnP26SA9oCiloA5jo1JKtLB7d4IxkMGqdfizSggw8ctaeoXKv/S2ckdRXtRZWpx99e80PeFzlEQmxFP+QxkjuS9ZwOYEx7acax7zMY1fBIEwgpTjl8xXKLZDyCQwBhBJmaQnEjOx5T3EnNG9OMYW7fhQJOQKY0N4l/w9ww6ogcaOcEgZ7PQqYg8xQdLHRC1HY1jODhA9hOwQGyhYKPK6BNUPtUG0ZjnYLUm8eDT3BI+FKp4TaLrqBzLrW41BOmeLsuVjOfq31VMKpzFB3DYyfG9jgvZI9TCjkENwPoA/mUWr/APbZkXMZDEk623gUGfmT9SHN7ZiHTNO5ySaHkq7EfhIywqBMSrTVOYVXsbc8iU9PzHKsF1xhfbWQjm3VMPrzD+wZBKOLzSXjvdb6zwWvvgL295b0dl6OtWhN79YwfL2vh9/rVvjXYn98VHh8+Hh8nHl8QHp85Hp8iHt6LPwPJDh09Py7AZMAAAAASUVORK5CYII="},
+    {"id":"flag-np","name":"Nepal","group":"Flags","base":"#634a58","dark":"#362830","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+///x4+R8gGNJckprcFRHcE1HcExGcE1YbVQwYWLdH0XdFDzaFD3tEjXwDTHhEjrdCTKUKFxWKnLTFDyuGk0KRIsAO5oaMo0jxJTMAAACtUlEQVR42o2W65LkIAiFo6ntVFCjNol5/zddQO2Y+1D7Y6r2G+TAgUyXxr4fhs9rdGkh8vOOdilxzv4P4HdNS//+fJdiXNfx/XkC3fxNy/CWk8CJyHUZX57njN4hkwM//whaIuOaxn9PORlEIk1cl9zRp4zGEkqSuKOfV9CzeCL/DQ+gMRZFUrqVVEFCjfckiTr6Blo/sfjl2k4bSK+jm4QcLjS1GVtJp8kX0JoQvLdo3TQXSQeygj54DJ5/w7mY0vl1BgMJDgCRSJslfZeTJBlhMAGU0hrQBJEkJvnsOkogxGBQdRQKvAdvN5PsQachxAIG+tliJpeltROBQSurOwlAYnn01vGUxkYTOxw6rTKolfK5pzTP0tGSU0DVFVB1EMqUrMsbUjsq7YmF4ypNCUpKdkp57WrDEWpGwCa8b0ySd4b0SEBwTXg3uVg7mkcYPIAGAPqfY2BZZQHZEgEDxjkeY2aPsKRiCqDnWeVFEEgmGTc/Uuks8iY2kKZhpMU30ayCMdO88nwvoxqXLGPYsys3+AEkc7MrJycXcLiIHxgi0Dp4/6W7cnUsBORuBxoLaONmctftXoegNO0CKB1sLvMeVCqbjIqlMi8eZz+iru6hcSObazx/TwSUfNm4ih6nMof+8uLCD+SV4aN2LlMcDt3P4QiGDBtzN48gqA3U4Om+SDfPoO62UAxedVNAtS0XgbzXk5TZnl55entboc3Hl8v89HtwasXwoaBAZw/dZHDe9zGvtUcu8/g06N9k6kGnL9Ta9qjMmvUonrWvdsciqJJlr5VC/lcqLDmlm58WtAbkMgKYBrRTa4/q8OBn9E0+uWhcZs2535kdyILy0LfvtXyM7CmQb0IRlGu8DZe7WUC6JnfhfvaQv1Km23D8GRVBBFp8irmU2aX1+xKrHHL+I+4PMfT/AWXaZ8jOxHAUAAAAAElFTkSuQmCC"},
+    {"id":"flag-bt","name":"Bhutan","group":"Flags","base":"#fe990f","dark":"#8b5408","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXw+Prv8fLt7e/r6Ovu59Tv2b/z1Wj90Qz9zQ//zQD4ykL/ywD0uXX1pF/4iEL8cCf/aSH9aSL/ZyD/Zx//Zx78ZyD+ZBz+XBMLIeidAAACvElEQVR42o2W6bYiIQyE2YLITncb3v9Np9DrXEehxxx/fqeyVbDF9ZsI1yK+474GA4vvuGMT33CucP0KLNu2/xcMSNy2+hWIxPsaBDDCuasDtgQd4k56hwrrCeitHWDwF8drxRC8JfIhXJwPhY8l6JwlQ9b64Gx+CM7BoaeNUhQcpYfgQhGglEIYa3XM+xlolBBSG/xSui1B50lLJaVSQlIu2wkIKaWVJGky836mOEApI1HnbQ1eHKFA5E0Rmc/G4wyKI6UiIvF2MkclFdlIJqYYy4OcgcEKDDvlrGNK+Qz06FhH7hQp9nacrRBDpNxjlOa2qjEgnMdsTCw5SpX7outh6eCMHGQireMCDJ483AVFKYwRSizAS7CKyDmYR2nYB0Ofg481WxSHbiQlE+fNIDEIYSIpASpzyn26a4wa5sIQjRZUqCPqHPQo7e4HKDZYjJ/m+VBUCr2KkZ+4jViAJHSMmIoac9n3J/UOBvRMriTCBQrM5ecAJ6DV0h6954hrLQdzO1aKWsBdnTkplMh5BV4B5ohme0SJEP7ZygRUMlEqrWEr+RbptlK0UkUDI6IfmMeY/Cv5b404KOwk9lIySKnTBBxvtTOwjBzOGgViR/ETDHhhnR3rk4Iwwc6FtJiB3uMNwzUTjrTX2kbnWOP2qYgnTpuMK31ccu0JxuX9E/R46mJB/Y9DrkemUcRnahhHl4z6+zHA49gSzcZjh1d7JsNPTzOX2/FeIx4wHFXuDc9IfnYw/P1eIyZDOXHt+WV4tdZ3m2HUJrfGlaMwz4duAoarx/C416Og0FdzfYAxNd6O7WgG17cEseXcsI26bTxm1/Y5eP9HftxvvTu2rsCraz/3O/aWVuD4qOGf/irn55s9rZH/amx8430aAp3U/QXsc0EouvIruB+11YXi/aPmJeZ6I3Xb6ncgL3K9xR+MqHmwDaejOQAAAABJRU5ErkJggg=="},
+    {"id":"flag-mv","name":"Maldives","group":"Flags","base":"#d21034","dark":"#73081c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEWPxqgShUUCgDoCfjoBgDsAiDwAhToAgjoAfjsAfjoAfjkDfDojazhwRDUBeTPSETTQETTOEjSjKDXSEDTfCTPUDzTTDzTgCDRQ1CBBAAAA40lEQVR42u3Vyw6DIBQEUOShAvUq1Mf//2nRGKQmyCxctImzwuREhcDA3mDYA38cDtmcYJ/NN5ynbOYU9vOYzdwncHI+GzcdcBj9Kxs/DhG6xaumPqJUHDbKLy6BXS34kcZwuQ9F3Z2gFTGcKI7tBbRkK2PzUO9pOVXMiP3pAsrgGAHQBleRLEJJqxMagmRkEbaGwgu5KcJ1yuEPEZhO5QYohQXhttpc3wjRT98/623BGQJbE36SCw1uCpL6vm0Gb1z8KBQPF3xc0QIAKwUsKbj24CLFqxkue/z6wC+k52L/W/gBe1aWS6ZB2toAAAAASUVORK5CYII="},
+    {"id":"flag-iq","name":"Iraq","group":"Flags","base":"#995a60","dark":"#543134","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+//79/f3++vv6+vr76+3z+PXn6ee728rqnKWWlpZ/vJ1Yp30ahUzSKDolJSXPFyvNESXNECTIAA8FBQUCAgIBAQEAAABHSXcZAAAA5klEQVR42u2S0U7DMAxFr1NjG+wCA1b+/08xAYmuWjqLB8RDj9Qkak+unSo4FcEhHuIfiC9F8FykXvq1CB6L4L4I7org19DFtGLawjIJT1OOsn693ddgChOQSi5oXLk1V3aBmLnltlF/GRjSRfUYi40aMkdSJPO9RCZ1UXUl9tgRs7Y5u2WixjiRINmZW0SKvivmSSNijlCJHTEPMncizPpEdEv0T9Fnuf7HW2/M+5C99jMNcFP+ovXnIo9XGP+k9wuz+ra5Yd9x7UpiGS2ChyJ4KoL3IjgvJc54K4KlVnk5xEP8T+IHlweNCq9iibMAAAAASUVORK5CYII="},
+    {"id":"flag-lb","name":"Lebanon","group":"Flags","base":"#e88a91","dark":"#7f4b4f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////79/////v7//f7//f39/f3V7N/2z9J9wJgznV4GiDncRlLVRU3UGCbTGCbUFyXTFiXTFiTSFiTSFCLREyDRCBbPBxXy8QzEAAABcUlEQVR42u1V0W7CMAw0Cdg4gbHRQv//T3fO9gBOcPu4SZyqVkpPzp3tOHTdCHoT/yrxshGjiPM0ijj3uN0Gi3TvsLTHg049zoO1Ex176GDtSAOojFYPDpylKLNfPvRE0lpUOirlZ+yZtdaqxO6HV5KJC4iFKVEIZqkFEOIVImnRDURIAQ8ahcOtU4YVBAQx1sgkJhAxZcfrCpHHWpDJSCKLWhqx+Yoby05tTF0xbelGvJagHAWEOpNoCQqIMF1NoxVRebdq2jSiLUKiSONZ0iVmqvkAEaEjIgrTeseYgchdomJFabuLvN7bKv3rBYGD0oCo2uLhg/y8rmFieDDfyrAv6SUzIY9CINrBVg3agoVbtTUz2sP1wSNMlvycVnYH1g0AawuzjIBM0aTgPSt8FMm8z89E70ckWZb6ozWeef3k84P0fH78PA5SP5bn+7Lcl7mbzn7YX23Sj6a9vz4+p+nrOtlry4X0sfFCel/s/4r4DS3WadpYny8NAAAAAElFTkSuQmCC"},
+    {"id":"flag-jo","name":"Jordan","group":"Flags","base":"#894947","dark":"#4b2827","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////5///8/Pzw9vTO3NKOno0EgEEEej0Aej3RIzfUEijSESbOESbOESWuMDbKESYDdDYqNyrXCSLODiM9BQsCAAAAAQAAAACa9+ZsAAABmElEQVR42o2V2ZKFIAxEGRUXtlyDjv//pxPUUfSypN+sOtVNh6hi2dZ1Y0gAkxTKrRsPZJICNC4cUhijNeeYwgAoTiFyNESuVfIAtWOBgVy2SqEdNECF1rLnCZpqoQMM1V250AmS1MIDa9O8HXcyXz0CdXHuNxiqh/XIKAJD9YURfR7zlwPu5JzWE6RpgpNJvUBQOLVJvR3Bm64VKZm3YJKiKYDqAtF1P03bvHSC1l6O2qBrs46edINGtt/pJzhNt6dBSBQ6uU7qKJ2evywPi6ntMGquQ6EkKEWrbHxBKFOg1QROngNSdAxmo72SMjpjvoxXbsIoNzseq5QyZxmtSgOnj+SVq0pXaI29Fy0sRZNZikipIol9BO+7hrG4gErSMjJeBZp0Wq/XFd3Qp/X8UiDM/SetB2hx7seMxIOj4GGoRdO/LnB1RzrgJxscgXuRcaiDNMF87g0CFA94gaHwp8j9g96WilwgoJ37suEO0i+Tigx1x73IONbAUHiu5B6g1wxuFOBxHjgg1iZ9gYwiO+hmFjcKTpGgP1IKeSlKlxpDAAAAAElFTkSuQmCC"},
+    {"id":"flag-sa","name":"Saudi Arabia","group":"Flags","base":"#005430","dark":"#002e1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEWPs6N0oY1kl4JXjnZMh21Bf2Q4eV0ucVQbZEQMWjcEVjMDVTEBVjIBVTIBVTEBVTAAVTECVDAAVDEAVDAFUi4AUy4AUSwASyUBZxtfAAAB5klEQVR42u2V4Y7jIAyEMdgYCOFKGuD93/QmXe2lp5DT/t3TjlpIpU8Gj+3UlOeXVMwP+K3A+m+wlHUtWEupBXvGNgfXnFJ+LiXnVmpdUq7LDHz03sfoDctoeHh9ZmBLaU9pSSnGPcQY4r7H2K5g6UGDFw0q4tkLiwT2c5DFEgd2zjIWR1j/hHw7ugYrRA44kz9iklWegC0FjsY6Ze/Yvs7HOgWBmNehhK9n8SSziKULGSKxFpuSOCeIH/sFzIOJ2MorFTZOWMly6OUKilVnrWUXgJB6/JIJuHRcy5AxjjwbT/BR4MEVrF1FjSVSaw0CW1FvaQI+uxc4qRrZILA4Rp1m4NZQNdxeHeN8q0jcB9zxkvXWHaEwqCJ2453iYWp4GQ6JHF7CSeSNVMi6USaGoy4e90ehTfDw8Khhz1ewRVbIc4zOY5M9+P4ssw5HpyZ8a40fTdv2vs1GAf3/MQftGIIx1jbqNh2ulFpJOT1rKjmVBft8XLeE6ctrPkDM6jGwN3PdPk1r3+RtVnK7B0s6teDNcR+xvanXegc+XgX5VBzjMQfRFnpKnMb2awquXc1f4pHmEXuwpzA39gbEfMVTok5GvgFbP7WjJdudPfUNPBJ/3Pq4njpMvze8nMrQF5ui/fxf/1/gb+eNodj99GjDAAAAAElFTkSuQmCC"},
+    {"id":"flag-ae","name":"UAE","group":"Flags","base":"#8e484b","dark":"#4e2729","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////P77/Pv6+vrr9vHmx8ubtqe5kZYvllwDikAHhEAAhD1JaEMAfjMAdivSEzLEEi4sKCjIEC7XCC3ECCVuCBkIAgQAAABQyQ/3AAAAb0lEQVR42u3T3QqAIAyGYZuh/Weadf932lm4gw+GIBTsPX7YTjYT30JaxhlmFCr8LpxglRPXDcbhgCtgPL3DcdjjODSdgXFIQkiWUJUTFf4ekoXVrpYervgVnJc8V0j5wJVwzzeuEl641qsVKmwCHwB+hhR8JYBSAAAAAElFTkSuQmCC"},
+    {"id":"flag-qa","name":"Qatar","group":"Flags","base":"#c48a9b","dark":"#6b4b55","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/v7+/f78+Pny5enp09nevMfPn67Dh5qyZXylTGeePVqTJkaLFzqLFjmKFjmKFTmKFTiJEzeIETWHEDOECi99ASJbmAMxAAABDUlEQVR42o2W2RKFIAxDQTbZ3BD5/z+99fGOznh4zlAa0jRKPY4OeYy+Hf9HvQD9nOt+fAPl+FjbRoDK5b58l1ZWip/fQGNDrn39fKPWc7kGAap4Xg92Xks7eeEFeJyUCULPyuhJgJ4bNxdCjwupLOBnjFzXG+l6rmOQro2PZTkBUFkXsHp87oDH6ZYFAGrrY15A1zqkNi6kHlEZuFHrEEsjPGqhPNWGptBi9UB6XMw7KD3JEG5IPXFn3mNCqoRwUbi/6WHDhbrGQFyaN0PpwYTjL8SiwDKjwsWjgIcLjys3AGwp3KSo7WEj5daMzZ6uD7yQ8IrDS5OuYbzYcVTA4YPHGRyQcOTCIe49Fv4ApuVU4SW+cfIAAAAASUVORK5CYII="},
+    {"id":"flag-kw","name":"Kuwait","group":"Flags","base":"#52453d","dark":"#2d2521","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/////+fr8/Pv7+vrr9fHyx8xpqYcDgEJ2e3YAez0Aej0AejwAeDzTHzPTESfOESbNESbQDyYGazB6GB0cBQgBAgFqAAoAAABG4/gYAAABB0lEQVR42u3U23KDMAwEUDdp6hpU7ALC//+nlbgFHoR28paZbl7P7MbcAkdKDZDAKRIEa49C7qHxwJVjIqRxroSmRSZ/XBvlPNC00OiPK5RKaghqBC7mCv1LtEDWgwNQrSdXOP9LQiAzJYKmK7eXlU+o9yfa2aCOx4ZaM0fIbW9nhzpOyLTK78eXmTO8f5o5w3ALZs7wDsOblZcb/+HbQ/ShgJ9HFH6gr8LDzvF15fJj5wB5+r3I80tRx5LlZ+XwkRq6ku3skMeuAFBcuSxcoQxP14U79Ao3yEOXESjDjtvg4AwvUO8JBP2TLJDdS7NAhgrnRsTloMMQrOOAOGnEXA7QSRROmMt/8kx32GM+Nr8AAAAASUVORK5CYII="},
+    {"id":"flag-om","name":"Oman","group":"Flags","base":"#bf504b","dark":"#692c29","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////Pzwvb0Ahj4Afjzpam/mTlXhJzDgHyehNyopcDgGezwCfTzfHSbfGyTbGyPZHCPfGiTfGiPmFyLfGCHeGCHjEhzdDBZFWnATAAABFklEQVR42u2Ty3LDIAxFE1o90gbsyDL8/59W8qKdOJVh2en4LBgvDhdJ4IsY+hAVVckNLyHuUVYRZu2IZSVS8qUnKhFjwxERGTOWnmhnAyFiyz0xV0CEEbEhAPBa+olkYivSH495CWovMVdMJqZujXZy8iK7iUUKpoTUn2NudE1Uswx0nXyMAyICg0V2a7SbaTbIftcIVibQyg2vEZ7ogWyRlQ8T/WKyhRHYHOFIrGQd+wy5NBtogHfNq/rzrf6EIWJ74dV+rkduap+ZAzxRsi/CvqdFbGKR73WN2MQfCh8ePcIp/jdxmiN2oo4m6hKxE+d5CngSy3ILeRKn5fYRsRffIl7Ee8BevH8GvCa+/84pnuJfEr8A5uJql3FfTFwAAAAASUVORK5CYII="},
+    {"id":"flag-bh","name":"Bahrain","group":"Flags","base":"#ec948d","dark":"#81514d","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//f3/+/v++fj98O/64eD2x8PunJbndGviV03ePzTbMSXaLSDaKx7aKh7aKh3aKRzaKRvaKBvZJhnZIxbYHhDWEQV6OYnaAAABJUlEQVR42q2W247DIAxETbgTYNkGzP//aWkVabdSIwYpPI+4zfHYROcSpEOvsRy/3xf9CZULzCnNhK9ld64FEUobOqepUCgiF9KjzHfcSNnQ8lyoFClEKIi02+v06E2RcLH+AK8e+/WLkz93tBH48GHhcKalPBeavR+Q1yZwTVcO/r+jtp45YlCEdknFJxTGd84QFNbHA4BCyvEiEAoJCIUkMm5vBRBu7gC8hqGQ2mUICuNHEeZyJxS+toxAoYxrIBTGJ25zKIQQeoAGQCFfUADl+vZao1BoEAroaPgx8PeAHw5buAQFhBkM7kIpwMUFl+sZAJxvi5SVkMJiDw7SM5ofd4X9AhRgQ4Jb3FLTRNsw2tjxUQEdPhbGGXBAAkcueIibjYVPV8txx7G2F7cAAAAASUVORK5CYII="},
+    {"id":"flag-ps","name":"Palestine","group":"Flags","base":"#925c4e","dark":"#50322a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/////+/v7/Pvq9/Dq4N9hvIGTm5YHlzwBnTkCljkAljkAljgBji30O0XyLjntLjjrMTqjUT7zJDKoICgRDw8CAAAAAAEAAADDJBUpAAABJ0lEQVR42p2U247DIAxEnW1UArvFDoTk//90TXNVpZhR5/noeAAnlJeyIKFcCkQST5iSos6eIZCnuUCjY56QlsQcoZYVzAUYriCmVFCgltUoEXieCnKU9vO8QaTlBuZlnhGwXlFj+AZyczd2sHnwAxRVWtlBqS2hjrpu2GHqQ1o5QOb0tHKCkl6Pvn/c5WLkV09G+Ep21EFg6unnLldQW3bY6KrsEFCVPWaU9LxV8qcSAi3ldyA8Gj0Mfj3gheNPiC4FW8IvFrd+CkZOMIIfl8TRWTn/FOyGPyMHmEYffo3QzokbPDBahYMLVlZQuAoRsCncwNgUrqAKnQdAAYQrqA1bXCBQ+DYiQgUlZRcCAHJEhIHqenkIhBoqmDChgg4SBho9CILC8A9vdX5fD9I3qQAAAABJRU5ErkJggg=="},
+    {"id":"flag-dz","name":"Algeria","group":"Flags","base":"#7fb299","dark":"#456154","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////4///+/v7//f35/fz9+frw9fPv+vjv5+fgqrJSdVoRcEAGcz23P1DLFjfeCzTUCi9URzUKZTQBZzQCZDIAazMAZjMAYzDMfnxUAAABC0lEQVR42u2Vy47CMAxF3QTTWMHOq4H//9NJYdFRM6RmxAqR9dH1+wau+1du/gwGuvcFPxO0atAeg0uplwkAD8FSs3fu1Ge5F6w5CbPrJf/gQoxMYMdgSSFEkch2CDbBGIIQkXSSOzAFkTQDEOEIvGaJIfkZDJLbFd4L5svZIrgDsAnWNutWCo6KKRLuoLFtiuYpWEpLUfLiJ7CE8BxcU4xS1zVzZAZ9XMEW+eZpIkZUgEzMo+3ZFEV0oGs1jRq+VH6AM8fYDft/oDr0q8Xo26NouGqE6qVQr5l+cdWnoD6u7VzNwbk2A5CHAfDYAH5ZCpqxm20mZd5je3dNlZHqrVlt9q99H99v+BPBHwIPbjGSHBhRAAAAAElFTkSuQmCC"},
+    {"id":"flag-tn","name":"Tunisia","group":"Flags","base":"#e70013","dark":"#7f000a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7//Pz+9/j84+b6yc73qa/1lp3zgYnwaG/tP0npHCfnBhXnAxfnAxDnAhLnARTnARPlAQjnABPnABDmAAblAAHkAAC/rHPqAAABTElEQVR42u2VS5LDIAxEFUD8BAlhDL7/TUeOZxGSMtZiNqmK1q9ALVoN3H9EdYcv+EFgKSKwZK4iAFO+3XI6B3PtXDWfgWVpxNWWcgLmTh7RU89zMDdyBsA4ankKluoBlALwtczAXCOfh8hnxlHPG+jA2BC9ATcDy0JMUONGwdAgfARzD4BxvQbvEcIg/AVs7uJ7CgqsVa4dgmVJRsd106NR43D3AOZKGq+bHg0XrelZzgi2CK4no3jmPMvYDkHWEtaodUDAy6jmBfQQ18CItxZY1jHogBiGQGSBuzgGraLutI2djAJ33GOzmkETEzfLs/wHUHz1JmYViRGPRzpw8RNupqi7KdTMFA+b0W4zM7PZtjLqz7g4My43+bQKcQI+lssKlmtfV7eva8tnAaCRh3gSAOJIkYeUOPbkQSqOZnnYy78P8Yf0/dg/DPwFJ4+oxhnP+H0AAAAASUVORK5CYII="},
+    {"id":"flag-ly","name":"Libya","group":"Flags","base":"#422716","dark":"#24150c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEVsuoIkn0YjnkaPj48jnUYcgDk8PDwHHQ0WFhYICAgBAgEBAQEAAQEAAQD6ABTpABPnABPmABPlABO7AA8rAAQCAAABAAAAAADvkWxrAAAA4klEQVR42u2UyxLCMAhF0SgS8P3i//9UGleaKNddF55FO5M5A4FC6QhCf3Gu4hmETiB0AKE9CF1A6ApCDkI3EFy8d6jerD8d3FHVdHDH3mtPS0VzZa6AqM6lcLzsu2gq4UVITcQpILuIZKnVS4lwwqmoEbC6R/rXW9J7zdIq8WdBn0UNUcwq5yKXqCMqL/Vr6h9EMDVczNSeEu2xrD2t4e4VaHirRmr6CZ9DIflQtLq5WjpmkyqiwODCq9CWywbLteuYtrA/HYhhDg5pC4L/pDYgtAahBQgurkBwcQnyF+cqPgClE45pyFbFYgAAAABJRU5ErkJggg=="},
+    {"id":"flag-et","name":"Ethiopia","group":"Flags","base":"#9e7d1c","dark":"#56440f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+4wX83Qn83An32wzdvBueqDlAj0EGjCoHiTEHiTAHiS8GiDFTcHwnWZnaHxo8Q40Ia2wNSK8JQ7QDPrnaEhvaEhrYEhzdCReiURk5AAACE0lEQVR42t2U22KDIAyGWSXzAFGBad//Tfcndi2wibvY1f6LlpqvORFjxl/K/HPQQb8Ah2Eax2kYrsDJuR5ybroA3dirRncBDv0kOU790AYRd2VoRfQWOEzDyhHiFccG6Po1PLRWLqvQPceDi9w3QrveCccspCtdVuAaI5zBbYxrA5ycRE3eJ/kue25cJjgMfIAcxGWmEuQDJAW5BN9zoQbPiSixR1WFyVCuoJUQaT2hMJkuE0IG9kyEDxRFuc3k0mq9SqsvjG9PmY4TxASOU8SpK6xP3TpGsUFAQtE44dEr9PMvN3jUuJI6fHqA5vbymIH2KNQ+W2DPwBi8/QIthfgz2BmS3nEAQYEt0kTzzkBcH1NK74HQqnNQ2ohC0EtcDv7VAuHSx+gty7kVGskhNCHD1M6RPWmXcDdnINoDDCNh0XO97njax6AgKkHtOJ02vGP2mImA4MTJc3mF5VBIkmwtS4pnQ6Fjhs48hiLGasyqwU2SIWZcj4Uxn3ZSEMmh8qT9zow2kzQS44WVYvWqc5uZc+EtRFAsAC+TVJjMPdeSgk+6KXxIS2Ey20v7fcemkMJlYUT8zIw5+LHt8lIpCHTHg59BuFzisSzwuRQOa3APX2DYG6C61N0ca4ffwPlY4pHnJojsZ7nwxPNWlFKDcLn5BfJb5bAGNwCqe/28BoGo9v0C3PaHrjyiBtX2h+CJ/hX4CR6yeAam5CZDAAAAAElFTkSuQmCC"},
+    {"id":"flag-ke","name":"Kenya","group":"Flags","base":"#52381a","dark":"#2d1e0e","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/////+frF0b62pp3WcG+XgmYJaggBZgAAZgEAZgC/FRVuJBkRQgoLBwfGAAC7AQG7AAC5AAC3AABZAQEBAQECAAEAAAMAAADtnpKnAAABeElEQVR42u2U7XqDIAyFKRBAIU4Q6v3f6cDtRxMtZR+/9uxoH2LyeowIFfugxB8Gcz5H147lFDwB8ym4BrEBpTQOO2DeQyNre5UL1JSBBvZc/UrewXTBIDFnbD/Zdzzq3h93MDA/qhTpM2qN2ctSSImBO8C+Kb21sQdiBnlPSqW7hHpBQDavKDFplerAJxyZlI9KRa94XigmCWsFQfK8OEk3R33O36jEbW7gfDsVNNfawPWUFpEo1aP2uB4BkUhUy5YWpZa0Lawg3qgW3Bq44cIKDIwN1LqB8TU4z1fgSnSAtYEG0goF45rKh2NJa3wJth5fg4hRyoj4e+Dwo8depjc9wxP+zU/YWRTDy2x44Q5vheHNNbxdJdfnHwCXMEzg28t44HkxMUFISscAPM8cnQGXtE4OakgdrXuQnQCc19o7gIlWhKUCY43WwRpgBdqjs8ZY5/10jLRH2rI19YkhTHYyduqC1laoni3ogc91BXKznzv+g18H3wGWvoaRFtnSNgAAAABJRU5ErkJggg=="},
+    {"id":"flag-tz","name":"Tanzania","group":"Flags","base":"#1d8a65","dark":"#0f4b37","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+3xT72hT40RDnxxjEuyN3uVIps1citTketToFo94Ao98Ao90GpsUYtDwloL97aAwrIwQGBQADAwACAgABAQAAAQABAAAAAADmlgWwAAABxElEQVR42o3W25aDIAxA0aA4VmzL1fL/fzrRgEVrBJ/PCrDL0sKDf8bXXy96E33EB266x2voQZsQauFr7CEPvAnH8U8K0DGG+3BduBPSLi5WwtdDgjRpHh+unRA6etphDHw4dCCtSwuzIe5QroQurRwc8CcBvQ8MntnjRihNPjFSGuAIkfqzpIWdjRpYQh3zwLBE00MDoV8s/kY8oUuEzlsNHVQJ8cQGf0u4uoUboc8ncRZP9oark4iS0EUtukFBAyGebPoJE2EoCdeBE7QQyuc0Q50Qurc6h9eEg1KzggZCHKiOEy8JceEZH2ggxIVPIUM4nSayhOvAIuQJT3vkCedDuHbdNeE5vCDEblLHiRthd01YhpnQp4GeCOd0kiLcCO3i8xukJCzCRBh3wiUTHsNMaHfCT0lYhIkwL+wWg5fjXQ7cwv0Wfk98ICzCH8K+JMxhlTCFdcIcVgkpbCBME+uEFDYQpqXpFt4RUthASGEDIYUNhBQ2EFLYQEhhAyGFDYQUlidmCCn8fmhZQgrzG+SG8BDiXwKWMO2xTliGbv2AcoRFiOtrEMOTXTiH9BJ+3gykMASj8QPKEX7D7Rb2apr4bv4He755olN6kMgAAAAASUVORK5CYII="},
+    {"id":"flag-ug","name":"Uganda","group":"Flags","base":"#9c4a01","dark":"#552800","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX38rL/8gT93QT83QT83AT51gT41QT/9QPswSLixwOudC+rWwK5FwTWBAFYIw3hAADbAAHZAwLZAACMAAILAQAAAgAAAAIAAAAHkNXsAAABSElEQVR42t2V3RKCIBBGP3/K2kDFQN7/TVvwigV1rzszNbadWVyKT0Ql+CvRK0FQohfVS3+U4K0EkxKMSvBUgkFJSxzHlvioGcdGsTFMzzSG6STT1POrKrc2/Nnc8Oq3Mp838Vv1ExqJJQJVVYNFsDoQQMsq6lhLFgvMbFpRX2FLnDlE48QX2ArcxtIMXpsvC4RoNxwi+PJKdDZ1S6KVHYs7dgvfImXRLK4cRuxCEudDFNtTbSzIZ1HWxalM3XxafJbHtQiYEFM38l+2+cN5SB0i/JduxBj21HHmtfdwGXshJpFBvBMp/3lAlSiGC3kTeehwOTW32bNH/mbpuMfc0tfRPFekWXxVbeSjITKKfOSz+no1jmwrALq+FQB1eAx9PzQiRR1S6thTB+lDiT7sOyX6B5L6EWeUVPl4hszHU2Q+niLS7Jy/En9aCoMH/gGRngAAAABJRU5ErkJggg=="},
+    {"id":"flag-rw","name":"Rwanda","group":"Flags","base":"#479e7f","dark":"#275645","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/1wD90wH60gL60gH60QH40gLoxATOug7Fxy9dkEw1rK4hYT0gYD0SpdACo98Bo98Bo94ApOAAo+EAo+AAo98BoeceXz4TWUD1VxmIAAAAz0lEQVR42u2SzRLCIAwG418LKAnSqu//pobWc9mDh47jznDbSciXiE0Ikz2LlYkVi0WNiKZOBaJmx/qi5ZxSbiU7oi5i7opVU6OV3BYtpxjjUnJbVBfH4GKv9ZxTGMaYPMpu6zAM3rsjVv22OE0fsfvH4lMPowc5gXgCiaf6BiPZTJumrdAquJ5MjsLHboAzWw+XXLjdVcsqatlAy+yvKSoKkQqRB0QSRAJEMAeIHCFygcgJ8lsijucM4SvEjBCJEHlB5AmRK4SLN8hf3Kv4Bl9ef3EYtY/eAAAAAElFTkSuQmCC"},
+    {"id":"flag-gh","name":"Ghana","group":"Flags","base":"#986e29","dark":"#533c16","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/4hb/2hX90xb61Bb80Rbc0R76zRb4yhb2zhfrzha9sR7QhxozdDUFbj4Ba0AAaz/QIyTPFibPESbOESbOECYFYUExMwx1ARfue9zlAAAA50lEQVR42u2S3Y6EIAxGPxCRIvPrLO//qAtj4oSWML3a7IXnAs3nSVtJsSnBKZ7iH4gvybZ1QjyU4Kmk17oL7kqwKsEiCDEGmcIIEGMvtZyAlBBEDN9Sm+RcB2If4Fqs28Xy0gKmGaCKgGEqq2hppphzLA87quhNsXai8SPRfkQ7Ep2jtHuJhj/j/DTv4jz5oegs3s0jxtdTp3yXnNmEHXFaqrhMX0VDVSTzXYy9WyxiYBQxpSLyHHLJMlGWiyZWFGkF1iRz4qzH0VD2XkfZex344VyPowFXzu04GnBRgpuSUzzF/yT+AvlqhEEUKR6TAAAAAElFTkSuQmCC"},
+    {"id":"flag-ci","name":"Ivory Coast","group":"Flags","base":"#7b8e30","dark":"#434e1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAIVBMVEX//////fz8/v380aen3MYCn2IAnmD3gQL3fwD3eAAAmVftN2vgAAAALElEQVR42mPsYGBgYPjPk/efgYFBQYtHgIGBgYGJAQsYFRwVHBUcFRwVRAYAFQAD5tDcmfAAAAAASUVORK5CYII="},
+    {"id":"flag-sn","name":"Senegal","group":"Flags","base":"#715031","dark":"#3e2c1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//UT/+kP/9kL+8kL+70L970L870L67UL960L17EK+1kGmy0H0pzdIokAChj8BhT8AhT/jHiPjGyMGgz8Agj4Afz8AfT/iDyE6pzjKAAAA1ElEQVR42u3UwW7DMAgA0BhcPMxI0tJk//+nw1WlXqrCYYcdjBScw5OCTfCyv2I9BNrlGV/L98/19oplwgn/OST6a5j9dPXIQEJmpARs0LsvGSiSgdSKamkUQx6QY4g4IGIEGQFVPXEERcTMUwRRTbfNU42g3M99P+9Sy2dIoLauphBB74ttm3lvwnOkUSPF59hAj0OhZeB5ZiCyqRqHnRmb6T2xGS6iAColbCFIB+j+EtfIOJ6wxorY/F+r8SigD2LDzBTS4wpIwDH+NG/cCSd8D38BtquG0M9COwMAAAAASUVORK5CYII="},
+    {"id":"flag-cm","name":"Cameroon","group":"Flags","base":"#7ea53a","dark":"#455a1f","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/4xT/3BX90xb80Rb80Bb7zhbvmhoAgGEAel7jaR7eVCDVLSTPFSbPFCbOEibOESaLNTkCeV3LEyfbCiPNDibLBifLBCfIACg3dWjiAAAAq0lEQVR42u3Uyw4CIQwFUEaHaukDH+3w/38qC6PLdmVccJfkpCnkhnL95n65PR/9HTnaVs+f7GXBBRf8GVQzzU1kTk1UJ3JNQPbWnDNwII4MHANgjBgqEQCRhFAQagUU9QAalFoLmISw7fN43jvc0fB0QtNwRx6tlDY4hgduGx6JWx8wk4DdoDWw+MGNoXdg4xiSOyVg7y7imT7Ofs+OZxouqrJ+igUX/D/4Au+5W05Y0QvQAAAAAElFTkSuQmCC"},
+    {"id":"flag-cd","name":"DR Congo","group":"Flags","base":"#4070bc","dark":"#233d67","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/4wjv3hzUxzTCpUNbnKkwitIMgvQEgfsCgP4Bf/4AgP8Af//XRyHPFCGAQncAff8Bev4AeP/OESHOECHODyHKDyXMCSHLAiLaGtXUAAAC90lEQVR42oWW0ZKrIBBERwWBKAWIwf//09szuEaJ5lq12Yc9Gafbpl2a6uWmp8uNSXc00/9Aa+Kouv4AwyMYoqJu3g7wdc8ZkxRuvJUKhlGH25vbKemeOS+gC1pFezswjgMNviy5glEPd6BjIdT5LftVQBt1b26Eu2BkQe9XnugcLzwG61zrTFJYsJRlyQIaAwe0MebqkbVJDzS/N7+sC4sJIaSBdMLvxkEI6X3xOWcWY0NKAFWK6UKagIXg9Orz6j0Mt1oprDLgczyZKRwxt2afN08u4HtdR/xxch0C2emyQgfMKTPZoAhXh59hPHRDsGanWcjqyzYTwDDIROp1sofgAKd74fKybjOAKo5BFQ8txu5ClgxnNt+TIrZLycAxmpOQGoVVOCyh4aN1Y88Dkzkc3IWIgywEW9VHeAGdRKbnKMBBLEidSoEkZKI52E/2OdMcBS9CwBm+NWe9p959osBOZ3GwQMiAwEzE4VR4Lh3y86rZlwWLRGF7zxCSbAUxQXEsOLv2JZl+Q3BelsJCsDz+IGA/jFEDtuyMESHsIKLAQow8WILoEcMxVkUHLtYF4SBHAWbA3h2Uk4XToIJzrnIc6bwUdvrvMXBwxxGgC9BWhbwB7lGA05P9A6fAX7Iu1uzXyCzCYW+zPwY6iscG46IcTrkvhEhO/gLFoLPV6D3TpWZfnBZnPhMv7bFWB7MsaI7IU5P9zIe4RuEj5AxCcI2MRGEXEsz0De416EWJOB3difsDjxqsUZBMcxRa8FODyP7CkWEhl36jpgZx30UWjE1lUVODHAXhzkIO8FSDOMTstGk5Bs81iCi8JTIv+wVea7DUw2nagRM1NbhH5rvQqanBuWb6BmxqsJdM37xzqK3BU6ddwaYG+2sUTmBTgzizt9xETQ3ihNl7sKnBO2cq2NSgeXrDU1OD5ukFT00NPv5rQU0NPoNNDf6YeK3BH+C1Bp/BpgZ/ibnU4A8x5as97sGmBp/Bpgafwbnv7rP/BVKn0+j+x03/AMIebTzSEmIGAAAAAElFTkSuQmCC"},
+    {"id":"flag-ao","name":"Angola","group":"Flags","base":"#660417","dark":"#38020c","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX30gHorAXIhgmyXg/SHCvNCi+bKBouHAPUCTHOCTDMCS/JCS/MBTHNATOsBSk1Ag0PBAMDAwACAQADAAMBAAAAAgAAAAIAAAA4wrX+AAABmklEQVR42u2Ty3bDIAxE9QCrdqAF4lj//6eVk0UDuDab7joLyIF7xGiswDIo+Af/DPSmQTAMVfQhxOCvQW+kG3naMEeuK3kARofg4hAIwAOgoQ7Iz/6yoo+RsHN5FI+Lt94l9BYD3yLBZUXvLZzZXVa0FBmdi8jXIAI5a6d5+xBEF7mNsvcYCDgEdw1axxRD181RRaI43zqPt0ZhYeeWxcC4vJ8f5biPbWjzgbmWDWOcg+1I0b9fwEcj4vjcEWN1Dp+NiF47Un0OX7USoeybPLc3gVZ6KIPo46GC9vtdsFbKZQLOmlfBUqqbBiyrgJXMVjit5QTM+W5fMD1sTVqDtceSzR1MtlCqb2pwVc33CTAxSTkBy5qS7s8Ksfn8HbQeWPdoiKYr0HKWZP1IPgOLCuA0TYQoegUC2n+Gke9NyQZMxIaCcFeyyTGbQRJKyXIs5QRU3URU9th5q8gWzPYRbSie/esZuJbd6vNL8ilYbC5KtnVjrFx2HvV1m4u1pOfg+hqjTfJp1z8Dt+kQqKuOgnkQ1DIK6j84Dn4DB/SVF2Ja8JoAAAAASUVORK5CYII="},
+    {"id":"flag-zm","name":"Zambia","group":"Flags","base":"#628500","dark":"#354900","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEUbkAAbigAZigAOkAAUjAAKjgD8hQDvfQDdgwDndwC7ZAB5cQBRbAQ8egAeiAAYiADrJBHdIRDMLwznHBFlEgcHCAADAAAAAACCmT+hAAAA+0lEQVR42u3SsZKDMAwEUAvJRyzZchJy4f//9NZckQqRIkUKtgBmeCOwvWl6Myl4R68n+gwUciIHc5cQdhESxjTJIfTWeYIluBZAaWYtu/Xc3cx3IUlTtVa1ea0awcmtXFQvZqrFeP/TxE1LGRa3GkFxzNK54KIu0fZM+ENMG78qFEAirHkMxeKJwonYRSxdW5b4CCeXnE2rsB9AnLKYZYE7guS18VajdNBX906Hxd3CctRwtBDpyPYQlCIzZ04IbswRROQfIimoY61Wf5E6kna7U++q98f6XJ+jFRrA5Xa7DrjqDxLBZXkTviaWef4wnE94whOe8IRfCP8AHWs5r8s1VjkAAAAASUVORK5CYII="},
+    {"id":"flag-zw","name":"Zimbabwe","group":"Flags","base":"#b39b69","dark":"#625539","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX///////z9//78/Pz37J//3wD/1wD4zxP+0ADwqSy0qiBXeB4HaAHcLgnWAwHaAADOAQBNHQoDZQAAZAAEYAIBFgIBBgACAQD9ctQoAAABoUlEQVR42o1W25aDIAwMBtRIodjV+v9/uhP0nH1ZIPNgX6YDCZMLxeP1YwFtp41JFE8j0Z/Hx0Jkp5KfIYghid/XCMRV8jDckdl/j9cxAtGkknEIguTk97iNQMqkGMM8wE30+xIMRDC3GNY+6E/SQMTzDCVvokPgWxjfUZ8Hkl08RM8ct1UGRzvygsD31MMTdOKJ9z2X3MSjmDSXV8mlifuKkiYEtJd36Sg6+GxJiAZZf7eZVdGHJOq3qLTu0ZWIP+jhTaIHlpTwhYNxeAMgIkkimiqPh+xE7VPOadYP43muvQFELaVIkJK9FsV5ff+HhpLKOs8Zr0gq2SaS5HUNAsHq4CbRsU/rvC6wWq2zq320ExD9NNGQuIEo5GhwNPG2BLmJvWDUjVsQNVo/PSBmJUK5n3BVRHZSzXfvCZlEHaHEviloSjIxwRIDm6EQWL2oFds3LntyWg+GUuC7WwyK6yFaytXV/mxoAE8vHbeUekFLk6ojxNj22NpIja3Z3Oyt48M8kKwjzjo0zWPYOtjNq4J9+bCuM+YFybxymZc461r4CyKFd6OF9pjVAAAAAElFTkSuQmCC"},
+    {"id":"flag-bw","name":"Botswana","group":"Flags","base":"#6894b3","dark":"#395162","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABABAMAAACadyhpAAAAJFBMVEX89fHu9vuNvNxuqdJtqdKenp1rqNJdnsonJycFBQUBAQEAAAANRBZ2AAAAUElEQVR42mN0YcAETAyjggMjyPKeaJXG2AQFsQgyKmETxKYSK2AMJdp2Y2J9hF1QiWi/3yPW79gFzxIriD1AiLcolFi/MxoT7XfB0SwziAQBBz0JQnFbSCEAAAAASUVORK5CYII="},
+    {"id":"flag-na","name":"Namibia","group":"Flags","base":"#375b5e","dark":"#1e3233","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX1+vbv0rmnup8XnFAAlkQAlUQAlUMAlULRbm5oeHUOhkIZQ33TGjnSEjbTEDXSEDTSEDPQAykjMXMBNYAANoAANYAANX8AKn7MV8xBAAACFUlEQVR42o2V26KjIAxFA7W2iFQ9ePn/P50QAoIgjs+re5tFLLA1HmsPCd/FTPhAC1wPLeA7P4IYqEDOUwZaW3D7ipwYfSCDDitQe/y5NxynB5CKv8vPpOBmNWJrOckYAg0nHlof9solxWYGKtGH0lqn5btTKAxPMpkFfJ7CJ8vEQBAYOBOHb+BBJZWSKchnEop/yxeoWROo4zi7m1iYhYtH5IAC+YmRuUL8gWBQaiGwPoCs0CSBEngWIeQ5TaZwRk7AC8EVX1JIiSD7uSrEYvmBzW7WBWKi1JstFVLxi0Cc2YGSwaBwigrh9ekI5ERFXEWh/HQdCdcepECvcGaFxhULDOyBqpQkkLbtonAUoJDr2aPCocljrhCLJcghgBsfjKvOt5DOzhUTuPmzVu6oqwq7CB4ePGxdoeMYVLyPdYWfCG56VzxJWmxYYR9A/mbw0IstFFwcQDeutZUtVIHr0+86V0jFQwHiUygUEItjtVu2W4UZ6CeuK8zBhsK8mv9cTUVhCu4thZnHlsJMT/khDzWwrfAE17bCCO4PCiPoFEJDYQBJoQz/6hWFEaTrpKGQwaDQ3Cr0IJ/dL1f4LkGapK3Qg1WF7xpYKBxqgT1cr5OKQg/efshXsL2FKdjcwgT8D4UevFwnd4E9hBesb2ECtrcwAc30qNCDl+ukfwCbChPwvE7aoJn8dfJ+BOen4gAud1t4Pv8AlpR0AM41KUsAAAAASUVORK5CYII="},
+    {"id":"flag-mz","name":"Mozambique","group":"Flags","base":"#8f5231","dark":"#4e2d1a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEXr7Ib74wn84QH+6QD+4QD84QD73QDKzaXdmzktgn0AeW0AcWjYJDPcEDbSEDXSEDRWT06+GDTYCTSjBykEaV8ODg8GAAMAAAC1PmN7AAABnklEQVR42o3U0ZKDIAwFUNSKaRsIJKL//6cb0O6bkMzOPp25aQLi0udrKpe/Nuk4WWHeTdJFY6QjzrbWFCntJki25g2KEWrzjwXaIiskNkQ2GMP4IBu0DP6DeSQvaJjnhjqP3o2PAdZfuffqB5XuXxPUX/nu1QURdZe89eo6GUTWSBxDQA6ZQupUhaFCEgpyPpfCQKJQRK9b6UKSMoGUGp3LeTyU04bHAVBKqFLhYyLLKQqFuUUexxPEUjAnQd0ldeZxAU6ZUppggivyGRYAXdO0YKQ22VPrmF16b9vkqcHwCFkngQ3qzvuQMO2yJYgtsNOa+HgnPXWO1B1GN1Lq7cgXlM4RlgQ/2Fu4ZgA4B1lC/wi1s+5a/2RwKYKInxGWCkfXzAPjBHF0cRUhR/A8+hQY222A8cdVP0HlhDp8p9q7U/8xTL2qb/j9VMAyd+of6ky+V/+vWfSLH7S+AmF+zYPWd+PFr736QRi4GzJ6G4zDwPV+H6fXbIIaaIGMI3VBwyQ3NDRuEP3LW1rralZDuboab4KweFOiMXB1xsD1D3YkeMtrdoz0AAAAAElFTkSuQmCC"},
+    {"id":"flag-mg","name":"Madagascar","group":"Flags","base":"#beae9a","dark":"#685f54","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////f39/v2CnntZqHsVi00CgD0CfzoCfjoBfjoAgToAfjr9fXT8QDX8PTL9PDL/OTL8MSXNSzb7PTL6PTL6MSU2bzcAdy4R0HaEAAAAWElEQVR42u3ONw6AMBAF0SWIbEzm/jelBLwaIfo/9SvG7C6zYQ4jZIKCgoJ/4R42yMEVcjBC6WOcoAQu2BPmVhzYG5ZnR6WwqiEHG8jBFnKwhwQFBQW/4QUBz1avQHqYvwAAAABJRU5ErkJggg=="},
+    {"id":"flag-mu","name":"Mauritius","group":"Flags","base":"#80703d","dark":"#463d21","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX/4AD/2AD/1QD+1QD+0wH91wH91QHNvRQ1r0ACpVEApVEBo1RLRlb3KDbsKDjqKDnUJz9FImIcImwcIG0aIG0YH24NIHANFXOKlpqGAAAAYUlEQVR42u3SNw6AQAwAwSVnjsz/f8oXtkFCx029cmGbIJHC/4SzxCSxSKwSl8QpcUjskp8YVbhJfqI+4S0xSjQSWiVRS5QSuRRXWEh+4fqEmeTfrJUYJDrphbCXUvjV8AFpDHc5pqAPQQAAAABJRU5ErkJggg=="},
+    {"id":"flag-so","name":"Somalia","group":"Flags","base":"#418fde","dark":"#234e7a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX////+///9/v/u9fzV5vi61vOcxO6Gt+pfoeNSmeFGkt9Ekd5DkN5CkN5Cj95Bj99Bj95Aj95Ajt4/jt47i902iNwyhtsvhNu29KpcAAABOUlEQVR42u3V227DIAwAUJe7MbgJt/z/nw40aVLXBvJQ7WEqiuI8HBkDFoHt4oAP/I+Q+c2QU+K3Qk7ev5AvYEEsV2CoztVwAfpmTaMr8ND6uAKpKbXOGEKgqlSl/jHPGGO+S3nPMU4z7nmLBaXEEre8n8MUy1EOJ4TrocR0DgnRoQWwPSCdw42N0loBjLfhSY3ZwM8w+RzG7BXchrqB8jmeQ25OgoD+SNf4HG6BmxYDCt04TE+mOjnmlk8N9BtS0z0f6EaLI/SHHdA2v+ge38yAZglD0b3Gmy5h1Y9JCSmFSqvGzSjBGJCY57A3WUcdj0abQaoOTK0GXKUp7ItWWAqqp2X/zti0PXzfTN1oUaPFSlTRLmrcA1afkq8Y9sU+5nFBccrLC+D7SEJZQnoIE8gP4fOL+8A/hV9kzJh0brdTWwAAAABJRU5ErkJggg=="},
+    {"id":"flag-fj","name":"Fiji","group":"Flags","base":"#8990b2","dark":"#4b4f61","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX+/v3q+/rw1NexxdBmuulit+hiteViteReuOnNn5ySmqzhXm/AY2tjs+NcseNenchWcprNMEXLFzLGBiOzEysWMXIEHWYADFpKY7haAAACqElEQVR42u2VSZKjMBBFE4lBSjRjxP1v2l8DFHZFNF72on+UHQI/ck6K9EDhyNAh122V7ej1pkc730VRk9yPN/DY2RjxC4yC5IdFXpOgZX4HdYwD8ZH3DsI6m+LGTe8g66RpKGE28MhBJ0MiuPEdzIzASewXGGQySDC76c05IfK1hHm6Dlyi5j3bDxA5wgR+ahaRyCbLY/svi8iD4WwIXMBgUq3Xkd34Du77nv1a0qwWOZZncPOXRe858KDRIAJIGomIwJ69/ajjUIRvaiDhUG8N3bPtInFKi7jFdqjqZZzGJrTwUtrS7aqX5wK3m9L9ooLL6Lso3bTdLypox9D1BCqzvRDH6/Xg2qqY4lpCf0pGGShFY+isDVTKo69ytfI41qaqV7cWuha83zgLDjA2EC3kIGgwundGaxnC1UJnTAfLUIRhMJHrUEjshrkNhQKHgE3EmGEgCdMfCsjlmcQ/Y6bMqtd1g0UMLuYb3Dm4JCrZV8FJIYXYtKQMeyJGvrawXML5BUIiIaQcqDnrFjMc6A0OqmurkCtz4kDI2BTH+QSRWg257vUJ6kCipOkR6ek6H0wDYqnlsYobyEQiGf54pdSo24A7GRjvCMQo1hhKNY7jfFO0ekWrzmSQtcBrJ+qQS4F3ub5WWU+lA9p3kCpIaKHtM2xt+WsaR2vPodAa2WpySi1tK3BSrh0n51RbGWfK6OFD02ynprl/6rkbLBPeJpoma88XobXn0uPOBcIeFAk/Lk3zYpfrfKrGiHJomv8uDIWgmvUjKAuIBn4BDnoTT64X5dEUuA5P4OixTwD3J3BCDwHKJ4vVt8T0PIJ28hIgdmZ+IpVvO/MEIp1Rbzw+giAdlss9g/OkfPDqC9COzrsvXJdiTtPyFYj5/AqsE/0VWP/F/Qf/UfAPfzVZgEpSLAcAAAAASUVORK5CYII="},
+    {"id":"flag-pg","name":"Papua New Guinea","group":"Flags","base":"#670813","dark":"#38040a","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX84zv2yyHYmDmwXjLRHyXUEyfdEinPEiZnJSPRESbOESbMESa8ESSvDyHNByWiCCA4BQsIAwQDAwICAQECAAAAAQEAAAIAAAC6h3CXAAACpUlEQVR42o2ViW7kIBBECZBpYlYsl83//+kWhwEbT3aQIkXJU3dX9WGmXnr75DH75zOS7epFn5Asub/vQhLNYEz25/uRJK1pjhgiQupH0FzBZEHSym1mzsRSJvVDcjJSTiEBxt09mEk/hosrmFxyq5kI+MVvYIpJvTZ9B8UTuJhJUnOAQ2QBs56bmQaZH8DFTHhDAKXs5AnezJSCG6Seqmzg1UzaiH8hNV5v+AlezKTsTX3d8xNMbu9mghNSsALyBUzxOM0s8UQLmQu5gN6500yCjv7ONk5iVDOTNA2u5z5BH4WIvpiZm/cWDEFxrqqZyMwmUP/QBPqkGFNxz2YiIpzmzyBKZMymUM2UeCW9EOKeOlnObZtMMsZUx8GLBVQKEetkos6qXBp+i4iJxEuxTiYRlUJh4g0MZ3diW3OAOksykuvtCQxjMnUuUxvexqKtQgjB++iz8W0ysYXILq9gOFpMlNknE4KM2OQFdM7vVXoWfk5mrhNBxQBjVC6B9FYIF8aaE2EjTsczGCxXYY/xEDA94pe25oTEQnYwA4w76DlKv8O05tjCCfQHBwjdyZV+T2uuoXzU6JNgKnjsV2TMFf3DTCnkBCqeM4bdQQwS9zWnPEd6uo/Kqmpg6fdYc9JSkh69Ds67UPbrQPhlzScQP0ftue9rXidz62eqttD72qA9hL7m1Uy63J5sTRYvdh8HWMyk+5EqIE899XIz2fQPpWbwdjOniMHZPsHrzWTjz8u73MxxpDAUN/ByM6fUPvgbOX+A+jU7rD2W9NMHqF+zPBB+BfsHaFwzDG0ID3qamZdrlvyq/DTzv+Bp5vWa/WJmB51S7gk8zWzgntxxlOVeXjNzGoqHcJOZA9z3t2A2cwwFWviGhJ7vF0sfvGzmZyDM/AhEmfYfZoCSQXEu9AEAAAAASUVORK5CYII="},
+    {"id":"flag-ws","name":"Samoa","group":"Flags","base":"#9a173c","dark":"#540c21","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEWWqMo+XZwbP4sKMoMDLYABLIAALYQCK38BK38AK4EAK38AK37CEyyoFjcOKXkmJW4AKX4BJHvRESTPESbOESbNESbMESbfDx/UYKAQAAABDUlEQVR42u3TSXKDMBAFUKmHSCbT7xg7979pGjDGxqVhkSWfBajqlWi1pDBsEcj6mU9fHz+X8SHhAYLRByV2zaigQNAOaDFEU21CmaE0oa5Q6lDhNRIBSHUo/rDxYGRag2qcAAMo8lCH0aeSqc65RSWo4Lk1HZBC8OK6oLdmesd5NUVoCxwgPJ+MCiT2X+aUDfU+srkDk6C1hQ6nAnjZ7AqU5Vhwc0afKPma279e2k75vecqQCx33Bn4yemCiSNLG3qBfsIZ2gFDCP8B85rb5VoG6RWmNeIbSCa3UR3GDeoLfNvC/txz2sPvUvbws5TreXyCv6U8uzGcSxl38FLKHl5L2cOxMwc84AEP2M4f1pekUoYI/JQAAAAASUVORK5CYII="},
+    {"id":"flag-to","name":"Tonga","group":"Flags","base":"#d03f3f","dark":"#722222","img":"iVBORw0KGgoAAAANSUhEUgAAACgAAABACAMAAABfh8VoAAAASFBMVEX//////v7+/f3//Pz+/Pz++fn45OTzzs7yycnvu7viiorOODjFFBTBCgrCBwfCBATBAgK9AwPBAQHAAQHBAAC+AAC8AAC7AAApXx8tAAAA+ElEQVR42u2UzZaDIAxGE0wEBvyhBX3/Nx20djNikzndelfhcDX4CQAcGGZ+VQRuyI/8BzgjiUSkEBHYe4+yaKAPIfSAklgnU4p9fUB8oytrFaXWSGjjHBil1h2TG57REqMYjx2LojUwbSLvUV6Le4g/U441Sq7rvRQ7sDXEOU+vKK9FAp/GVAcpJQ/mo7iWUgdlKVYQp2Gog2GMUmu1qG6t+xh1POrA1b/wH5tCvc3UG1d9FDSHC3e647iaWl+IZqfD7QIg3Go2H8RtnvkoSHlJAfQt0b5xzr1L3xJDizmfgOXMuuSGOLf4Sny0aIlZyS3e4i3eoswv+nedm8hRkMgAAAAASUVORK5CYII="}
 ]);
 
 ;
@@ -6537,6 +6595,32 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const LIST = [];
     const cape = (id, name, base, dark, paint, fine) => LIST.push({ id: 'ev-c-' + id, name, group: 'Events', base, dark, paint, px: fine || 1 });
 
+    cape('m-aurora', 'Northern Lights', '#0d1630', '#070c1c', p => {
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, y < 11 ? '#0d1630' : y < 19 ? '#121f40' : '#182a50');
+        for (const [x, y] of [[2, 2], [7, 5], [12, 1], [17, 4], [15, 9], [4, 9], [10, 7], [18, 13]]) p(x, y, '#dfe9ff');
+        for (let x = 0; x < 20; x++) {
+            const a = Math.round(10 + Math.sin(x * 0.55) * 3), b = Math.round(15 + Math.sin(x * 0.42 + 2) * 2.4);
+            ['#2f6f7f', '#3fae8f', '#63e0a3', '#b8ffd0', '#4cc59a', '#2b7f7c', '#1e4e63'].forEach((c, i) => p(x, a - 4 + i, c));
+            ['#4b3f8f', '#7a58c4', '#a985ea', '#5b4aa3'].forEach((c, i) => p(x, b + i, c));
+        }
+        const hill = [25, 24, 23, 22, 23, 24, 24, 23, 21, 20, 19, 20, 21, 22, 23, 24, 23, 22, 23, 24];
+        hill.forEach((top, x) => { for (let y = top; y < 32; y++) p(x, y, y < top + 2 ? '#f2f7ff' : y < top + 5 ? '#b9cbe8' : '#7d95bf'); });
+        for (const [x, y] of [[3, 27], [14, 26], [8, 28]]) for (let r = 0; r < 4; r++) for (let d = -r; d <= r; d++) if (Math.abs(d) * 2 <= r + 1) p(x + d, y + r - 1, r ? '#1f4a47' : '#2f6b60');
+    }, 2);
+    cape('m-embers', 'Embers', '#241416', '#150b0d', p => {
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, (x * 7 + y * 13) % 11 ? '#241416' : '#2d191a');
+        const flame = [13, 11, 9, 12, 14, 10, 7, 5, 8, 11, 13, 9, 6, 8, 12, 15, 11, 8, 10, 13];
+        flame.forEach((up, x) => { for (let y = 32 - up; y < 32; y++) { const k = (y - 32 + up) / up; p(x, y, k < 0.18 ? '#8c2a1e' : k < 0.45 ? '#d4492a' : k < 0.72 ? '#f0862f' : k < 0.9 ? '#ffc04d' : '#fff0a6'); } });
+        for (const [x, y, c] of [[3, 14, '#f0862f'], [7, 20, '#ffc04d'], [12, 17, '#d4492a'], [16, 11, '#f0862f'], [9, 8, '#8c2a1e'], [5, 5, '#d4492a'], [14, 4, '#8c2a1e'], [18, 16, '#ffc04d'], [1, 9, '#8c2a1e'], [11, 12, '#ffc04d']]) p(x, y, c);
+    }, 2);
+    cape('m-blossom', 'Blossom', '#a8d3ea', '#5f93b4', p => {
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) p(x, y, y < 12 ? '#a8d3ea' : y < 22 ? '#bfe0ee' : '#d8edf0');
+        for (const [x, y, w] of [[17, 0, 3], [16, 3, 3], [14, 5, 3], [12, 7, 3], [10, 9, 2], [8, 10, 2], [15, 8, 2], [16, 10, 2], [17, 12, 2], [6, 11, 2], [4, 13, 2]]) for (let i = 0; i < w; i++) { p(x + i, y, '#5c3b2e'); p(x + i, y + 1, '#6f4938'); }
+        const flower = (x, y) => { for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) p(x + a, y + b, '#f4a6c4'); for (const [a, b] of [[1, -1], [-1, 1]]) p(x + a, y + b, '#ffd3e2'); p(x, y, '#fff0b8'); };
+        for (const [x, y] of [[15, 3], [11, 6], [7, 9], [3, 12], [17, 8], [14, 11], [9, 13], [18, 15]]) flower(x, y);
+        for (const [x, y] of [[5, 19], [12, 18], [8, 23], [15, 22], [2, 26], [10, 28], [17, 27], [6, 30], [13, 25]]) { p(x, y, '#f4a6c4'); p(x + 1, y, '#ffd3e2'); }
+    }, 2);
+
     cape('champion', 'Champion', '#8f1f24', '#4d0f13', art({ g: '#d9a62e', G: '#f7d35c', W: '#fff2b8', s: '#a8761c', r: '#8f1f24', R: '#a3282d', d: '#741519' }, [
         'gsgsgsgsgs',
         'srrrrrrrrs',
@@ -6741,7 +6825,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const put = p => {
         if (!p || typeof p.n !== 'string') return;
         const text = v => typeof v === 'string' ? v : '', o = list.get(low(p.n)) || { e: '', at: 0 };
-        list.set(low(p.n), Object.assign(o, { n: p.n, skin: text(p.skin), c: text(p.c), h: text(p.h), f: text(p.f), z: sizes(p.z), b: /^[0-9a-f]{6}$/.test(p.b || '') ? p.b : '' }));
+        list.set(low(p.n), Object.assign(o, { n: p.n, skin: text(p.skin), c: text(p.c), h: text(p.h), f: text(p.f), z: sizes(p.z), b: /^[0-9a-f]{6}$/.test(p.b || '') ? p.b : '', plus: !!p.y }));
         return o;
     };
     const send = (path, body) => fetch(address() + path, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ n: myName(), s: S.sid, k: myKey(), ...body }), credentials: 'omit', cache: 'no-store' });
@@ -6906,6 +6990,131 @@ window.__YETI__ && (window.__YETI__.capeData = [
 
 ;
 
+// src/mods/own.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.own || !Y.online) return;
+    const NONE = { on: false, me: false, life: 0, until: 0, once: false, code: '', pics: [], poll: null, discord: 0, open: false };
+    const P = { ...NONE, ...(Y.data('plus') || {}), asked: 0, busy: false, err: '' };
+    const allowed = () => (!Y.legal || Y.legal.ok()) && Y.mods.isOn('online') && !!Y.online.address();
+    const MOST = 39500;
+
+    function got(j) {
+        for (const k in NONE) P[k] = k in j ? j[k] : NONE[k];
+        P.asked = Date.now(); P.err = '';
+        Y.data('plus', { on: P.on, me: P.me, life: P.life, until: P.until, once: P.once, pics: P.pics });
+        for (const p of P.pics) ART.delete('own-' + p.id);
+        Y.emit('plus');
+    }
+    const WHY = {
+        'no plus': 'That needs Yeti+', 'other browser': 'Your Yeti+ belongs to another browser. Type in the email you paid with to use it here too', full: 'You have 3 of those already, delete one first',
+        'bad art': 'The server didn\'t take that one', 'name in use': 'Somebody else is using your name right now', 'try again': 'The Yeti server is still starting, try again in a minute', over: 'That vote is over',
+        used: 'Somebody already used that payment', waiting: 'Your payment is here, but Venin has to look at it first', nothing: 'No payment with that email. Use the one from your Ko-fi account, not the one from PayPal', 'too short': 'Type in the email Ko-fi sent your receipt to'
+    };
+    async function ask(path, body, quiet) {
+        const n = Y.online.name();
+        if (!allowed()) { if (!quiet) Y.toast('Turn on Yeti Online and agree to the terms first'); return null; }
+        if (!n) { if (!quiet) Y.toast('Join a world first, so it knows your name'); return null; }
+        P.busy = true;
+        try {
+            const r = await Y.hub.post(path, { n, k: Y.online.myKey(), ...body }, quiet);
+            if (r.ok) { got(r); return r; }
+            P.err = r.status === 429 ? 'That was a lot, try again later' : WHY[r.error] || 'The Yeti server said ' + r.status;
+        } catch (e) { P.err = Y.hub.noAnswer(e); } finally { P.busy = false; }
+        if (!quiet) Y.toast(P.err, 5000); else Y.emit('plus');
+        return null;
+    }
+    const refresh = quiet => ask('/plus', {}, quiet !== false);
+
+    const ART = new Map();
+    const picture = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('broken picture')); im.src = url; });
+    async function check(x) {
+        const a = x.art; if (x.kind === 'emote') return x;
+        const im = x.im = await picture(a.u), w = im.naturalWidth, hh = im.naturalHeight;
+        if (x.kind === 'skin' ? w !== 64 || hh !== 64 : w % 10 || w > 120 || hh !== w * 1.6 * a.frames) throw new Error('wrong size');
+        return x;
+    }
+    function get(id) {
+        const x = ART.get(id); if (x && typeof x === 'object') return x.ready ? x : null;
+        if (x > Date.now()) return null;
+        const my = P.pics.find(p => 'own-' + p.id === id);
+        if (!my && (!allowed() || !/^own-[a-z0-9]{6,30}$/.test(id))) return null;
+        ART.set(id, Date.now() + 300000);
+        (my ? Promise.resolve(my) : fetch(Y.online.address() + '/pic?id=' + id.slice(4), { credentials: 'omit', signal: AbortSignal.timeout(20000) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))
+            .then(p => check({ id, kind: p.kind, name: String(p.name || '').slice(0, 24), art: p.art, mine: !!my })).then(p => { p.ready = true; ART.set(id, p); Y.emit('others'); Y.emit('own-art', p); }, e => Y.WARN('own', e));
+        return null;
+    }
+    const kind = (id, what) => { const x = typeof id === 'string' && id.startsWith('own-') ? get(id) : null; return x && x.kind === what ? x : null; };
+    const darker = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0')).join('');
+    function cape(id) { const x = kind(id, 'cape'); return x ? x.cape = x.cape || { id, name: x.name, group: 'Yours', url: x.art.u, base: x.art.base, dark: darker(x.art.base), frames: x.art.frames, ms: x.art.ms } : undefined; }
+    function skin(id) { const x = kind(id, 'skin'); return x ? x.skin = x.skin || { id, name: x.name, png: x.art.u, slim: x.art.slim } : undefined; }
+    const owns = id => P.on && P.pics.some(p => 'own-' + p.id === id);
+
+    const canvas = (w, hh) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; return c; };
+    function choose(accept, many) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!many; i.onchange = () => res([...i.files]); i.click(); }); }
+    async function open(file) { const url = URL.createObjectURL(file); try { return await picture(url); } catch (e) { throw new Error('Could not open ' + file.name); } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); } }
+    async function frames(files) {
+        if (files.length > 1) { const all = files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, 12), list = []; for (const f of all) list.push(await open(f)); return { list, ms: 200 }; }
+        const f = files[0];
+        if (/gif|webp|png/.test(f.type) && window.ImageDecoder && await ImageDecoder.isTypeSupported(f.type)) {
+            const d = new ImageDecoder({ data: await f.arrayBuffer(), type: f.type });
+            try {
+                await d.tracks.ready; await d.completed; const n = d.tracks.selectedTrack.frameCount;
+                if (n > 1) {
+                    const step = Math.max(1, n / 12), list = []; let all = 0;
+                    for (let i = 0; i < n && list.length < 12; i += step) { const { image } = await d.decode({ frameIndex: Math.floor(i) }), c = canvas(image.displayWidth, image.displayHeight); c.getContext('2d').drawImage(image, 0, 0); all += (image.duration || 100000) / 1000; image.close(); list.push(c); }
+                    return { list, ms: Math.round(all / list.length * step) };
+                }
+            } finally { d.close(); }
+        }
+        return { list: [await open(f)], ms: 200 };
+    }
+    async function makeCape(files) {
+        const { list, ms } = await frames(files), W = im => im.naturalWidth || im.width, H = im => im.naturalHeight || im.height;
+        const most = Math.max(1, Math.min(12, Math.round(Math.min(W(list[0]), H(list[0]) / 1.6) / 10)));
+        const strip = k => {
+            const c = canvas(10 * k, 16 * k * list.length), x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+            list.forEach((im, i) => { const w = Math.min(W(im), H(im) / 1.6), hh = w * 1.6; x.imageSmoothingEnabled = w > 10 * k * 1.2; x.drawImage(im, (W(im) - w) / 2, (H(im) - hh) / 2, w, hh, 0, 16 * k * i, 10 * k, 16 * k); });
+            return c;
+        };
+        for (const k of [12, 10, 8, 6, 5, 4, 3, 2, 1].filter(k => k <= most)) {
+            const c = strip(k), u = [() => c.toDataURL(), () => c.toDataURL('image/webp', 0.9), () => c.toDataURL('image/jpeg', 0.8)].map(f => f()).find(d => d.length <= MOST); if (!u) continue;
+            const one = canvas(1, 1), o = one.getContext('2d', { willReadFrequently: true }); o.fillStyle = '#333844'; o.fillRect(0, 0, 1, 1); o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, 1, 1);
+            return { u, base: '#' + [...o.getImageData(0, 0, 1, 1).data].slice(0, 3).map(n => n.toString(16).padStart(2, '0')).join(''), frames: list.length, ms: Math.min(2000, Math.max(60, ms)) };
+        }
+        throw new Error('That one is too big, try fewer pictures');
+    }
+    async function makeSkin(files) {
+        const im = await open(files[0]), w = im.naturalWidth, hh = im.naturalHeight; if (w % 64 || hh !== w && hh !== w / 2) throw new Error(`A skin is 64x64, this picture is ${w}x${hh}`);
+        const c = canvas(64, 64), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(Y.figure.square(im), 0, 0, 64, 64);
+        return { u: c.toDataURL(), slim: !x.getImageData(54, 20, 2, 12).data.some((v, i) => i % 4 === 3 && v) };
+    }
+    const RULES = 'Venin looks at it before other players see it. Only use pictures you are allowed to use. Nothing rude, and no photos of people.';
+    async function send(what, name, art) {
+        const r = await ask('/pic', { kind: what, name, art }); if (!r) return '';
+        Y.toast('Sent! Others see it once Venin approved it', 5000); return 'own-' + r.id;
+    }
+    async function add(what) {
+        if (!P.on) { Y.menu.open('plus'); return ''; }
+        const files = await choose(what === 'skin' ? 'image/png' : 'image/*', what === 'cape'); if (!files.length || !confirm(RULES)) return '';
+        try { return await send(what, files[0].name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 24), await (what === 'skin' ? makeSkin : makeCape)(files)); } catch (e) { Y.toast(e.message, 5000); return ''; }
+    }
+
+    let next = 0;
+    Y.on('me', j => { if (!('plus' in j) || Date.now() < next || (!j.plus && !P.on)) return; next = Date.now() + (j.plus === P.on ? 900000 : 60000); refresh(); });
+    Y.own = { P, refresh, ask, cape, skin, get, kind, owns, add, send, allowed, RULES };
+})();
+
+;
+
 // src/mods/names.js
 /*
  * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
@@ -7011,7 +7220,8 @@ window.__YETI__ && (window.__YETI__.capeData = [
 
     const equip = () => Object.assign({ skin: '', cape: '', hat: '', nameFx: '', bg: '' }, Y.data('equip'));
     function setEquip(k, v) { const e = equip(); e[k] = v; Y.data('equip', e); Y.emit('equip', k); }
-    const isEvent = id => String(id || '').startsWith('ev-'), owned = id => !isEvent(id) || !!(Y.hub && Y.hub.has(id));
+    const isEvent = id => String(id || '').startsWith('ev-'), owned = id => String(id || '').startsWith('own-') ? !!(Y.own && Y.own.owns(id)) : !isEvent(id) || !!(Y.hub && Y.hub.has(id));
+    const isMonthly = id => String(id).startsWith('ev-c-m-'), notYours = id => isMonthly(id) ? 'That one was for Yeti+ players that month' : NOT_YOURS;
     const worn = k => { const id = equip()[k]; return owned(id) ? id : ''; };
     const NOT_YOURS = 'You get this one from an event, see Yeti News';
     const these = s => new Set(s.split(' ')), PRE = { cape: 'ev-c-', hat: 'ev-h-', nameFx: 'ev-n-' };
@@ -7081,10 +7291,10 @@ window.__YETI__ && (window.__YETI__.capeData = [
     ];
     OWN.forEach(c => { c.group = 'Yeti'; });
     const CAPES = [...(Y.capeData || []), ...OWN, ...(Y.eventCapes || [])];
-    for (const c of CAPES) { if (MOVED.cape.has(c.id)) c.id = PRE.cape + c.id; if (isEvent(c.id)) c.group = 'Events'; }
+    for (const c of CAPES) { if (MOVED.cape.has(c.id)) c.id = PRE.cape + c.id; if (isEvent(c.id)) c.group = isMonthly(c.id) ? 'Yeti+' : 'Events'; }
     const mine = () => { const d = Y.data('ownCape'); return d ? { id: 'own', name: 'Your picture', url: d.url, base: d.base, dark: d.dark, w: d.w } : null; };
     let ownCape = mine();
-    const capeById = id => id === 'own' ? ownCape : CAPES.find(c => c.id === id);
+    const capeById = id => id === 'own' ? ownCape : CAPES.find(c => c.id === id) || (Y.own ? Y.own.cape(id) : undefined);
     const capeUrl = c => c.url || 'data:image/' + (c.img.startsWith('UklG') ? 'webp' : 'png') + ';base64,' + c.img;
     function capeCanvas(c, done) {
         if (c._cv) { if (done && c._ok) done(); else if (done) c._wait.push(done); return c._cv; }
@@ -7101,11 +7311,22 @@ window.__YETI__ && (window.__YETI__.capeData = [
         if (c.paint) { const k = c.px || 1; fill(k, () => c.paint((px, py, col) => { if (px >= 0 && px < 10 * k && py >= 0 && py < 16 * k) { x.fillStyle = col; x.fillRect(k + px, k + py, 1, 1); } })); }
         else {
             const im = new Image();
-            im.onload = () => { const k = Math.max(1, Math.round(im.width / 10)); c.px = k; fill(k, () => { x.imageSmoothingEnabled = false; x.drawImage(im, k, k, 10 * k, 16 * k); }); };
+            im.onload = () => { const k = Math.max(1, Math.round(im.width / 10)); c.px = k; if (c.frames > 1) c._strip = im; fill(k, () => { x.imageSmoothingEnabled = false; if (c.frames > 1) x.drawImage(im, 0, 0, 10 * k, 16 * k, k, k, 10 * k, 16 * k); else x.drawImage(im, k, k, 10 * k, 16 * k); }); };
             im.src = capeUrl(c);
         }
         return cv;
     }
+    const frameOf = c => Math.floor(Date.now() / c.ms) % c.frames;
+    function turnPages() {
+        const now = new Set();
+        for (const [, on] of CAPES_ON) {
+            const c = String(on.id).startsWith('own-') && capeById(on.id); if (!c || !c._strip) continue;
+            const i = frameOf(c), k = c.px;
+            if (c._at !== i) { c._at = i; now.add(c); const x = c._cv.getContext('2d'); x.clearRect(k, k, 10 * k, 16 * k); x.fillStyle = c.base; x.fillRect(k, k, 10 * k, 16 * k); x.drawImage(c._strip, 0, 16 * k * i, 10 * k, 16 * k, k, k, 10 * k, 16 * k); }
+            if (now.has(c)) on.group.cape.material.map.needsUpdate = true;
+        }
+    }
+    Y.on('frame', turnPages);
     function pickCape() {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
         inp.onchange = () => {
@@ -7132,6 +7353,11 @@ window.__YETI__ && (window.__YETI__.capeData = [
     function capeLook(c, done) {
         if (!c._im) { if (c.paint) { const k = c.px || 1, w = 10 * k, hh = 16 * k; c._im = document.createElement('canvas'); c._im.width = w; c._im.height = hh; c._im.getContext('2d').drawImage(capeCanvas(c), k, k, w, hh, 0, 0, w, hh); } else { c._im = new Image(); c._im.onload = () => { c._im.ok = true; for (const f of c._need.splice(0)) f(); }; c._need = []; c._im.src = capeUrl(c); } }
         if (!c.paint && !c._im.ok) { if (done) c._need.push(done); return null; }
+        if (c.frames > 1) {
+            const w = c._im.width, hh = c._im.height / c.frames, i = frameOf(c), p = c._page = c._page || document.createElement('canvas');
+            if (c._shown !== i) { p.width = w; p.height = hh; p.getContext('2d').drawImage(c._im, 0, hh * i, w, hh, 0, 0, w, hh); c._shown = i; }
+            return { img: p, base: c.base };
+        }
         return { img: c._im, base: c.base };
     }
 
@@ -7603,7 +7829,7 @@ window.__YETI__ && (window.__YETI__.capeData = [
 .yt-capebtn .yt-rarity{margin-top:-2px}
 .yt-dye{width:34px;height:20px;flex:none}`;
     const V = { tab: 'skin', group: '', find: '', hats: '', rare: '' };
-    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Combat', 'Events'];
+    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Combat', 'Yeti+', 'Events'];
     function shown() {
         const c = worn('cape'), d = worn('hat');
         return { skin: Y.skin.mod._on ? worn('skin') : '', cape: capeMod._on && c !== 'own' && capeById(c) ? c : '', hat: hatMod._on && hatById(d) ? d : '', nameFx: Y.mods.isOn('namecolor') ? worn('nameFx') : '', size: size.cape === 100 && size.hat === 100 ? '' : size.cape + ',' + size.hat };
@@ -7664,6 +7890,14 @@ window.__YETI__ && (window.__YETI__.capeData = [
     const rare = (kind, x) => Y.rarity.of(kind, x.id, x.group), tag = (kind, x) => Y.rarity.tag(rare(kind, x));
     const fits = (kind, x) => !V.rare || rare(kind, x).id === V.rare;
     const claim = () => { const d = h('<div></div>'), r = Y.hub && Y.hub.claimRow(Y.ui); if (r) { d.appendChild(r); d.style.marginBottom = '10px'; } return d; };
+    function shared(kind, grid, put, use) {
+        if (!Y.own || !Y.own.P.on) return;
+        for (const p of Y.own.P.pics) { const x = p.kind === kind && p.st !== 'no' && (kind === 'cape' ? capeById : Y.skin.find)('own-' + p.id); if (x) put({ ...x, name: p.st ? x.name : x.name + ' (waiting)' }); }
+        const t = h(`<button type="button" class="yt-capebtn"><div style="width:92px;height:118px;display:flex;align-items:center;justify-content:center">${Y.icon('plus', '#ffd24a', 26)}</div><span>For everybody to see</span></button>`);
+        t.onclick = async () => { const id = await Y.own.add(kind); if (id) use(id); }; grid.appendChild(t);
+    }
+    Y.on('own-art', x => { if (x.kind === 'cape') for (const [m, c] of [...CAPES_ON]) if (c.id === x.id) dropCape(m); if (x.mine) redraw(); });
+    Y.on('plus', () => { syncCape(); redraw(); if (Y.online && /^own-/.test(equip().cape || equip().skin || '')) Y.emit('equip', 'share'); });
     function capesTab(el) {
         const bar = h('<div class="yt-bar wrap"></div>'), inp = h('<input class="yt-in" type="text" placeholder="Search">'), grid = h('<div class="yt-wear"></div>'), won = claim();
         const fill = () => {
@@ -7676,11 +7910,12 @@ window.__YETI__ && (window.__YETI__.capeData = [
                 b.onclick = pick(c.id); b.onmouseenter = () => { TRY.cape = c.id; }; b.onmouseleave = () => { TRY.cape = null; };
                 grid.appendChild(b);
             };
-            const pick = id => () => { if (!owned(id)) Y.toast(NOT_YOURS); else wear(worn('cape') === id ? '' : id); };
+            const pick = id => () => { if (!owned(id)) Y.toast(notYours(id)); else wear(worn('cape') === id ? '' : id); };
             if (!q && !V.group && !V.rare) {
                 const up = h(`<button type="button" class="yt-capebtn"><div style="width:92px;height:118px;display:flex;align-items:center;justify-content:center">${Y.icon('img', '#fff', 26)}</div><span>${ownCape ? 'Change picture' : 'Use a picture'}</span></button>`);
                 up.onclick = pickCape; grid.appendChild(up);
                 if (ownCape) put(ownCape, ownCape.name);
+                shared('cape', grid, c => put(c, c.name), wear);
             }
             won.style.display = V.group === 'Events' ? '' : 'none';
             for (const c of V.group || V.rare ? CAPES : yoursFirst(CAPES)) if (fits('cape', c) && (!V.group || c.group === V.group) && (!q || (c.name + ' ' + c.group).toLowerCase().includes(q))) put(c, c.name);
@@ -7691,17 +7926,19 @@ window.__YETI__ && (window.__YETI__.capeData = [
         const both = h('<div class="yt-try"></div>'); both.append(grid, mirror(true)); pageBox = both;
         el.append(bar, won, both);
         fill();
-        el.appendChild(h('<div class="yt-foot">Pictures from the Art Institute of Chicago, NASA, Wikimedia Commons, OpenGameArt, Kenney and Flagpedia, all free to use.' + seenBy(' Your own picture is only shown to you.') + '</div>'));
+        el.appendChild(h('<div class="yt-foot">Pictures from the Art Institute of Chicago, NASA, Wikimedia Commons, OpenGameArt, Kenney and Flagpedia, all free to use.' + seenBy(Y.own && Y.own.P.on ? '' : ' Your own picture is only shown to you.') + '</div>'));
     }
     function skinsTab(el) {
         const grid = h('<div class="yt-wear"></div>'), now = worn('skin'), both = h('<div class="yt-try"></div>');
-        for (const s of Y.skin.list) {
+        const put = s => {
             const b = h(`<button type="button" class="yt-capebtn${now === s.id ? ' on' : ''}" data-skin="${s.id}"><span>${esc(s.name)}</span>${tag('skin', s)}</button>`);
             const cv = Y.figure.picture(b, { w: 92, h: 126, yaw: 0.42, spin: 0.9, shadow: false, box: [-0.66, 0.66, -0.93, 1.33], look: () => { const l = Y.skin.look(s, () => cv.redraw()); return l && { skin: l }; } });
             b.insertBefore(cv, b.firstChild);
             b.onclick = () => wearSkin(worn('skin') === s.id ? '' : s.id); b.onmouseenter = () => { TRY.skin = s.id; }; b.onmouseleave = () => { TRY.skin = null; };
             grid.appendChild(b);
-        }
+        };
+        shared('skin', grid, put, wearSkin);
+        for (const s of Y.skin.list) put(s);
         both.append(grid, mirror(false)); pageBox = both;
         el.append(both, h('<div class="yt-foot">Crimson is by discra, all the others are by kokumei.' + (Y.online && Y.online.shows('share') ? ' Other YetiClient players see the skin you pick. Everybody else sees the one you have in Miniblox. A skin you painted yourself is only shown to you.' : ' Only you see the skin, Yeti Online is off.') + '</div>'));
     }
@@ -8668,13 +8905,15 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
     const D = Y.emoteData, LIST = D.list, FPS = D.fps, W = 43;
     const G = () => Y.game();
     const P = () => { const g = G(); return g && g.player; };
-    const byId = id => LIST.find(e => e.id === id);
-    const GROUPS = [['dance', 'Dances'], ['chat', 'Talking'], ['rest', 'Resting'], ['move', 'Moves'], ['walk', 'Walks'], ['event', 'Events']];
+    const own = id => { const x = Y.own && Y.emoteMaker && Y.own.kind(id, 'emote'); return x ? x.emote = x.emote || Y.emoteMaker.make(x.art, id, x.name) : undefined; };
+    const ownList = () => Y.own && Y.own.P.on ? Y.own.P.pics.filter(p => p.kind === 'emote' && p.st !== 'no').map(p => own('own-' + p.id)).filter(Boolean) : [];
+    const byId = id => LIST.find(e => e.id === id) || (String(id).startsWith('own-') ? own(id) : undefined);
+    const GROUPS = [['dance', 'Dances'], ['chat', 'Talking'], ['rest', 'Resting'], ['move', 'Moves'], ['walk', 'Walks'], ['own', 'Yours'], ['event', 'Events']];
     const MOVED = new Set(('breakdance power-moves helicopter handstand-kicks cossack hippo-ballet party-animal whirl conductor hero-pose teapot levitate-idle violin piano tai-chi power-burst ' +
         'flying-forward-super land-three-point two-hand-blast kata dual-wield-combo backflip-high rug-pull t-rex dragon ghost gorilla roadrunner flamingo').split(' '));
     for (const e of LIST) if (MOVED.has(e.id)) { e.id = 'ev-' + e.id; e.group = 'event'; }
     const oldFavs = Y.data('emoteFavs'); if (oldFavs && oldFavs.some(id => MOVED.has(id))) Y.data('emoteFavs', oldFavs.map(id => MOVED.has(id) ? 'ev-' + id : id));
-    const mine = e => e.group !== 'event' || !!(Y.hub && Y.hub.has(e.id));
+    const mine = e => e.group === 'own' ? Y.own.owns(e.id) : e.group !== 'event' || !!(Y.hub && Y.hub.has(e.id));
     const DEFAULTS = ['greeting', 'dance-simple', 'dab', 'clapping', 'backflip', 'sit-ground-idle', 'moonwalk', 'salute'];
 
     let ready = null;
@@ -8812,6 +9051,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         }
     }
     Y.on('others-emote', others); Y.on('others', others); Y.on('tick', others);
+    Y.on('own-art', x => { if (x.kind === 'emote') others(); });
     Y.on('leave', () => OTHERS.clear());
     async function play(id) {
         const e = byId(id), p = P(), m = myModel();
@@ -8913,7 +9153,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         if (!Y.inWorld()) return;
         css();
         const pages = [{ name: 'Favorites', list: favs().map(byId) }];
-        for (const [g, name] of GROUPS) { const all = LIST.filter(e => e.group === g && mine(e)), n = Math.ceil(all.length / 8); for (let i = 0; i < n; i++) pages.push({ name, part: n > 1 ? `${i + 1} of ${n}` : '', list: all.slice(i * 8, i * 8 + 8) }); }
+        for (const [g, name] of GROUPS) { const all = [...LIST, ...ownList()].filter(e => e.group === g && mine(e)), n = Math.ceil(all.length / 8); for (let i = 0; i < n; i++) pages.push({ name, part: n > 1 ? `${i + 1} of ${n}` : '', list: all.slice(i * 8, i * 8 + 8) }); }
         if (!pages[0].list.length) pages.shift();
         relock = document.pointerLockElement;
         if (relock) { try { document.exitPointerLock(); } catch (e) {} }
@@ -8958,7 +9198,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
             box.innerHTML = '';
             won.style.display = tab === 'event' ? '' : 'none';
             const fav = favs(), q = find.trim().toLowerCase();
-            const list = LIST.filter(e => (tab === 'all' ? rare || mine(e) : (tab === 'fav' ? fav.includes(e.id) : e.group === tab)) && (!rare || level(e).id === rare) && (!q || e.name.toLowerCase().includes(q)));
+            const list = [...ownList(), ...LIST].filter(e => (tab === 'all' ? rare || mine(e) : (tab === 'fav' ? fav.includes(e.id) : e.group === tab)) && (!rare || level(e).id === rare) && (!q || e.name.toLowerCase().includes(q)));
             for (const e of list) {
                 const c = h(`<div class="yt-emote"><span>${esc(e.name)}</span>${Y.rarity.tag(level(e))}<button type="button" class="${fav.includes(e.id) ? 'on' : ''}" title="Put on the wheel">${Y.icon('star', '#ffd24a', 13)}</button></div>`);
                 c.insertBefore(picture(e, 100, 104, c), c.firstChild);
@@ -8981,7 +9221,8 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
                 };
                 box.appendChild(c);
             }
-            if (!list.length) box.appendChild(h('<div class="yt-empty">Nothing here</div>'));
+            if (tab === 'own') box.appendChild(ui.buttonsRow('', '', [{ label: 'Make one', kind: 'go', onClick: () => Y.menu.open('emotemaker') }]));
+            else if (!list.length) box.appendChild(h('<div class="yt-empty">Nothing here</div>'));
         };
         for (const [k, l] of [['all', 'All'], ['fav', 'Wheel'], ...GROUPS]) {
             const b = h(`<button type="button" class="${tab === k ? 'on' : ''}">${l}</button>`);
@@ -9015,6 +9256,105 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
         if (e) play(e.id); else Y.chat.local('Emotes: ' + LIST.filter(mine).map(x => x.name).join(', '));
     }, 'emote <name> - play an emote');
     Y.emotes = { play, stop, list: LIST, state: E, unpack, wheel: openWheel, others: OTHERS };
+})();
+
+;
+
+// src/mods/emotemaker.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.emoteMaker || !Y.own || !Y.emotes) return;
+    const { esc, h } = Y;
+    const PARTS = [['Body', 0], ['Head', 1], ['Left arm', 2], ['Left elbow', 3], ['Right arm', 4], ['Right elbow', 5], ['Left leg', 6], ['Left knee', 7], ['Right leg', 8], ['Right knee', 9]];
+    const AXES = ['Forward', 'Turn', 'Sideways'], W = 43, FPS = 20, RAD = Math.PI / 180;
+    const empty = () => ({ d: 400, y: 0, a: Array(30).fill(0) });
+    const STARTS = {
+        Empty: () => ({ k: [empty(), empty()], loop: true }),
+        Wave: () => { const a = empty(), b = empty(); a.d = b.d = 300; a.a[14] = 150; b.a[14] = 150; a.a[17] = 25; b.a[17] = -25; return { k: [a, b], loop: true }; },
+        Jump: () => { const a = empty(), b = empty(); a.d = 250; b.d = 300; a.y = -10; a.a[18] = a.a[24] = -35; a.a[21] = a.a[27] = 60; b.y = 45; b.a[8] = -140; b.a[14] = 140; return { k: [a, b, empty()], loop: true }; }
+    };
+
+    const quat = (x, y, z) => {
+        const [a, b, c] = [x, y, z].map(v => v * RAD / 2), [s1, s2, s3] = [a, b, c].map(Math.sin), [c1, c2, c3] = [a, b, c].map(Math.cos);
+        return [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3];
+    };
+    const pose = p => { const v = new Float32Array(W); v[1] = p.y / 100; for (let b = 0; b < 10; b++) v.set(quat(p.a[b * 3], p.a[b * 3 + 1], p.a[b * 3 + 2]), 3 + b * 4); return v; };
+    function between(a, b, f, out, at) {
+        const t = f * f * (3 - 2 * f);
+        for (let k = 0; k < 3; k++) out[at + k] = a[k] + (b[k] - a[k]) * t;
+        for (let q = 3; q < W; q += 4) {
+            let d = 0; for (let k = 0; k < 4; k++) d += a[q + k] * b[q + k];
+            const s = d < 0 ? -1 : 1; let l = 0; for (let k = 0; k < 4; k++) { const v = a[q + k] + (b[q + k] * s - a[q + k]) * t; out[at + q + k] = v; l += v * v; }
+            l = Math.sqrt(l) || 1; for (let k = 0; k < 4; k++) out[at + q + k] /= l;
+        }
+    }
+    function make(art, id, name) {
+        const keys = art.k.map(pose), steps = art.loop || keys.length < 2 ? keys.length : keys.length - 1, out = [];
+        for (let i = 0; i < steps; i++) { const n = Math.max(2, Math.round(art.k[i].d / 1000 * FPS)); for (let f = 0; f < n; f++) { const v = new Float32Array(W); between(keys[i], keys[(i + 1) % keys.length], f / n, v, 0); out.push(v); } }
+        out.push(art.loop ? out[0] : keys[keys.length - 1]);
+        const v = new Float32Array(out.length * W); out.forEach((x, i) => v.set(x, i * W));
+        const dur = (out.length - 1) / FPS; return { id, name, group: 'own', n: out.length, v, dur, loops: art.loop ? Math.max(1, Math.round(6 / dur)) : 1 };
+    }
+
+    const E = { art: null, name: '', at: 0, part: 2, play: true };
+    const save = () => Y.data('emoteDraft', { art: E.art, name: E.name });
+    const redo = () => { try { if (Y.menu.isOpen() && Y.menu.page.id === 'emotemaker') { Y.menu._keepScroll = true; Y.menu.refresh(); } } catch (e) {} };
+    const css = `
+.yt-maker{display:flex;gap:14px;align-items:flex-start}
+.yt-maker .side{flex:1;min-width:0}
+.yt-maker .see{flex:none;width:224px;background:rgba(196,212,240,.1);border:2px solid rgba(255,255,255,.13)}
+.yt-maker .keys{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.yt-maker .keys button{min-width:34px}
+.yt-maker .keys .on,.yt-maker .parts .on{border-color:#ffd24a;color:#ffd24a}
+.yt-maker .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px;margin:0 0 10px}
+.yt-maker label{display:flex;align-items:center;gap:10px;font-size:12.6px;margin:7px 0}
+.yt-maker label span{width:88px;flex:none}
+.yt-maker label input{flex:1}
+.yt-maker label small{width:54px;text-align:right;opacity:.75}`;
+    function render(el, ui) {
+        if (!document.getElementById('yt-maker-css')) { const st = document.createElement('style'); st.id = 'yt-maker-css'; st.textContent = css; document.head.appendChild(st); }
+        if (!E.art) { const d = Y.data('emoteDraft'); E.art = d && d.art && d.art.k ? d.art : STARTS.Wave(); E.name = d && d.name || ''; }
+        const A = E.art; E.at = Math.min(E.at, A.k.length - 1); let built = null; const K = () => A.k[E.at];
+        const change = () => { built = null; save(); };
+        const box = h('<div class="yt-maker"><div class="side"><div class="keys"></div><div class="parts"></div><div class="sl"></div></div><div class="see"></div></div>'), [keys, parts, sl] = box.querySelector('.side').children;
+        const btn = (label, on, f, title) => { const b = h(`<button type="button" class="yt-btn${on ? ' on' : ''}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</button>`); b.onclick = f; return b; };
+        A.k.forEach((_, i) => keys.appendChild(btn(String(i + 1), i === E.at, () => { E.at = i; E.play = false; redo(); }, 'Pose ' + (i + 1))));
+        if (A.k.length < 12) keys.appendChild(btn('Add', false, () => { A.k.splice(E.at + 1, 0, { ...K(), a: [...K().a] }); E.at++; E.play = false; change(); redo(); }, 'Another pose, starting from this one'));
+        if (A.k.length > 1) keys.appendChild(btn('Delete', false, () => { A.k.splice(E.at, 1); change(); redo(); }, 'Delete this pose'));
+        keys.appendChild(btn('Mirror', false, () => { const a = K().a, b = [...a]; for (const [l, r] of [[2, 4], [3, 5], [6, 8], [7, 9]]) for (const [x, y] of [[l, r], [r, l]]) { b[x * 3] = a[y * 3]; b[x * 3 + 1] = -a[y * 3 + 1]; b[x * 3 + 2] = -a[y * 3 + 2]; } for (const c of [0, 1]) { b[c * 3 + 1] = -a[c * 3 + 1]; b[c * 3 + 2] = -a[c * 3 + 2]; } K().a = b; change(); redo(); }, 'Swap left and right'));
+        keys.appendChild(btn(E.play ? 'Stop' : 'Play', false, () => { E.play = !E.play; redo(); }));
+        for (const [name, i] of PARTS) parts.appendChild(btn(name, i === E.part, () => { E.part = i; redo(); }));
+        const slide = (label, min, max, step, get, set, say) => {
+            const r = h(`<label title="Double-click to reset"><span>${esc(label)}</span><input type="range" class="yt-range" min="${min}" max="${max}" step="${step}" value="${get()}"><small>${say(get())}</small></label>`), i = r.querySelector('input');
+            i.oninput = () => { set(+i.value); r.lastChild.textContent = say(+i.value); E.play = false; change(); }; r.ondblclick = () => { i.value = label === 'Time' ? 400 : 0; i.oninput(); }; sl.appendChild(r);
+        };
+        AXES.forEach((l, x) => slide(l, -180, 180, 5, () => K().a[E.part * 3 + x], v => { K().a[E.part * 3 + x] = v; }, v => v + '°'));
+        slide('Height', -80, 80, 5, () => K().y, v => { K().y = v; }, v => (v / 100).toFixed(2));
+        slide('Time', 100, 3000, 50, () => K().d, v => { K().d = v; }, v => (v / 1000).toFixed(2) + ' s');
+        const wear = Y.cosmetics ? Y.cosmetics.outfit : () => ({}), one = new Float32Array(W);
+        const st = Y.figure.stage({ w: 220, h: 300, yaw: 0.5, up: 0.2, box: [-1.1, 1.1, -1.1, 1.9], look: t => {
+            const o = wear(); o.sway = 0.05; if (!E.play) { o.v = pose(K()); return o; }
+            built = built || make(A, '', ''); const f = Math.min(t % (built.dur + (A.loop ? 0 : 0.6)), built.dur - 0.001) * FPS, i = Math.floor(f); between(built.v.subarray(i * W, i * W + W), built.v.subarray((i + 1) * W, (i + 2) * W), f - i, one, 0); o.v = one; return o;
+        } });
+        box.querySelector('.see').appendChild(st.cv); el.appendChild(box);
+        const s = ui.section(''); s.style.marginTop = '14px';
+        const r = h('<div class="yt-row"><div class="yt-l"><b>Name</b></div><input class="yt-in" type="text" maxlength="24" placeholder="My emote" style="width:220px"></div>'), i = r.querySelector('input'); i.value = E.name; i.oninput = () => { E.name = i.value; save(); };
+        s.rows.append(r, ui.toggleRow({ label: 'Repeat', desc: 'Goes from the last pose back to the first.', get: () => A.loop, set: v => { A.loop = v; change(); } }),
+            ui.buttonsRow('Start over', '', Object.keys(STARTS).map(n => ({ label: n, onClick: () => { if (!confirm('Throw this one away and start over?')) return; E.art = STARTS[n](); E.at = 0; E.play = n !== 'Empty'; save(); redo(); } }))),
+            ui.buttonsRow('Use it in game', Y.own.P.on ? 'Venin looks at it first. After that it is on your emote wheel and everybody sees it.' : 'You can try this out, but using it needs Yeti+.', [Y.own.P.on ? { label: 'Send', kind: 'go', onClick: () => { if (confirm(Y.own.RULES)) Y.own.send('emote', E.name.trim() || 'My emote', { k: A.k, loop: A.loop }); } } : { label: 'Yeti+', onClick: () => Y.menu.open('plus') }]));
+        el.appendChild(s);
+    }
+    Y.menu.addPage({ id: 'emotemaker', label: 'Emote Maker', icon: 'pen', color: '#ffd24a', order: 45.5, render });
+    Y.emoteMaker = { make };
+    Y.emit('own-art', { kind: 'emote' });
 })();
 
 ;
@@ -9119,7 +9459,7 @@ window.__YETI__ && (window.__YETI__.emoteData = { fps: 20, list: [
             { id: 'action', label: 'How', type: 'select', def: 'both', choices: [['both', 'Steps and jumps'], ['step', 'Only steps']] },
             { id: 'show', label: 'Show a label', type: 'bool', def: true }
         ],
-        enable() { if (!['both', 'step'].includes(afk.o.action)) Y.mods.setOpt(afk, 'action', 'both'); find(); lastInput = Date.now(); start(); },
+        enable() { find(); lastInput = Date.now(); start(); },
         disable: stop
     });
     Y.hud.add({ id: 'antiafk', mod: 'antiafk', anchor: 'tc', order: 5, label: 'Anti AFK', render: () => acting && afk.o.show ? `<span style="display:flex;align-items:center;gap:6px">${Y.icon('zz', '#9fd3f5', 11)}Anti AFK</span>` : null });
@@ -9670,6 +10010,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
         setTimeout(() => { if (waiting.asked) { waiting.asked = false; answer(false); } }, 1526);
     }
     const known = f => { if (may === null) waiting.push(f); else f(); };
+    Y.cheatsOn = () => new Promise(done => { try { ask(); } catch (e) { answer(admin()); } known(() => done(!!may)); });
 
     let held = false, used = false, passing = false, box = null, pick = 0, before = '', seen = '';
     Y.on('tick', () => { const m = Y.inWorld() ? current() : ''; if (m !== seen) { before = m && seen ? seen : ''; seen = m; } });
@@ -13210,7 +13551,7 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
     const SKEY = 'bloxmap.settings.v1';
     const DEFAULTS = {
         mapKey: 'KeyJ', waypointKey: 'KeyK',
-        showBeacons: true, beaconMaxDist: 0, showPlayers: true, deathpoints: true, throughWalls: true,
+        showBeacons: true, beaconMaxDist: 0, deathpoints: true, throughWalls: true,
         chunkGrid: false, beaconScale: 1
     };
     const S = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } })());
@@ -13279,20 +13620,6 @@ html.ytm .yt-acb{border-radius:5px;height:36px;font-size:15px}
             if (m) { const fx = -m[8], fz = -m[10]; if (fx || fz) return Math.atan2(fz, fx); }
             const p = this.player;
             return p && typeof p.yaw === 'number' ? Math.atan2(-Math.cos(p.yaw), -Math.sin(p.yaw)) : 0;
-        },
-        otherPlayers() {
-            const out = [], w = this.world, me = this.player;
-            try {
-                const it = w.players && typeof w.players.values === 'function' ? w.players.values() : [];
-                for (const e of it) {
-                    if (!e || e === me || (me && e.id === me.id) || !e.pos) continue;
-                    let name = '';
-                    try { name = (typeof e.getDisplayName === 'function' && e.getDisplayName()) || ''; } catch (er) {}
-                    if (!name) { try { name = (e.profile && (e.profile.username || e.profile.name)) || e.actualName || e.name || ''; } catch (er) {} }
-                    out.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, name: window.__YETI__.mask(stripCodes(typeof name === 'string' ? name : '')) });
-                }
-            } catch (e) {}
-            return out;
         }
     };
 
@@ -14081,7 +14408,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
   <label><span>See beacons through blocks</span><input type="checkbox" data-s="throughWalls"><i class="bm-tg"></i></label>
   <label><span>Beacon range (0 = any)</span><input type="number" min="0" step="50" data-s="beaconMaxDist"></label>
   <label><span>Beacon size</span><input type="number" min="0.5" max="3" step="0.1" data-s="beaconScale"></label>
-  <label><span>Other players on the map</span><input type="checkbox" data-s="showPlayers"><i class="bm-tg"></i></label>
   <label><span>Waypoint where you die</span><input type="checkbox" data-s="deathpoints"><i class="bm-tg"></i></label>
   <label><span>Chunk grid</span><input type="checkbox" data-s="chunkGrid"><i class="bm-tg"></i></label>
   <h3 style="margin-top:12px">Keys</h3>
@@ -14303,13 +14629,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             }
             const ff = this.font || (this.font = getComputedStyle(this.el).fontFamily || 'sans-serif');
             c.font = `12px ${ff}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-            if (S.showPlayers) for (const o of Bridge.otherPlayers()) {
-                const s = this.toScreen(o.x, o.z);
-                if (s.x < -20 || s.y < -20 || s.x > W + 20 || s.y > H + 20) continue;
-                c.fillStyle = '#ffffff'; c.strokeStyle = '#000'; c.lineWidth = 2;
-                c.beginPath(); c.arc(s.x, s.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
-                if (o.name) { c.lineWidth = 3; c.strokeText(o.name, s.x, s.y - 12); c.fillText(o.name, s.x, s.y - 12); }
-            }
             for (const w of Waypoints.list) {
                 const s = this.toScreen(w.x + .5, w.z + .5);
                 if (s.x < -30 || s.y < -30 || s.x > W + 30 || s.y > H + 30) continue;
@@ -14453,7 +14772,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             into.appendChild(ui.toggleRow({ label: 'Show beacons through blocks', get: () => S.throughWalls, set: v => set('throughWalls', v) }));
             into.appendChild(ui.rangeRow({ label: 'Beacon size', min: 0.5, max: 3, step: 0.1, get: () => S.beaconScale, set: v => set('beaconScale', v), fmt: v => v.toFixed(1) + 'x' }));
             into.appendChild(ui.rangeRow({ label: 'Beacon range', min: 0, max: 2000, step: 50, get: () => S.beaconMaxDist, set: v => set('beaconMaxDist', v), fmt: v => v ? v + ' m' : 'Any' }));
-            into.appendChild(ui.toggleRow({ label: 'Show other players', get: () => S.showPlayers, set: v => set('showPlayers', v) }));
             into.appendChild(ui.toggleRow({ label: 'Mark where you die', get: () => S.deathpoints, set: v => set('deathpoints', v) }));
             into.appendChild(ui.toggleRow({ label: 'Chunk grid', get: () => S.chunkGrid, set: v => set('chunkGrid', v) }));
         };
@@ -21248,11 +21566,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     let weatherOf = null;
     const worldSnow = () => !!(mod && mod._on && mod.o.world);
+    const WET = /^(flowing_)?(water|lava)$/;
     function topOf(chunk, x, z, pos) {
         const cells = chunk.cells;
         for (let i = cells.length - 1; i >= 0; i--) {
             const c = cells[i]; if (!c || c.isEmpty()) continue;
-            for (let y = (i << 4) + 15; y >= i << 4; y--) { pos.setInt(x, y, z); if (chunk.getBlockState(pos).block.getLightOpacity() !== 0) return y + 1; }
+            for (let y = (i << 4) + 15; y >= i << 4; y--) { pos.setInt(x, y, z); const b = chunk.getBlockState(pos).block; if (b.getLightOpacity() !== 0 || WET.test(b.name)) return y + 1; }
         }
         return 0;
     }
@@ -21333,6 +21652,10 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (want && now !== want) { want.visible = now.visible; l.mesh.material = want; }
     }
 
+    function under(world, p, pos) {
+        pos.setInt(Math.floor(p.pos.x), Math.floor(p.pos.y + (typeof p.getEyeHeight === 'function' ? p.getEyeHeight() : 1.62)), Math.floor(p.pos.z));
+        return WET.test(world.getBlockState(pos).getBlock().name);
+    }
     function patchWeather() {
         const g = Y.game(), w = g && g.gameScene && g.gameScene.weather;
         if (!w || w === weatherOf) return;
@@ -21367,6 +21690,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                     this.snow.uniforms.uTint.value.setScalar(0.55 + 0.45 * day);
                 }
                 this.snow.uniforms.uOpacity.value = Math.min(0.9, 0.45 * mod.o.amount / 100);
+                if (under(world, p, this.scratch)) this.snow.mesh.visible = false;
             } catch (e) {}
         };
         w.__ytSnow = true;
@@ -21589,8 +21913,8 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const OWNERS = new Set(['shinyyeti', 'shinyyetiv2']), TESTERS = new Set(['violation']);
     const COLOR = { owner: '#4aa8ff', tester: '#f0453f', user: '#ffffff' };
     const TITLE = { owner: 'Founder of YetiClient', tester: 'YetiClient beta tester', user: 'Uses YetiClient' };
-    const special = kind => !!kind && kind !== 'user';
-    const colorOf = kind => COLOR[kind] || (/^#[0-9a-f]{6}$/.test(kind) ? kind : COLOR.user);
+    const base = kind => kind.replace('+', ''), special = kind => !!kind && kind !== 'user';
+    const colorOf = kind => COLOR[base(kind)] || (/^#[0-9a-f]{6}$/.test(base(kind)) ? base(kind) : COLOR.user);
 
     const low = s => String(s || '').trim().toLowerCase();
     const plain = raw => strip(raw).replace(/\s+/g, ' ').trim();
@@ -21599,10 +21923,11 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     function kindOf(name) {
         const n = low(name); if (!n) return null;
-        if (OWNERS.has(n)) return 'owner';
-        if (TESTERS.has(n)) return 'tester';
-        const p = Y.online.look(n), given = p ? p.b : n === low(myName()) ? Y.data('myBadge') : '';
-        if (given && /^[0-9a-f]{6}$/.test(given)) return '#' + given;
+        const p = Y.online.look(n), me = n === low(myName()), given = p ? p.b : me ? Y.data('myBadge') : '', plus = (p ? p.plus : me && Y.data('myPlus')) ? '+' : '';
+        if (OWNERS.has(n)) return 'owner' + plus;
+        if (TESTERS.has(n)) return 'tester' + plus;
+        if (given && /^[0-9a-f]{6}$/.test(given)) return '#' + given + plus;
+        if (plus) return 'user+';
         if (mod.o.users && (Y.online.has(n) || n === low(myName()))) return 'user';
         return null;
     }
@@ -21611,20 +21936,25 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         try { const m = G().playerList.playerDataMap; const w = G().world; if (m) for (const [id, d] of m) { const n = d && Y.online.nameOf(d, w.entities.get(+id)); if (n) out.set(+id, n); } } catch (e) {}
         return out;
     }
+    const PLUS = '<svg class="yt-bp" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#1b1a22" d="M2 0h3v2h2v3h-2v2h-3v-2h-2v-3h2z"/><path fill="#ffd21f" d="M3 1h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/></svg>';
     function badge(kind, cls) {
         const s = document.createElement('span');
         s.className = 'yt-badge ' + cls;
         s.dataset.kind = kind;
-        s.title = TITLE[kind] || 'Uses YetiClient';
-        s.innerHTML = Y.icon('yeti', colorOf(kind), 12);
+        const plus = kind.endsWith('+');
+        s.title = (TITLE[base(kind)] || 'Uses YetiClient') + (plus ? ', has Yeti+' : '');
+        s.innerHTML = Y.icon('yeti', colorOf(kind), 12) + (plus ? PLUS : ''); if (plus) s.classList.add('plus');
         return s;
     }
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-badge{display:inline-flex;align-items:center;flex:none;pointer-events:none;line-height:0}
 .yt-badge svg{width:100%!important;height:auto!important;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6))}
-.yt-badge.tab{width:13px;margin-right:5px;align-self:center}
+.yt-badge svg.yt-bp{position:absolute;right:-32%;bottom:-28%;width:64%!important;filter:none}
+.yt-badge.tab{position:relative;width:13px;margin-right:5px;align-self:center}
 .yt-badge.tag{position:absolute;right:100%;top:50%;transform:translateY(-55%);width:.95em;margin-right:.25em}
+.yt-badge.tab.plus{margin-right:8px}
+.yt-badge.tag.plus{margin-right:.45em}
 `;
     function addCss() { if (document.getElementById('yt-badge-css')) return; const st = document.createElement('style'); st.id = 'yt-badge-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); }
 
@@ -21688,7 +22018,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     const mod = Y.define({
         id: 'badges', name: 'Yeti Badges', icon: 'yeti', cat: 'visual', defaultOn: true,
-        desc: 'Blue is the founder, red a beta tester, white everybody else on YetiClient.',
+        desc: 'Blue is the founder, red a beta tester, white everybody else on YetiClient. A yellow plus is Yeti+.',
         options: [
             { id: 'users', label: 'White badges in the tab list', type: 'bool', def: true },
             { id: 'tagUsers', label: 'White badges on name tags', type: 'bool', def: false }
@@ -21783,12 +22113,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     Y.on('me', j => {
         if (!('items' in j)) return;
         const had = Y.data('earned'), now = j.items || [], won = j.won || [];
-        Y.data('myBadge', j.b || ''); Y.data('earned', now);
+        Y.data('myBadge', j.b || ''); Y.data('myPlus', !!j.y); Y.data('earned', now);
         for (const w of won) Y.toast(`${w.title}: you got ${[w.item && nameOf(w.item), w.b && 'a new badge color'].filter(Boolean).join(' and ')}`, 9000);
         const more = had ? now.filter(id => !had.includes(id) && !won.some(w => w.item === id)) : [];
         if (more.length) Y.toast(`You got ${more.map(nameOf).join(', ').replace(/, ([^,]*)$/, ' and $1')}! Look on the ${/emote$/.test(nameOf(more[0])) ? 'Emotes' : 'Cosmetics'} page`, 9000);
         if (!had || had.length !== now.length || more.length) Y.emit('earned');
-        if (j.won && Y.badges) Y.badges.refresh();
+        if (Y.badges) Y.badges.refresh();
     });
     Y.on('banned', b => {
         const until = b.until ? 'until ' + new Date(b.until).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'for good';
@@ -22228,7 +22558,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         const to = S.to.trim();
         if (!/^[A-Za-z0-9_.]{1,32}$/.test(to)) { Y.toast('Pick a player or type their name'); return; }
         if (low(to) === low(Y.online.myName())) { Y.toast('That\'s you'); return; }
-        const body = { main: kit.main, armor: kit.armor, off: kit.off || [] };
+        const body = { main: kit.main, armor: kit.armor, off: kit.off || [], fx: kit.fx || [] };
         if (JSON.stringify(body).length > 7900) { Y.toast('This kit is too big to send. Written books are the usual reason', 5000); return; }
         try {
             const r = await post('/kit', Object.assign(me(), { to, name: name.replace(/_/g, ' ').slice(0, 32), kit: body }));
@@ -22260,7 +22590,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (!allowed()) return;
         const s = ui.section('Shared kits', 'Kits other YetiClient players sent you. They stay here for two weeks.');
         for (const k of S.list) {
-            s.rows.append(ui.buttonsRow(k.name, `From ${Y.mask(k.by)}, ${Y.kits.count(k.kit)} items, ${new Date(k.at).toLocaleDateString()}`, [
+            s.rows.append(ui.buttonsRow(k.name, `From ${Y.mask(k.by)}, ${Y.kits.count(k.kit)} items${Y.kits.fxCount(k.kit)}, ${new Date(k.at).toLocaleDateString()}`, [
                 { label: 'Load', kind: 'go', onClick: async () => { try { await Y.kits.use(k.kit); Y.toast('Loaded ' + k.name); } catch (e) { Y.toast('Could not load: ' + e.message); } } },
                 { label: 'Keep', onClick: () => { Y.toast('Saved as ' + Y.kits.put(k.name, k.kit)); drop(k.id); } },
                 { label: 'Delete', onClick: () => drop(k.id) },
@@ -22295,6 +22625,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
     const SAVED = 'yeti.owner', KEY = { v: (() => { try { return localStorage.getItem(SAVED) || ''; } catch (e) { return ''; } })() };
     const mine = () => !!KEY.v || Y.badges && Y.badges.owners.has(Y.online.myName().toLowerCase());
     let D = null, busy = false, slow = false, err = '', tab = 'reports';
+    const claimMe = () => { const n = Y.online.name(); if (D && D.plus && Y.own && !Y.own.P.me && Y.badges.owners.has(n.toLowerCase())) run('plus-me', { n, k: Y.online.myKey() }).then(() => Y.own.refresh()); };
     const paint = () => { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'owner') { Y.menu._keepScroll = true; Y.menu.refresh(); } };
     async function run(what, body, said) {
         const door = !D; busy = true; slow = false; if (door) paint();
@@ -22369,9 +22700,9 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         bugs(el, ui) {
             if (!D.bugs) { el.appendChild(ui.section('Bugs', 'The Yeti server doesn\'t have these yet.')); return; }
             const s = ui.section('Bugs', 'Deleted by themselves after 90 days.');
-            const list = D.bugs.slice().sort((a, b) => !!a.done - !!b.done);
+            const list = D.bugs.slice().sort((a, b) => !!a.done - !!b.done || !!b.plus - !!a.plus);
             for (const b of list.slice(0, 100)) {
-                const p = h(`<div class="yt-post"><b>${esc(b.mod || 'Not sure where')}</b><small>From ${esc(b.by)}, ${when(b.at)}</small><p>${esc(b.text)}</p>${b.info ? `<details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;opacity:.75">Details</summary><pre style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace;letter-spacing:0;user-select:text">${esc(b.info)}</pre></details>` : ''}</div>`);
+                const p = h(`<div class="yt-post"><b>${esc(b.mod || 'Not sure where')}</b><small>From ${esc(b.by)}${b.plus ? ' (Yeti+)' : ''}, ${when(b.at)}</small><p>${esc(b.text)}</p>${b.info ? `<details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;opacity:.75">Details</summary><pre style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace;letter-spacing:0;user-select:text">${esc(b.info)}</pre></details>` : ''}</div>`);
                 p.append(ui.buttonsRow('', '', [{ label: 'Copy', onClick: () => navigator.clipboard.writeText(`${b.mod ? b.mod + ': ' : ''}${b.text}\n\n${b.info || ''}`.trim()).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }, { label: 'Delete', onClick: () => run('bug-del', { id: b.id }) }, { label: b.done ? 'Open again' : 'Done', kind: b.done ? '' : 'go', onClick: () => run('bug', { id: b.id, done: !b.done }) }]));
                 if (b.done) p.style.opacity = '.55'; s.rows.appendChild(p);
             }
@@ -22382,9 +22713,9 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             if (!D.ideas) { el.appendChild(ui.section('Suggestions', 'The Yeti server doesn\'t have these yet.')); return; }
             const s = ui.section('Suggestions', 'The player sees your answer on their Suggestions page.'), kinds = [['', 'New'], ...Object.entries(Y.feedback.STATE).map(([id, x]) => [id, x[0]])];
             s.rows.append(select('ideaShow', 'Show', '', [['', 'New ones'], ...kinds.slice(1), ['all', 'Everything']])); s.rows.lastChild.querySelector('select').addEventListener('change', paint);
-            const list = D.ideas.filter(i => F.ideaShow === 'all' || (i.st || '') === (F.ideaShow || ''));
+            const list = D.ideas.filter(i => F.ideaShow === 'all' || (i.st || '') === (F.ideaShow || '')).sort((a, b) => !!b.plus - !!a.plus);
             for (const i of list.slice(0, 100)) {
-                const p = h(`<div class="yt-post"><b>${esc(i.title)}</b><small>From ${esc(i.by)}, ${when(i.at)}</small>${i.text ? `<p>${esc(i.text)}</p>` : ''}</div>`), id = 'idea' + i.id;
+                const p = h(`<div class="yt-post"><b>${esc(i.title)}</b><small>From ${esc(i.by)}${i.plus ? ' (Yeti+)' : ''}, ${when(i.at)}</small>${i.text ? `<p>${esc(i.text)}</p>` : ''}</div>`), id = 'idea' + i.id;
                 const r = h(`<div class="yt-row"><input class="yt-in" type="text" maxlength="200" placeholder="Answer, if you want" style="flex:1"><select class="yt-in" style="width:150px">${kinds.map(([v, l]) => `<option value="${v}"${v === (F[id + 's'] === undefined ? i.st || '' : F[id + 's']) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="yt-btn go" type="button">Save</button><button class="yt-btn" type="button">Delete</button></div>`), a = r.querySelector('input'), c = r.querySelector('select'), [ok, del] = r.querySelectorAll('button');
                 a.value = F[id] === undefined ? i.re || '' : F[id]; a.oninput = () => { F[id] = a.value; }; c.onchange = () => { F[id + 's'] = c.value; };
                 ok.onclick = async () => { if (await run('idea', { id: i.id, st: c.value || (a.value.trim() ? 'read' : ''), re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
@@ -22396,11 +22727,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         },
         mods(el, ui) {
             if (!D.mods) { el.appendChild(ui.section('Community mods', 'The Yeti server doesn\'t have these yet.')); return; }
-            const s = ui.section('Community mods', D.modsOpen ? 'Nobody can use a mod before you approved it. A new version has to be approved again.' : 'Players can\'t send any yet. Once they can, every mod waits here until you approved it.');
+            const s = ui.section('Community mods', 'Nobody can use a mod before you approved it. A new version has to be approved again.');
+            s.rows.appendChild(ui.toggleRow({ label: 'Players can send mods', get: () => D.modsOpen, set: on => run('mods-open', { on }, on ? 'Open' : 'Closed') }));
             s.rows.append(select('modShow', 'Show', '', [['', 'New ones'], ...MODS.slice(1), ['all', 'Everything']])); s.rows.lastChild.querySelector('select').addEventListener('change', paint);
-            const list = D.mods.filter(m => F.modShow === 'all' || (m.st || '') === (F.modShow || ''));
+            const list = D.mods.filter(m => F.modShow === 'all' || (m.st || '') === (F.modShow || '')).sort((a, b) => !!b.plus - !!a.plus);
             for (const m of list.slice(0, 100)) {
-                const p = h(`<div class="yt-post"><b>${esc(m.name)}</b><small>From ${esc(m.by)}, ${when(m.at)}, ${(m.size / 1000).toFixed(1)} KB</small>${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`), id = 'mod' + m.id, code = D.code && D.code.id === m.id ? D.code.t : '';
+                const p = h(`<div class="yt-post"><b>${esc(m.name)}</b><small>From ${esc(m.by)}${m.plus ? ' (Yeti+)' : ''}, ${when(m.at)}, ${(m.size / 1000).toFixed(1)} KB</small>${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`), id = 'mod' + m.id, code = D.code && D.code.id === m.id ? D.code.t : '';
                 if (code) {
                     const odd = lookAt(code);
                     p.append(h(`<small style="display:block;margin-top:7px${odd.length ? ';color:#ffd9a0' : ''}">${odd.length ? 'Look at these first: ' + esc(odd.join(', ')) : 'Nothing in it stands out, but read it anyway.'}</small>`),
@@ -22408,13 +22740,58 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                 }
                 const r = h(`<div class="yt-row"><input class="yt-in" type="text" maxlength="200" placeholder="Why, if you want" style="flex:1"><select class="yt-in" style="width:150px">${MODS.map(([v, l]) => `<option value="${v}"${v === (F[id + 's'] === undefined ? m.st || '' : F[id + 's']) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="yt-btn go" type="button">Save</button></div>`), [a, c, ok] = r.children;
                 a.value = F[id] === undefined ? m.re || '' : F[id]; a.oninput = () => { F[id] = a.value; }; c.onchange = () => { F[id + 's'] = c.value; };
-                ok.onclick = async () => { if (await run('mod', { id: m.id, st: c.value, re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
+                ok.onclick = async () => { if (await run('mod', { id: m.id, at: m.at, st: c.value, re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
                 p.append(ui.buttonsRow('', '', [{ label: code ? 'Hide the code' : 'Read the code', onClick: () => { if (code) { D.code = null; paint(); } else run('mod-code', { id: m.id }); } }, ...(code ? [{ label: 'Copy', onClick: () => navigator.clipboard.writeText(code).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }] : []),
                     { label: 'Ban the player', kind: 'bad', onClick: () => { F.banName = m.by; F.banReport = ''; F.banWhy = 'The mod ' + m.name; tab = 'bans'; paint(); } }, { label: 'Delete', kind: 'bad', onClick: () => { if (confirm(`Delete ${m.name}? This can't be undone.`)) run('mod-del', { id: m.id }, 'Deleted'); } }]), r);
                 s.rows.appendChild(p);
             }
             if (!list.length) none(s, F.modShow ? 'None' : 'No new ones');
             el.appendChild(s);
+        },
+        plus(el, ui) {
+            const X = D.plus; if (!X) { el.appendChild(ui.section('Yeti+', 'The Yeti server doesn\'t have this yet.')); return; }
+            const WHAT = { month: 'Monthly', one: '1 month', life: 'Lifetime', tip: 'Tip', shop: 'Something from the shop' }, art = X.pics.filter(p => !p.st);
+            const s = ui.section('Skins, capes and emotes to look at', 'Nobody else sees them before you approved them.');
+            for (const p of art) {
+                const post = h(`<div class="yt-post"><b>${esc(p.name)}</b><small>${esc(p.kind)} from ${esc(p.n)}, ${when(p.at)}</small></div>`);
+                if (p.kind === 'emote') { const e = Y.emoteMaker.make(p.art, '', ''), v = new Float32Array(43); post.appendChild(Y.figure.stage({ w: 150, h: 170, yaw: 0.5, box: [-1.1, 1.1, -1.1, 1.9], look: t => { const i = Math.floor(t * 20) % e.n; v.set(e.v.subarray(i * 43, i * 43 + 43)); return { v }; } }).cv); }
+                else if (p.art.frames > 1) {
+                    const n = p.art.frames, all = h('<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:7px"></div>');
+                    for (let i = 0; i < n; i++) { const f = h('<div style="width:60px;height:96px;image-rendering:pixelated"></div>'); f.style.background = `rgba(196,212,240,.13) url("${p.art.u}") 0 ${-96 * i}px / 60px ${96 * n}px`; all.appendChild(f); }
+                    post.appendChild(all);
+                }
+                else { const im = new Image(); im.src = p.art.u; im.style.cssText = `display:block;margin-top:7px;image-rendering:pixelated;max-height:320px;${p.kind === 'skin' ? 'width:256px' : 'height:256px'};background:rgba(196,212,240,.13)`; post.appendChild(im); }
+                const r = h('<div class="yt-row"><input class="yt-in" type="text" maxlength="120" placeholder="Why not, if you say no" style="flex:1"><button type="button" class="yt-btn bad">No</button><button type="button" class="yt-btn go">Approve</button></div>'), [i, no, yes] = r.children;
+                no.onclick = () => run('pic', { id: p.id, st: 'no', re: i.value }, 'Not approved'); yes.onclick = () => run('pic', { id: p.id, st: 'ok' }, 'Approved'); post.appendChild(r); s.rows.appendChild(post);
+            }
+            if (!art.length) none(s, 'Nothing new');
+            el.appendChild(s);
+            const m = ui.section('Payments', 'The ones with a name are done. The others wait until somebody claims them, or you say who it was.'), open = X.pays.filter(p => !p.done);
+            for (const p of [...open, ...X.pays.filter(p => p.done).slice(0, 30)]) {
+                const row = ui.buttonsRow(`${WHAT[p.what === 'month' && p.type === 'Shop Order' ? 'one' : p.what]}, ${p.amount} ${p.cur}`, `${p.done ? 'For ' + p.done : 'Nobody yet'}${p.from ? ', from ' + p.from : ''}, ${when(p.at)}${!p.done && p.mail === false ? '. Ko-fi sent no email with it, so only you can give it out' : ''}`, p.done ? [] : p.what === 'shop' ? [{ label: 'This is 1 month', onClick: () => { if (confirm('Everybody who buys this item gets Yeti+ for a month. Is this the Yeti+ 1 Month item?')) run('pay-one', { id: p.id }, 'Saved'); } }, { label: 'This is Lifetime', kind: 'go', onClick: () => { if (confirm('Everybody who buys this item gets Yeti+ for good. Is this the Yeti+ Lifetime item?')) run('pay-life', { id: p.id }, 'Saved'); } }]
+                    : [{ label: 'Give it to...', onClick: () => { const n = prompt('Miniblox name'); if (n) run('pay-for', { id: p.id, n }, n + ' got it'); } }]);
+                if (p.done) row.style.opacity = '.6'; m.rows.appendChild(row);
+            }
+            if (!X.pays.length) none(m, 'No payments yet');
+            el.appendChild(m);
+            const g = ui.section('Give Yeti+');
+            g.rows.append(input('plusName', 'Player'), select('plusDays', 'How long', '', [[31, '1 month'], [93, '3 months'], [365, '1 year'], [0, 'For good']]), ui.buttonsRow('', '', [{ label: 'Give', kind: 'go', onClick: () => run('plus-give', { n: F.plusName || '', days: +F.plusDays, life: !+F.plusDays }, 'Done') }]));
+            el.appendChild(g);
+            const l = ui.section(`Who has it (${X.list.filter(r => r.on).length})`, 'After a refund, take it back here. Ko-fi doesn\'t tell the server about those.');
+            for (const r of X.list) { const row = ui.buttonsRow(r.n, `${r.life ? 'For good, since ' + when(r.life) : (r.on ? 'Until ' : 'Ran out ') + when(r.until)}${r.role ? '. Has the Discord role' : ''}`, [{ label: 'New browser', onClick: () => { if (confirm(`The next browser that says it is ${r.n} can change their things. Only do this if they asked you.`)) run('plus-free', { n: r.n }, 'Done'); } }, ...(r.on ? [{ label: 'Take back', kind: 'bad', onClick: () => { if (confirm(`Take Yeti+ from ${r.n}?`)) run('plus-take', { n: r.n }, 'Done'); } }] : [])]); if (!r.on) row.style.opacity = '.55'; l.rows.appendChild(row); }
+            if (!X.list.length) none(l, 'Nobody yet');
+            el.appendChild(l);
+            const v = ui.section('Vote', X.poll ? X.poll.q : 'Only players with Yeti+ see it.');
+            if (X.poll) { X.poll.o.forEach((o, i) => v.rows.appendChild(ui.buttonsRow(o, X.poll.votes[i] + (X.poll.votes[i] === 1 ? ' vote' : ' votes'), []))); v.rows.appendChild(ui.buttonsRow('', X.poll.to > Date.now() ? 'Until ' + when(X.poll.to) : 'Over', X.poll.to > Date.now() ? [{ label: 'End it', onClick: () => run('poll-end', {}, 'Over') }] : [])); }
+            v.rows.append(input('pollQ', 'New question', '', 'maxlength="120"'), area('pollO', 'Answers', 'One per line, 2 to 6.'), select('pollDays', 'How long', '', [[3, '3 days'], [7, '1 week'], [14, '2 weeks']]), ui.buttonsRow('', X.poll ? 'The old one and its votes get deleted.' : '', [{ label: 'Start', kind: 'go', onClick: async () => { if (await run('poll', { q: F.pollQ || '', o: (F.pollO || '').split('\n'), days: +F.pollDays }, 'Started')) { F.pollQ = F.pollO = ''; paint(); } } }]));
+            el.appendChild(v);
+            const c = ui.section('This month\'s cosmetic', X.drop ? 'Right now it\'s ' + Y.hub.nameOf(X.drop) + '.' : 'Nothing picked, so Yeti+ players get nothing new this month.');
+            c.rows.append(gift('dropItem', 'Another one'), ui.buttonsRow('', '', [{ label: 'Give it to everybody with Yeti+', kind: 'go', onClick: () => run('drop', { item: F.dropItem || '' }, 'Done') }]));
+            el.appendChild(c);
+            const o = ui.section('Selling it'), one = X.one || [];
+            o.rows.append(input('oneLink', '1 month item', one.length ? 'Right now it\'s ko-fi.com/s/' + one[one.length - 1] + '.' : 'Paste the link of the shop item here, so the server knows what it is.', 'placeholder="ko-fi.com/s/..."'), ui.buttonsRow('', '', [{ label: 'Save', kind: 'go', onClick: async () => { if (await run('plus-item', { link: F.oneLink || '' }, 'Saved')) { F.oneLink = ''; paint(); } } }]),
+                ui.toggleRow({ label: 'Show how to buy it', desc: 'Off says "Coming soon" on the Yeti+ page. Turn it on once the shop items are public on Ko-fi.', get: () => X.open, set: on => run('plus-open', { on }, on ? 'Everybody can see it now' : 'Hidden') }), ui.buttonsRow('Discord role', X.discord ? 'The bot is set up.' : 'Not set up yet. Run node set-bot.js in the yeti-store folder.', []));
+            el.appendChild(o);
         },
         bans(el, ui) {
             const s = ui.section('Ban somebody', 'Keeps them out of the online parts and voice chat. The rest of YetiClient, and Miniblox itself, still work for them.');
@@ -22480,7 +22857,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             for (const w of D.online) o.rows.appendChild(h(`<div class="yt-post"><small>World ${esc(w.s)}</small><p>${esc(w.names.join(', '))}</p></div>`));
             if (!D.online.length) none(o, 'Nobody');
             el.appendChild(o);
-            const d = ui.section('Delete what is stored', 'When a player or a parent asks for it. Deletes rewards, ratings, reports, suggestions, kits and what they agreed to. A ban stays.');
+            const d = ui.section('Delete what is stored', 'When a player or a parent asks for it. Deletes rewards, ratings, reports, suggestions, kits, Yeti+ with everything they made, and what they agreed to. A ban stays.');
             d.rows.append(input('forget', 'Player'), ui.buttonsRow('', '', [{ label: 'Delete', kind: 'bad', onClick: () => { if (F.forget && confirm(`Delete everything the server stores about ${F.forget}? This can't be undone.`)) run('forget', { n: F.forget }, 'Deleted'); } }]));
             el.appendChild(d);
         },
@@ -22524,17 +22901,17 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
             if (!D) {
                 const s = ui.section('', 'Paste the owner key, the same one you set as OWNER_KEY on the server. It stays in this browser. Never show it to anybody.');
                 const r = h('<div style="display:flex;gap:6.8px"><input class="yt-in" type="password" autocomplete="off" placeholder="Owner key" style="flex:1"><button type="button" class="yt-btn go">Open</button></div>'), i = r.querySelector('input');
-                const go = async () => { const v = i.value.trim(); if (busy) return; if (!v) { err = 'Paste the key first'; paint(); return; } err = ''; KEY.v = v; if (await run('all')) { try { localStorage.setItem(SAVED, KEY.v); } catch (e) {} } };
+                const go = async () => { const v = i.value.trim(); if (busy) return; if (!v) { err = 'Paste the key first'; paint(); return; } err = ''; KEY.v = v; if (await run('all')) { try { localStorage.setItem(SAVED, KEY.v); } catch (e) {} claimMe(); } };
                 const b = r.querySelector('button'), say = busy ? slow ? 'The Yeti server was asleep and is starting, that takes about a minute...' : 'Opening...' : err;
                 i.value = KEY.v; b.onclick = go; i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
                 i.disabled = b.disabled = busy;
                 s.rows.appendChild(r); if (say) s.rows.appendChild(h(`<div class="yt-empty" style="opacity:.85;font-size:13px${busy ? '' : ';color:#ffb09f'}">${esc(say)}</div>`));
                 el.appendChild(s);
-                if (KEY.v && !busy && !err) queueMicrotask(() => { if (!busy && !D) run('all'); });
+                if (KEY.v && !busy && !err) queueMicrotask(() => { if (!busy && !D) run('all').then(claimMe); });
                 return;
             }
             const open = D.reports.filter(r => !r.done).length, bugs = (D.bugs || []).filter(b => !b.done).length, ideas = (D.ideas || []).filter(i => !i.st).length, mods = (D.mods || []).filter(m => !m.st).length, bar = h('<div class="yt-bar" style="align-items:flex-start"><div class="yt-tabs" style="flex:1"></div><button type="button" class="yt-btn">Reload</button></div>');
-            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['mods', mods ? `Community mods (${mods})` : 'Community mods'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
+            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['mods', mods ? `Community mods (${mods})` : 'Community mods'], ['plus', D.plus && D.plus.pics.some(p => !p.st) ? `Yeti+ (${D.plus.pics.filter(p => !p.st).length})` : 'Yeti+'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
             bar.lastChild.onclick = () => run('all'); el.appendChild(bar);
             if (!D.saved) { const w = ui.section(''); w.rows.appendChild(ui.buttonsRow('Nothing is being saved right now', D.error || 'The storage is not connected.', [])); el.appendChild(w); }
             TABS[tab](el, ui);
@@ -23058,7 +23435,17 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
             out.putImageData(im, to.x * k, to.y * k);
         }
         for (const [f, p] of mine) { out.clearRect(f.x * k, f.y * k, f.w * k, f.h * k); out.drawImage(p, f.x * k, f.y * k, f.w * k, f.h * k); }
+        fillHoles(out, all, k, def, base);
         return out;
+    }
+    function fillHoles(out, all, k, def, base) {
+        out.save(); out.globalCompositeOperation = 'destination-over';
+        for (const f of all) {
+            let whole = true;
+            for (let y = 0; y < f.h && whole; y++) for (let x = 0; x < f.w; x++) if (base[((f.y + y) * BASE + f.x + x) * 4 + 3] < 250) { whole = false; break; }
+            if (whole) out.drawImage(def, f.x * def.width / BASE, f.y * def.height / BASE, f.w * def.width / BASE, f.h * def.height / BASE, f.x * k, f.y * k, f.w * k, f.h * k);
+        }
+        out.restore();
     }
     function png(out) {
         const s = atob(out.canvas.toDataURL('image/png').split(',')[1] || ''), b = new Uint8Array(s.length); if (!s) throw new Error('could not save the picture');
@@ -23116,7 +23503,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
 
     const fixes = () => fixer._on ? fixer.o : {};
     const painted = () => Y.itemArt ? Y.itemArt.now() : null;
-    const wants = list => !!painted() || list.length > 1 || list.some(p => p.ytMobs) || (list.length === 1 && !!(fixes().names || fixes().grass || fixes().smooth));
+    const wants = list => !!painted() || list.length > 1 || list.some(p => p.ytMobs || p.source !== 'builtin') || (list.length === 1 && !!(fixes().names || fixes().grass || fixes().smooth));
     const sign = list => { const f = fixes(); return list.map(p => p.id + ':' + (p.version || '')).join() + (wants(list) ? '|' + [f.names, f.grass, f.smooth].map(Number) : '') + (painted() ? '|' + painted().key : ''); };
     let done = null, busy = false, inside = 0, again = false, run = null;
     function apply() {
@@ -23303,7 +23690,7 @@ record_mall>music_disc_mall record_mellohi>music_disc_mellohi record_stal>music_
         return new File(write(made), file.name, { type: 'application/zip' });
     }
     async function sortZip(file) { const { made } = await sorted(file); return new Map(await Promise.all(made.map(async f => [f.name.slice(TEX.length, -4), await unpack(f)]))); }
-    Object.assign(Y.packs, { fixZip, sortZip, matchZip: match });
+    Object.assign(Y.packs, { fixZip, sortZip, matchZip: match, zip: { read, unpack } });
 })();
 
 ;
@@ -24697,25 +25084,24 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
     if (!Y || Y.__plus) return;
     Y.__plus = true;
     const { esc, h } = Y;
-    const GOLD = '#ffd24a';
+    const GOLD = '#ffd24a', KOFI = 'https://ko-fi.com/yeticlient';
     const PERKS = [
         ['Cosmetics', [
             ['leather_chestplate', 'Your own skins', 'Every YetiClient player sees them'],
-            ['item_frame', 'Your own capes', 'Any picture you like'],
-            ['clock', 'Animated capes', 'Capes that move'],
+            ['item_frame', 'Your own capes', 'From a picture, for everybody to see'],
+            ['clock', 'Animated capes', 'From a GIF or a few pictures'],
             ['armor_stand', 'Your own emotes', 'Make them and use them in game'],
-            ['ender_chest', 'New ones monthly', 'Cosmetics only Yeti+ gets']]],
+            ['ender_chest', 'New ones monthly', 'A cape only Yeti+ gets, yours to keep']]],
         ['Planets', [
-            ['sea_lantern', 'Always on', 'Your PC keeps your planet open while it\'s on'],
             ['compass', 'Download worlds', 'Keep a copy of your own planets'],
             ['chest', 'Send worlds', 'Give a copy to a friend'],
-            ['grass_block', 'Minecraft worlds', 'Upload one and play it here']]],
+            ['grass_block', 'Minecraft worlds', 'Turn one into a planet script']]],
         ['Client', [
             ['ender_pearl', 'Early access', 'Try new mods and updates first'],
             ['command_block', 'More mod uploads', 'More slots and a quicker review'],
             ['writable_book', 'Vote', 'Help pick what gets made next'],
             ['oak_sign', 'Quicker help', 'Your Discord tickets get answered first'],
-            ['name_tag', 'Badge and role', 'Next to your name and in the Discord']]]
+            ['name_tag', 'Badge and role', 'A yellow plus on your badge, and a role in the Discord']]]
     ];
     const style = () => {
         if (document.getElementById('yt-plus-css')) return;
@@ -24739,11 +25125,63 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         document.head.appendChild(s);
     };
 
+    const own = () => Y.own, repaint = () => { try { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'plus') { Y.menu._keepScroll = true; Y.menu.refresh(); } } catch (e) {} };
+    const day = t => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+    const copy = (what, said) => navigator.clipboard.writeText(what).then(() => Y.toast(said), () => Y.toast('Your browser blocked that'));
+    let proof = '';
+
+    function typed(ui, label, desc, get, set, button, act, hide) {
+        const r = h(`<div class="yt-row"><div class="yt-l"><b>${esc(label)}</b><small>${esc(desc)}</small></div><input class="yt-in" type="${hide ? 'password' : 'text'}" autocomplete="off" maxlength="120" style="width:200px"><button type="button" class="yt-btn go">${esc(button)}</button></div>`), i = r.querySelector('input'), b = r.querySelector('button');
+        i.value = get(); i.oninput = () => set(i.value); b.onclick = async () => { b.disabled = true; await act(i.value.trim()); b.disabled = false; }; return r;
+    }
+    const paid = ui => typed(ui, 'Paid already?', 'Type in the email Ko-fi sent your receipt to. That\'s the one from your Ko-fi account, not the one from PayPal.', () => proof, v => { proof = v; }, 'Check', async v => { const r = await own().ask('/plus-claim', { proof: v }); if (r && r.on) { proof = ''; Y.toast('You have Yeti+ now. Thank you!', 6000); } repaint(); }, true);
+    function buy(el, ui, P) {
+        const s = ui.section('Get Yeti+');
+        s.rows.append(ui.buttonsRow('Pay on Ko-fi', '1 month or Lifetime. The month is one payment and doesn\'t renew by itself. If you are under 18, ask a parent first.', [{ label: 'Open Ko-fi', kind: 'go', onClick: () => window.open(KOFI + '/shop', '_blank', 'noopener') }]),
+            paid(ui));
+        el.appendChild(s);
+    }
+    const STATE = { '': ['Waiting for Venin to look at it', '#ffe08a'], ok: ['Everybody can see it', '#8fe0a0'], no: ['Not approved', '#ffb09f'] };
+    function things(el, ui, P) {
+        const s = ui.section('Your own', 'Up to 3 of each.');
+        s.rows.appendChild(ui.buttonsRow('Make something', '', [['skin', 'Skin'], ['cape', 'Cape']].map(([k, l]) => ({ label: l, kind: 'go', onClick: async () => { if (await own().add(k)) repaint(); } })).concat({ label: 'Emote', kind: 'go', onClick: () => Y.menu.open('emotemaker') })));
+        s.rows.lastChild.title = 'For a cape that moves, pick a GIF or a few pictures at once';
+        for (const p of P.pics) {
+            const [say, color] = STATE[p.st] || STATE[''], r = ui.buttonsRow(p.name, '', [{ label: 'Delete', kind: 'bad', onClick: async () => { if (confirm(`Delete ${p.name}?`)) { await own().ask('/pic-del', { id: p.id }); repaint(); } } }]);
+            r.querySelector('.yt-l').appendChild(h(`<small style="color:${color}">${esc(p.kind[0].toUpperCase() + p.kind.slice(1))}. ${say}${p.st === 'no' && p.re ? ': ' + esc(p.re) : ''}</small>`)); s.rows.appendChild(r);
+        }
+        s.rows.appendChild(h('<div class="yt-foot">A GIF, or a few pictures at once, makes a cape that moves.</div>'));
+        el.appendChild(s);
+    }
+    function vote(el, ui, P) {
+        const p = P.poll, s = ui.section(p ? p.q : 'Vote', p ? 'Until ' + day(p.to) + '. You can change your mind.' : ''); el.appendChild(s);
+        if (!p) { s.rows.appendChild(h('<div class="yt-empty">Nothing to vote on right now</div>')); return; }
+        const all = p.votes ? p.votes.reduce((a, b) => a + b, 0) || 1 : 0;
+        p.o.forEach((o, i) => s.rows.appendChild(ui.buttonsRow(o, p.votes ? `${Math.round(p.votes[i] / all * 100)}%, ${p.votes[i]} ${p.votes[i] === 1 ? 'vote' : 'votes'}` : '', [{ label: p.my === i ? 'Your vote' : 'Vote', kind: p.my === i ? '' : 'go', disabled: p.my === i, onClick: async () => { await own().ask('/vote', { poll: p.id, pick: i }); repaint(); } }])));
+    }
+    function member(el, ui, P) {
+        if (!P.me) { const s = ui.section(''); s.rows.appendChild(typed(ui, 'Is this your Yeti+?', 'It was bought in another browser. Type in the email Ko-fi sent your receipt to, to change your things here.', () => proof, v => { proof = v; }, 'Check', async v => { if (await own().ask('/plus-claim', { proof: v })) proof = ''; repaint(); }, true)); el.appendChild(s); return; }
+        things(el, ui, P); vote(el, ui, P);
+        if (P.discord) {
+            const s = ui.section('Discord');
+            const on = P.discord > 1;
+            s.rows.appendChild(ui.buttonsRow(P.discord === 3 ? 'You have the role' : on ? 'Connected' : 'Get your role', on ? P.discord === 3 ? 'Was it another account? Connect that one instead.' : 'The role comes once you are on the Discord.' : 'Copies a code. In the Discord type /yetiplus, press code and paste it there.', [{ label: on ? 'Connect again' : 'Connect Discord', kind: on ? '' : 'go', onClick: async () => { const r = await own().ask('/plus-link', {}); if (r && r.link) copy(r.link, 'Copied. In the Discord type /yetiplus, press code and paste it. It works for 10 minutes'); } }]));
+            el.appendChild(s);
+        }
+        if (!P.life) { const s = ui.section('Your payments'); s.rows.append(ui.buttonsRow('Another month, or Lifetime', `A month gets added to the time you have left.${P.once ? ' With the same email that happens by itself.' : ''}`, [{ label: 'Open Ko-fi', onClick: () => window.open(KOFI + '/shop', '_blank', 'noopener') }]), paid(ui)); el.appendChild(s); }
+    }
+    Y.on('plus', repaint);
     Y.menu.addPage({
         id: 'plus', label: 'Yeti+', icon: 'plus', color: GOLD, group: 'mods', order: 6,
         render(el, ui) {
             style();
-            el.appendChild(h(`<div class="yt-plus"><div class="pic">${ui.icon('yeti', '#e8f6ff', 62)}${ui.icon('plus', GOLD, 25)}</div><div><b>Yeti<i>+</i></b><small>More for your planets and your looks. Nothing in it helps you win a fight.</small></div><div class="soon">Coming soon</div></div>`));
+            const P = own() ? own().P : {}, can = own() && own().allowed();
+            if (can && Date.now() - P.asked > 60000 && !P.busy && Date.now() - (P.tried || 0) > 20000) { P.tried = Date.now(); own().refresh(); }
+            const badge = P.on ? P.life ? 'You have it for good' : P.until ? (P.until < Date.now() ? 'Ran out on ' : 'Until ') + day(P.until) : 'You have it' : P.open ? 'On Ko-fi' : 'Coming soon';
+            el.appendChild(h(`<div class="yt-plus"><div class="pic">${ui.icon('yeti', '#e8f6ff', 62)}${ui.icon('plus', GOLD, 25)}</div><div><b>Yeti<i>+</i></b><small>More for your planets and your looks. Nothing in it helps you win a fight.</small></div><div class="soon">${esc(badge)}</div></div>`));
+            if (P.on) member(el, ui, P);
+            else if (P.open && P.code) buy(el, ui, P);
+            else if (P.err && can) el.appendChild(h(`<div class="yt-empty">${esc(P.err)}</div>`));
             for (const [name, perks] of PERKS) {
                 const s = ui.section(name), box = h('<div class="yt-perks"></div>');
                 for (const [item, what, text] of perks) box.appendChild(h(`<div class="yt-perk"><div class="ic">${Y.items.named(item, 30) || ui.icon('star', GOLD, 24)}</div><div><b>${esc(what)}</b><small>${esc(text)}</small></div></div>`));
@@ -24751,14 +25189,607 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
             }
         }
     });
+})();
 
+;
+
+// src/mods/modshop.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.modshop || !Y.hub) return;
+    const { esc, h } = Y, HUB = Y.hub, CODE = 'yeti.mod.';
+    const S = { list: null, wait: [], at: 0, state: '', mine: null, tab: 'all', find: '', busy: false };
+    const mods = () => Y.data('cmods') || {}, keep = m => { Y.data('cmods', m); Y.store.save(); };
+    const redo = () => HUB.repaint('modshop');
+
+    const INSIDE = `const yeti=(()=>{let port;const fns={tick:[]},keys={},early=[],send=(a,b)=>port?port.postMessage([a,b]):early.push([a,b]);const y={me:{},saved:{},text:(t,o)=>send('text',{t:t==null?'':String(t),c:o&&o.color}),toast:t=>send('toast',String(t)),save:v=>{y.saved=v;send('save',v)},on:(e,f)=>{if(fns[e])fns[e].push(f)},key:(k,f)=>{keys[k]=f;send('key',k)}};self.onmessage=e=>{port=e.data.port;y.saved=e.data.saved||{};port.onmessage=m=>{const[a,b]=m.data;if(a==='tick'){y.me=b;try{for(const f of fns.tick)f(b)}finally{send('ok')}}else if(a==='key'&&keys[b])keys[b]()};self.onmessage=null;run();for(const x of early.splice(0))port.postMessage(x);send('ok')};return y})();`;
+    const FRAME = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; webrtc 'block'"><script>onmessage=e=>{onmessage=null;const d=e.data,w=new Worker(URL.createObjectURL(new Blob([d.code],{type:'text/javascript'})));w.onerror=x=>{x.preventDefault();d.port2.postMessage(['error',(x.message||'It does not start')+(x.lineno>1?' (line '+(x.lineno-1)+')':'')])};w.postMessage({port:d.port,saved:d.saved},[d.port])}<\/script>`;
+    const live = new Map();
+    function stop(id, why) {
+        const r = live.get(id); if (!r) return; live.delete(id);
+        try { r.port.close(); r.err.close(); r.frame.remove(); } catch (e) {}
+        if (!why) return;
+        const all = mods(); if (all[id]) { all[id].on = false; all[id].err = why; keep(all); }
+        if (r.test) S.err = why; Y.toast(`${r.name}: ${why}`, 6000); redo();
+    }
+    function start(id, name, code, test) {
+        stop(id);
+        const a = new MessageChannel(), b = new MessageChannel(), frame = document.createElement('iframe'), r = { id, name, test, frame, port: a.port1, err: b.port1, text: '', color: '', keys: new Set(), wait: Date.now(), n: 0, from: Date.now(), said: 0 };
+        frame.setAttribute('sandbox', 'allow-scripts'); frame.style.display = 'none'; frame.srcdoc = FRAME;
+        r.err.onmessage = e => stop(id, String(e.data[1]).replace(/^Uncaught /, '').slice(0, 200));
+        r.port.onmessage = e => {
+            const t = Date.now(), [what, v] = Array.isArray(e.data) ? e.data : [];
+            if (t - r.from > 1000) { r.from = t; r.n = 0; } if (++r.n > 300) return stop(id, 'It did too much at once, so it was turned off');
+            if (what === 'ok') r.wait = 0;
+            else if (what === 'text' && v) { r.text = String(v.t).slice(0, 300); r.color = /^#[0-9a-f]{6}$/i.test(v.c) ? v.c : ''; }
+            else if (what === 'toast' && t - r.said > 2000) { r.said = t; Y.toast(`${name}: ${String(v).slice(0, 120)}`); }
+            else if (what === 'key' && typeof v === 'string' && r.keys.size < 20) r.keys.add(v.slice(0, 20));
+            else if (what === 'save' && !test) { let s = ''; try { s = JSON.stringify(v) || ''; } catch (x) {} const all = mods(); if (s && s.length <= 4000 && all[id]) { all[id].saved = JSON.parse(s); keep(all); } }
+        };
+        frame.onload = () => { frame.onload = null; if (live.get(id) === r) frame.contentWindow.postMessage({ code: INSIDE + 'function run(){\n' + code + '\n}', port: a.port2, port2: b.port2, saved: (mods()[id] || {}).saved || {} }, '*', [a.port2, b.port2]); };
+        live.set(id, r); document.body.appendChild(frame); box(id, name);
+    }
+    const boxes = new Set();
+    function box(id, name) {
+        if (boxes.has(id)) return; boxes.add(id);
+        Y.hud.add({ id: 'cm-' + id, anchor: 'tl', order: 60, label: name, off: () => { const all = mods(); if (all[id]) { all[id].on = false; keep(all); } stop(id); redo(); },
+            render: () => { const r = live.get(id); return r && r.text ? `<span style="white-space:pre-line${r.color ? ';color:' + r.color : ''}">${esc(r.text)}</span>` : null; } });
+    }
+
+    let frames = 0, fps = 0, second = 0, last = 0;
+    Y.on('frame', () => {
+        if (!live.size) return;
+        const t = Date.now(); frames++; if (t - second >= 1000) { fps = Math.round(frames * 1000 / (t - second)); frames = 0; second = t; }
+        if (t - last < 100) return; last = t;
+        let me = null; if (Y.inWorld()) try { const g = Y.game(), p = g.player, r = n => Math.round(n * 100) / 100; me = { x: r(p.pos.x), y: r(p.pos.y), z: r(p.pos.z), yaw: r(p.yaw || 0), health: p.getHealth ? r(p.getHealth()) : 0, sneaking: !!(p.isSneaking && p.isSneaking()), world: Y.strip(g.serverInfo && g.serverInfo.serverName || ''), fps, cps: Y.stats ? Y.stats.cps() : 0 }; } catch (e) {}
+        for (const [id, r] of [...live]) {
+            if (r.wait) { if (t - r.wait > 8000 && !document.hidden) stop(id, 'It got stuck, so it was turned off'); continue; }
+            if (me) { r.wait = t; r.port.postMessage(['tick', me]); }
+        }
+    });
+    window.addEventListener('keydown', e => { if (e.repeat || !live.size || !Y.inWorld() || Y.typing() || Y.menu.isOpen()) return; for (const r of live.values()) if (r.keys.has(e.code)) r.port.postMessage(['key', e.code]); }, true);
+
+    const codeOf = id => { try { return localStorage.getItem(CODE + id) || ''; } catch (e) { return ''; } };
+    function turn(id, on) { const all = mods(), m = all[id]; if (!m) return; m.on = on; m.err = ''; keep(all); if (on) start(id, m.name, codeOf(id)); else stop(id); redo(); }
+    function remove(id) { stop(id); const all = mods(); delete all[id]; keep(all); try { localStorage.removeItem(CODE + id); } catch (e) {} redo(); }
+    async function install(m) {
+        try {
+            const r = await HUB.get('/mod?id=' + encodeURIComponent(m.id)), all = mods(), old = all[m.id] || {};
+            try { localStorage.setItem(CODE + m.id, r.code); } catch (e) { Y.toast('Your browser has no room left for it'); return; }
+            all[m.id] = { id: m.id, name: r.name, by: r.by, text: r.text, at: r.at, on: true, saved: old.saved }; keep(all); start(m.id, r.name, r.code); redo();
+        } catch (e) { Y.toast(HUB.noAnswer(e)); }
+    }
+    async function load(force) {
+        if (S.busy || !HUB.allowed() || !force && Date.now() - S.at < 60000) return;
+        S.busy = true; S.at = Date.now();
+        try {
+            const r = await HUB.get('/mods'); S.list = r.mods; S.wait = r.wait; S.state = '';
+            for (const id of Object.keys(mods())) if (!S.list.some(m => m.id === id) && !S.wait.includes(id)) { const all = mods(); if (all[id].on || !all[id].gone) { all[id].on = false; all[id].gone = true; all[id].err = 'This one was taken down'; keep(all); stop(id); } }
+        } catch (e) { S.state = /404/.test(e.message) ? 'The Yeti server doesn\'t have these yet' : HUB.noAnswer(e); }
+        S.busy = false; redo();
+    }
+    async function mine(path, body) {
+        const r = await HUB.post(path, { k: Y.online.myKey(), ...body }).catch(e => ({ error: HUB.noAnswer(e) }));
+        if (r.ok) { S.mine = r.mine; redo(); return true; }
+        const WHY = { 'not open yet': 'Mods are closed right now', 'too short': 'It needs a name with 3 letters and some code', 'too big': 'That is too big, 60 KB is the most', 'name taken': 'There is a mod with that name already', full: 'That\'s the most you can have. Delete one first', 'name in use': 'Somebody else is using your name right now' };
+        Y.toast(r.status === 429 ? 'That was a lot, try again later' : WHY[r.error] || r.error || 'That didn\'t work', 5000); return false;
+    }
+
+    const FIRST = `// Shows how far you walked
+let last = null, walked = yeti.saved.walked || 0;
+
+yeti.on('tick', me => {
+  const step = last ? Math.hypot(me.x - last.x, me.z - last.z) : 0;
+  if (step < 5) walked += step;   // more than that was a teleport
+  last = me;
+  yeti.text('Walked ' + Math.round(walked) + ' blocks');
+});
+
+yeti.key('KeyJ', () => { walked = 0; yeti.toast('Back to 0'); });
+setInterval(() => yeti.save({ walked }), 5000);
+`;
+    const HELP = [['yeti.on(\'tick\', me => { })', 'Ten times a second. me has x, y, z, yaw, health, sneaking, world, fps and cps'], ['yeti.text(\'Hi\', { color: \'#8fe0a0\' })', 'Your box on the screen. Players can move it. Empty hides it'], ['yeti.key(\'KeyJ\', () => { })', 'When that key gets pressed in a world'], ['yeti.toast(\'Done\')', 'A short message'], ['yeti.save({ }) and yeti.saved', 'Is still there next time, up to 4 KB']];
+    const draft = () => ({ name: '', text: '', code: FIRST, ...(Y.data('modDraft') || {}) });
+    const STATE = { '': ['Waiting for Venin to look at it', '#ffe08a'], ok: ['Everybody can get it', '#8fe0a0'], no: ['Not approved', '#ffb09f'], off: ['Taken down', '#ffb09f'] };
+    const date = t => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+
+    const TABS = {
+        all(el, ui) {
+            load();
+            const s = ui.section('', 'Venin reads every one before it gets in here. They can\'t reach your account or the internet.'), have = mods();
+            const i = h('<input class="yt-in" type="text" placeholder="Search" style="width:100%;margin-bottom:7px">'); i.value = S.find; i.oninput = () => { S.find = i.value; fill(); }; s.rows.before(i);
+            function fill() {
+                s.rows.textContent = ''; const list = (S.list || []).filter(m => !q0() || (m.name + ' ' + m.by + ' ' + m.text).toLowerCase().includes(q0()));
+                for (const m of list) { const old = have[m.id], up = old && old.at !== m.at; s.rows.appendChild(ui.buttonsRow(m.name, `From ${m.by}, ${date(m.at)}. ${m.text}`, [old && !up ? { label: 'You have it', disabled: true } : { label: up ? 'Update' : 'Get it', kind: 'go', onClick: () => install(m) }])); }
+                if (!list.length) s.rows.appendChild(h(`<div class="yt-empty">${esc(S.list ? q0() ? 'Nothing found' : 'No mods yet. Yours could be the first' : S.state || 'Loading...')}</div>`));
+            }
+            const q0 = () => S.find.trim().toLowerCase(); fill(); el.appendChild(s);
+        },
+        have(el, ui) {
+            const s = ui.section('', 'Right-click a box on the screen to turn it off. Move them under Edit HUD.'), all = Object.values(mods());
+            for (const m of all) {
+                const r = ui.buttonsRow(m.name, `From ${m.by}`, [...(m.gone ? [] : [{ label: m.on ? 'Turn off' : 'Turn on', kind: m.on ? '' : 'go', onClick: () => turn(m.id, !m.on) }]), { label: 'Remove', kind: 'bad', onClick: () => { if (confirm(`Remove ${m.name}?`)) remove(m.id); } }]);
+                if (m.err) r.querySelector('.yt-l').appendChild(h(`<small style="color:#ffb09f">${esc(m.err)}</small>`)); s.rows.appendChild(r);
+            }
+            if (!all.length) s.rows.appendChild(h('<div class="yt-empty">You have none yet</div>')); el.appendChild(s);
+        },
+        make(el, ui) {
+            const d = draft(), put = (k, v) => Y.data('modDraft', { ...draft(), [k]: v }), s = ui.section('Your mod', 'Written in JavaScript. It can show things and react to keys, but not play for you.');
+            const line = (k, label, more) => { const r = h(`<div class="yt-row"><div class="yt-l"><b>${label}</b></div><input class="yt-in" type="text" ${more}></div>`), i = r.querySelector('input'); i.value = d[k]; i.oninput = () => put(k, i.value); return r; };
+            const a = h('<textarea class="yt-in" spellcheck="false" style="width:100%;height:270px;box-sizing:border-box;resize:vertical;font:12.5px/1.5 Consolas,Menlo,monospace;letter-spacing:0;white-space:pre;tab-size:2"></textarea>'); a.value = d.code; a.oninput = () => put('code', a.value);
+            a.onkeydown = e => { e.stopPropagation(); if (e.key === 'Tab') { e.preventDefault(); a.setRangeText('  ', a.selectionStart, a.selectionEnd, 'end'); a.oninput(); } };
+            const on = live.has('test'); if (S.err && !on) s.rows.appendChild(h(`<div class="yt-foot" style="color:#ffb09f">${esc(S.err)}</div>`));
+            s.rows.append(line('name', 'Name', 'maxlength="40" style="width:230px"'), line('text', 'What it does', 'maxlength="300" style="width:330px"'), a, ui.buttonsRow(on ? 'It\'s running' : 'Try it', on ? 'Join a world to see it.' : 'Only for you, nothing gets sent.', [{ label: on ? 'Stop' : 'Start', kind: on ? '' : 'go', onClick: () => { S.err = ''; if (on) stop('test'); else start('test', draft().name || 'Your mod', draft().code, true); redo(); } }]),
+                ui.buttonsRow('Share it', 'Venin reads it first. The same name again sends a new version.', [{ label: 'Send', kind: 'go', onClick: async () => { const x = draft(), n = Y.online.name(); if (!n) return Y.toast('Join a world first, so it knows your name'); if (await mine('/mod', { n, name: x.name, text: x.text, code: x.code })) Y.toast('Sent! Venin looks at it first', 5000); } }]));
+            el.appendChild(s);
+            const c = ui.section('What you can use'); for (const [x, y] of HELP) c.rows.appendChild(h(`<div style="margin:5px 2px;font-size:12.6px;line-height:1.45"><code style="font-family:Consolas,Menlo,monospace;letter-spacing:0;color:#9fe0ff;user-select:text">${esc(x)}</code><br>${esc(y)}</div>`)); el.appendChild(c);
+            if (!S.mine) { S.mine = []; mine('/mods-mine', {}); }
+            if (S.mine.length) {
+                const m = ui.section('What you sent'); el.appendChild(m);
+                for (const x of S.mine) { const [say, color] = STATE[x.st] || STATE[''], r = ui.buttonsRow(x.name, '', [{ label: 'Delete', kind: 'bad', onClick: () => { if (confirm(`Delete ${x.name}? Players who have it lose it too.`)) mine('/mod-del', { id: x.id }); } }]); r.querySelector('.yt-l').appendChild(h(`<small style="color:${color}">${esc(say + (x.re ? ': ' + x.re : ''))}</small>`)); m.rows.appendChild(r); }
+            }
+        }
+    };
     Y.menu.addPage({
         id: 'modshop', label: 'Community Mods', icon: 'users', color: '#8fd8ff', group: 'mods', order: 7,
         render(el, ui) {
-            style();
-            el.appendChild(h(`<div class="yt-soon">${ui.icon('users', '#8fd8ff', 54)}<b>Coming soon</b><small>Mods made by other players, and a place to share yours.</small></div>`));
+            if (!HUB.allowed()) return HUB.locked(el, ui, 'Mods from other players');
+            const bar = h('<div class="yt-bar"><div class="yt-tabs"></div></div>');
+            for (const [id, label] of [['all', 'All mods'], ['have', 'Yours'], ['make', 'Make one']]) { const b = h(`<button type="button"${S.tab === id ? ' class="on"' : ''}>${label}</button>`); b.onclick = () => { S.tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
+            el.appendChild(bar); TABS[S.tab](el, ui);
         }
     });
+    let begun = false;
+    Y.on('tick', () => {
+        if (begun || !Y.inWorld()) return; begun = true;
+        const on = Object.values(mods()).filter(m => m.on && !m.gone); for (const m of on) { const c = codeOf(m.id); if (c) start(m.id, m.name, c); }
+        if (on.length) load(true);
+    });
+    Y.modshop = { S, live, start, stop, install, load };
+})();
+
+;
+
+// src/mods/worlds.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || Y.worlds) return;
+    const { esc, h } = Y;
+    const MOST = 7e6;
+
+    const text = new TextDecoder();
+    function nbt(u) {
+        const v = new DataView(u.buffer, u.byteOffset, u.byteLength); let at = 0;
+        const str = () => { const n = v.getUint16(at); at += 2; const s = text.decode(u.subarray(at, at + n)); at += n; return s; };
+        const read = t => {
+            switch (t) {
+                case 1: return v.getInt8(at++);
+                case 2: at += 2; return v.getInt16(at - 2);
+                case 3: at += 4; return v.getInt32(at - 4);
+                case 4: at += 8; return v.getBigInt64(at - 8);
+                case 5: at += 4; return v.getFloat32(at - 4);
+                case 6: at += 8; return v.getFloat64(at - 8);
+                case 7: { const n = v.getInt32(at); at += 4 + n; return u.subarray(at - n, at); }
+                case 8: return str();
+                case 9: { const k = v.getUint8(at++), n = v.getInt32(at), out = []; at += 4; for (let i = 0; i < n; i++) out.push(read(k)); return out; }
+                case 10: { const o = {}; for (let k; (k = v.getUint8(at++));) { const name = str(); o[name] = read(k); } return o; }
+                case 11: { const n = v.getInt32(at), out = new Int32Array(n); at += 4; for (let i = 0; i < n; i++, at += 4) out[i] = v.getInt32(at); return out; }
+                case 12: { const n = v.getInt32(at), out = new Uint32Array(n * 2); at += 4; for (let i = 0; i < n; i++, at += 8) { out[i * 2] = v.getUint32(at + 4); out[i * 2 + 1] = v.getUint32(at); } return out; }
+                default: throw new Error('That file is broken');
+            }
+        };
+        if (v.getUint8(at++) !== 10) throw new Error('That file is not from Minecraft');
+        str(); return read(10);
+    }
+    const squeeze = async (u, how) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(how)).arrayBuffer());
+    const unzip = u => u[0] === 0x1f && u[1] === 0x8b ? squeeze(u, new DecompressionStream('gzip')) : u;
+
+    function unpack(longs, count, bits, tight) {
+        const out = new Uint16Array(count), mask = (1 << bits) - 1, per = Math.floor(64 / bits);
+        for (let i = 0; i < count; i++) {
+            const bit = tight ? i * bits : Math.floor(i / per) * 64 + i % per * bits, w = bit >>> 5, s = bit & 31;
+            let x = longs[w] >>> s; if (s + bits > 32) x |= longs[w + 1] << 32 - s; out[i] = x & mask;
+        }
+        return out;
+    }
+    const width = n => Math.max(1, 32 - Math.clz32(Math.max(0, n - 1)));
+    const named = p => p.Name.replace(/^minecraft:/, '') + (p.Properties ? '[' + Object.keys(p.Properties).sort().map(k => k + '=' + p.Properties[k]).join(',') + ']' : '');
+
+    function volume(w, hh, l) {
+        if (!(w > 0 && hh > 0 && l > 0)) throw new Error('There is nothing in there');
+        if (w * hh * l > MOST) throw new Error(`That is ${w}x${hh}x${l} blocks, more than fits. Pick a smaller part`);
+        const pal = ['air'], at = new Map([['air', 0]]);
+        const no = s => { if (/^(cave_|void_)?air$/.test(s)) return 0; let i = at.get(s); if (i === undefined) { at.set(s, i = pal.length); pal.push(s); } return i; };
+        return { w, h: hh, l, pal, no, d: new Uint16Array(w * hh * l) };
+    }
+    function schem(root) {
+        const s = root.Schematic || root, W = s.Width & 65535, H = s.Height & 65535, L = s.Length & 65535;
+        if (s.Blocks && !s.Blocks.Palette) throw new Error('That schematic is from before Minecraft 1.13. Save it again with a newer version');
+        const pal = s.Palette || s.Blocks && s.Blocks.Palette, d = s.BlockData || s.Blocks && s.Blocks.Data; if (!pal || !d) throw new Error('There are no blocks in that file');
+        const V = volume(W, H, L), map = []; for (const k in pal) map[pal[k]] = V.no(k.replace(/^minecraft:/, ''));
+        for (let i = 0, p = 0; i < V.d.length; i++) { let n = 0, s = 0, b; do { b = d[p++]; n |= (b & 127) << s; s += 7; } while (b & 128); V.d[i] = map[n] || 0; }
+        V.ours = !!(s.Metadata && s.Metadata.Author === 'YetiClient'); return V;
+    }
+    function litematic(root) {
+        const all = Object.values(root.Regions || {}).map(r => { const lo = k => Math.min(r.Position[k], r.Position[k] + r.Size[k] + 1), n = k => Math.abs(r.Size[k]); return { r, x: r.Size.x < 0 ? lo('x') : r.Position.x, y: r.Size.y < 0 ? lo('y') : r.Position.y, z: r.Size.z < 0 ? lo('z') : r.Position.z, w: n('x'), h: n('y'), l: n('z') }; });
+        if (!all.length) throw new Error('There are no blocks in that file');
+        const [x, y, z] = ['x', 'y', 'z'].map(k => Math.min(...all.map(a => a[k]))), end = (k, n) => Math.max(...all.map(a => a[k] + a[n])), V = volume(end('x', 'w') - x, end('y', 'h') - y, end('z', 'l') - z);
+        for (const a of all) {
+            const map = a.r.BlockStatePalette.map(p => V.no(named(p))), d = unpack(a.r.BlockStates, a.w * a.h * a.l, Math.max(2, width(map.length)), true);
+            for (let i = 0, yy = 0; yy < a.h; yy++) for (let zz = 0; zz < a.l; zz++) for (let xx = 0; xx < a.w; xx++, i++) if (map[d[i]]) V.d[((yy + a.y - y) * V.l + zz + a.z - z) * V.w + xx + a.x - x] = map[d[i]];
+        }
+        return V;
+    }
+    async function region(get, x0, y0, z0, w, hh, l) {
+        const V = volume(w, hh, l), files = new Map(); let found = 0, old = false;
+        for (let cz = z0 >> 4; cz <= z0 + l - 1 >> 4; cz++) for (let cx = x0 >> 4; cx <= x0 + w - 1 >> 4; cx++) {
+            const key = (cx >> 5) + ',' + (cz >> 5); if (!files.has(key)) files.set(key, await get(cx >> 5, cz >> 5));
+            const f = files.get(key); if (!f || f.length < 8192) continue;
+            const i = ((cz & 31) * 32 + (cx & 31)) * 4, off = (f[i] << 16 | f[i + 1] << 8 | f[i + 2]) * 4096; if (!off || off + 5 > f.length) continue;
+            const n = new DataView(f.buffer, f.byteOffset + off).getUint32(0), how = f[off + 4], raw = f.subarray(off + 5, off + 4 + n);
+            if (how > 3) throw new Error('That world is packed in a way this can\'t read');
+            const c = nbt(how === 3 ? raw : await squeeze(raw, new DecompressionStream(how === 1 ? 'gzip' : 'deflate'))), lv = c.Level || c, tight = (c.DataVersion || 0) < 2529;
+            for (const s of c.sections || lv.Sections || []) {
+                const b = s.block_states, p = b ? b.palette : s.Palette, d = b ? b.data : s.BlockStates, Y0 = s.Y * 16;
+                if (s.Blocks) old = true;
+                if (!p || Y0 > y0 + hh - 1 || Y0 + 15 < y0) continue; found++;
+                const map = p.map(q => V.no(named(q))); if (map.every(q => !q)) continue;
+                const a = d && d.length ? unpack(d, 4096, Math.max(4, width(p.length)), tight) : null;
+                for (let y = Math.max(0, y0 - Y0); y < 16 && Y0 + y < y0 + hh; y++) for (let z = 0; z < 16; z++) {
+                    const gz = cz * 16 + z - z0; if (gz < 0 || gz >= l) continue;
+                    for (let x = 0; x < 16; x++) { const gx = cx * 16 + x - x0; if (gx >= 0 && gx < w) V.d[((Y0 + y - y0) * l + gz) * w + gx] = map[a ? a[(y * 16 + z) * 16 + x] : 0]; }
+                }
+            }
+        }
+        if (!found) throw new Error(old ? 'That world is from before Minecraft 1.13. Open it once in a newer version first' : 'Nobody has been in that part of the world yet');
+        return V;
+    }
+    async function around(get, cx, cz, n, deep) {
+        const LOW = -64, V = await region(get, cx - (n >> 1), LOW, cz - (n >> 1), n, 384, n), row = n * n, tops = []; let high = -1;
+        for (let i = 0; i < row; i++) for (let y = 383; y >= 0; y--) if (V.d[y * row + i]) { tops.push(y); if (y > high) high = y; break; }
+        if (!tops.length) throw new Error('That part of the world is empty');
+        tops.sort((a, b) => a - b); const low = Math.max(0, tops[Math.floor(tops.length * 0.1)] - deep);
+        return { ...V, h: high - low + 1, d: V.d.slice(low * row, (high + 1) * row), y: low + LOW };
+    }
+    const spawn = d => { const D = d.Data || d, s = D.spawn && D.spawn.pos; return s ? [s[0], s[2]] : [D.SpawnX || 0, D.SpawnZ || 0]; };
+    const open = async u => { const o = nbt(await unzip(u)); return o.Regions ? litematic(o) : schem(o); };
+    async function toSchem(V, name) {
+        const parts = [], enc = new TextEncoder(), num = (n, v) => { const b = new DataView(new ArrayBuffer(n)); if (n === 2) b.setInt16(0, v); else b.setInt32(0, v); parts.push(new Uint8Array(b.buffer)); };
+        const str = s => { const b = enc.encode(s); num(2, b.length); parts.push(b); }, tag = (t, s) => { parts.push(Uint8Array.of(t)); str(s); };
+        tag(10, 'Schematic'); tag(3, 'Version'); num(4, 2); tag(3, 'DataVersion'); num(4, 3465);
+        for (const [k, v] of [['Width', V.w], ['Height', V.h], ['Length', V.l]]) { tag(2, k); num(2, v); }
+        tag(10, 'Metadata'); tag(8, 'Name'); str(name); tag(8, 'Author'); str('YetiClient'); parts.push(Uint8Array.of(0));
+        tag(3, 'PaletteMax'); num(4, V.pal.length); tag(10, 'Palette'); V.pal.forEach((p, i) => { tag(3, (p.startsWith('miniblox:') ? '' : 'minecraft:') + p); num(4, i); }); parts.push(Uint8Array.of(0));
+        const d = new Uint8Array(V.d.length * 3); let n = 0; for (let x of V.d) { while (x > 127) { d[n++] = x & 127 | 128; x >>>= 7; } d[n++] = x; }
+        tag(7, 'BlockData'); num(4, n); parts.push(d.subarray(0, n), Uint8Array.of(0));
+        return new Blob([await squeeze(new Uint8Array(await new Blob(parts).arrayBuffer()), new CompressionStream('gzip'))]);
+    }
+
+    const SAME = { netherrack: 'hellstone', crafting_table: 'workbench', mycelium: 'muck', nether_wart: 'hell_fungus', nether_wart_block: 'hell_fungus_block', daylight_detector: 'oak_slab', short_grass: 'grass', grass_path: 'dirt_path', quartz_block: 'marble_block', quartz_bricks: 'marble_bricks', smooth_quartz: 'smooth_marble', nether_quartz_ore: 'hell_marble_ore', ancient_debris: 'infernium_ore', sign: 'oak_sign', wall_sign: 'oak_wall_sign' };
+    const WORDS = [[/quartz/g, 'marble'], [/nether_brick/g, 'hell_brick'], [/nether_/g, 'hell_'], [/dark_prismarine/g, 'dark_aquastone'], [/prismarine/g, 'aquastone'], [/netherite/g, 'infernium']];
+    const NEAR = [[/^(pale_oak)/, 'birch'], [/^(cherry)/, 'birch'], [/^(mangrove)/, 'crimson'], [/^(bamboo)_(?=planks|slab|stairs|door|fence|trapdoor|button|pressure|sign|wall_sign)/, 'birch_'],
+        [/^cobbled_deepslate$|^deepslate$|^infested_deepslate$/, 'blackstone'], [/^deepslate_(?=\w+_ore$)/, ''], [/^chiseled_deepslate$/, 'chiseled_polished_blackstone'], [/^(deepslate_(bricks|tiles)|cracked_deepslate_(bricks|tiles))$/, 'polished_blackstone_bricks'], [/^deepslate_(brick|tile)_/, 'polished_blackstone_brick_'], [/^polished_deepslate/, 'polished_blackstone'], [/^cobbled_deepslate_/, 'blackstone_'],
+        [/^(polished_|chiseled_)?(tuff|tuff_bricks)$/, 'andesite'], [/^(polished_)?tuff(_brick)?_/, 'andesite_'], [/^calcite$|^diorite$/, 'diorite'], [/^dripstone_block$/, 'brown_terracotta'], [/^(mud|packed_mud|muddy_mangrove_roots)$/, 'coarse_dirt'], [/^mud_bricks$/, 'bricks'], [/^mud_brick_/, 'brick_'], [/^rooted_dirt$/, 'coarse_dirt'], [/^(moss_block|pale_moss_block)$/, 'green_concrete_powder'], [/^(moss_carpet|pale_moss_carpet)$/, 'green_carpet'],
+        [/^(waxed_)?(exposed_)?(cut_|chiseled_)?copper(_block|_grate)?$|^raw_copper_block$/, 'orange_terracotta'], [/^(waxed_)?(weathered|oxidized)_(cut_|chiseled_)?copper(_grate)?$/, 'cyan_terracotta'], [/^(waxed_)?(exposed_|weathered_|oxidized_)?cut_copper_/, 'red_sandstone_'], [/^(waxed_)?(exposed_|weathered_|oxidized_)?copper_(door|trapdoor)$/, 'iron_$3'], [/copper_ore$/, 'iron_ore'], [/^raw_(iron|gold)_block$/, '$1_block'],
+        [/^powder_snow$/, 'snow_block'], [/^amethyst_block$|^budding_amethyst$/, 'purple_concrete_powder'], [/^sculk$/, 'blue_concrete'], [/^tinted_glass$/, 'black_stained_glass'], [/^smooth_basalt$/, 'basalt'], [/^(ochre|verdant|pearlescent)_froglight$/, 'glowstone'], [/^(azalea|flowering_azalea)_leaves$|^flowering_azalea$|^azalea$/, 'oak_leaves'], [/^chiseled_bookshelf$/, 'bookshelf'], [/^suspicious_(sand|gravel)$/, '$1'],
+        [/^(smoker|blast_furnace)$/, 'furnace'], [/^trapped_chest$/, 'chest'], [/^(stonecutter|grindstone|lectern|composter)$/, 'barrel'], [/^(purpur_block|end_stone_bricks)$/, '$1'], [/^\w+_hanging_sign$/, ''], [/^(iron_|copper_)?chain$/, 'iron_bars'], [/^(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_(wall_)?banner$/, ''], [/^(seagrass|tall_seagrass|kelp|kelp_plant|bubble_column)$/, 'water'], [/^(.+)_coral(_wall)?(_fan)?$/, 'water'],
+        [/^(dead_)?(bush|firefly_bush)$/, 'dead_bush'], [/^(short|tall)_dry_grass$/, 'grass'], [/^lava_cauldron$|^powder_snow_cauldron$/, 'cauldron'], [/^(candle|\w+_candle)$/, 'torch'], [/_wood$/, '_log'], [/_hyphae$/, '_stem']];
+    const THIN = /sapling|flower|tulip|torch|lantern|candle|banner|sign|rail|carpet|button|pressure|plate|vine|roots|sprouts|petals|litter|head|skull|pot|coral|fan|fungus|mushroom$|bud|cluster|string|tripwire|frame|light$|structure|jigsaw|portal|rod|bell|egg|pickle|dripleaf|blossom|lichen|vein|pointed|berr|crop|stem|shelf$|eyeblossom|end_gateway|conduit|scaffold/;
+    function near(name, known) {
+        const own = SAME[name]; if (own && known(own)) return own;
+        let n = name; for (const [a, b] of WORDS) n = n.replace(a, b);
+        if (known(n)) return n;
+        for (const [a, b] of NEAR) if (a.test(name)) { const r = name.replace(a, b); if (!r) return ''; if (known(r)) return r; let q = r; for (const [c, d] of WORDS) q = q.replace(c, d); if (known(q)) return q; if (!a.source.startsWith('^(pale') && !/^\^\((cherry|mangrove)/.test(a.source)) return 'stone'; }
+        for (const k of ['leaves', 'planks', 'log', 'slab', 'stairs', 'fence', 'fence_gate', 'door', 'trapdoor', 'button', 'pressure_plate']) if (name.endsWith('_' + k)) return 'oak_' + k;
+        if (name.endsWith('_wall')) return 'cobblestone_wall';
+        if (name.endsWith('_glass')) return 'glass';
+        return THIN.test(name) ? '' : 'stone';
+    }
+    const FALLS = /^(sand|red_sand|gravel|dragon_egg|slipsand)$|_powder$|anvil$/, LIQUID = /^(water|lava)$/;
+    const SOLID = /(_planks|_log|_wood|_leaves|_concrete|_wool|_ore|_block|_bricks|_terracotta|_stem|_hyphae|glass|stone|dirt|ite|_slab|_stairs|_wall|_fence|_pane|bars|obsidian|clay|netherrack|ice|basalt|sponge|bookshelf|glowstone|sea_lantern|melon|pumpkin|lantern|deepslate|nylium|bricks|hay_block|barrel|furnace|workbench)$/;
+    const turnOf = (name, solid) => LIQUID.test(name) ? 2 : FALLS.test(name) ? 1 : solid(name) ? 0 : 1;
+    function translate(V, known, states, solid) {
+        const swapped = new Map(), count = new Uint32Array(V.pal.length); for (const x of V.d) count[x]++;
+        const pal = V.pal.map((s, i) => {
+            const m = /^([^[]+)(?:\[(.*)\])?$/.exec(s), from = m[1].replace(/^\w+:/, ''), to = i ? near(from, known) : 'air', turn = to ? turnOf(to, solid || (n => SOLID.test(n))) : 0;
+            if (i && count[i] && to !== from && !(SAME[from] === to || WORDS.some(([a]) => (a.lastIndex = 0, a.test(from)) && to === WORDS.reduce((n, [c, d]) => n.replace(c, d), from)))) swapped.set(from + '|' + (to || 'air'), (swapped.get(from + '|' + (to || 'air')) || 0) + count[i]);
+            if (!to || to === 'air') return { b: 'air', s: '', turn: 0 };
+            const have = states ? states(to) : null, st = {};
+            for (const kv of (m[2] || '').split(',')) { const [k, v] = kv.split('='); if (!v || have && !have.includes(k) || k === 'waterlogged' && v === 'false' || k === 'distance' || k === 'persistent') continue; st[k] = v; }
+            if (/_leaves$/.test(to) && (!have || have.includes('persistent'))) st.persistent = 'true';
+            if (from === 'snow' && !st.layers) st.layers = '1';
+            return { b: to, s: Object.keys(st).sort().map(k => k + '=' + st[k]).join(','), turn };
+        });
+        const first = new Map(), to = [], list = [{ b: 'air', s: '', turn: 0 }]; first.set('air|', 0);
+        pal.forEach((p, i) => { const k = p.b + '|' + p.s; if (!first.has(k)) { first.set(k, list.length); list.push(p); } to[i] = first.get(k); });
+        const d = new Uint16Array(V.d.length); for (let i = 0; i < d.length; i++) d[i] = to[V.d[i]];
+        return { w: V.w, h: V.h, l: V.l, list, d, swapped: [...swapped].map(([k, n]) => [...k.split('|'), n]).sort((a, b) => b[2] - a[2]) };
+    }
+
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const pack = (x, y, z, a, b, c) => { const n = x << 20 | y << 16 | z << 12 | a << 8 | b << 4 | c; return ABC[n >>> 18] + ABC[n >>> 12 & 63] + ABC[n >>> 6 & 63] + ABC[n & 63]; };
+    function boxes(T) {
+        const out = [[], [], []], used = new Uint8Array(4096), cell = new Uint16Array(4096);
+        for (let sy = 0; sy < T.h; sy += 16) for (let sz = 0; sz < T.l; sz += 16) for (let sx = 0; sx < T.w; sx += 16) {
+            cell.fill(0); used.fill(0); let any = false;
+            for (let y = 0; y < 16 && sy + y < T.h; y++) for (let z = 0; z < 16 && sz + z < T.l; z++) for (let x = 0; x < 16 && sx + x < T.w; x++) { const v = T.d[((sy + y) * T.l + sz + z) * T.w + sx + x]; if (v) { cell[y << 8 | z << 4 | x] = v; any = true; } }
+            if (!any) continue;
+            const by = [new Map(), new Map(), new Map()];
+            for (let i = 0; i < 4096; i++) {
+                const v = cell[i]; if (!v || used[i]) continue;
+                const y = i >> 8, z = i >> 4 & 15, x = i & 15, free = (a, b, c) => cell[b << 8 | c << 4 | a] === v && !used[b << 8 | c << 4 | a], turn = T.list[v].turn;
+                let X = x, Z = z, Q = y; while (X < 15 && free(X + 1, y, z)) X++;
+                wide: while (Z < 15) { for (let a = x; a <= X; a++) if (!free(a, y, Z + 1)) break wide; Z++; }
+                if (turn !== 1) high: while (Q < 15) { for (let c = z; c <= Z; c++) for (let a = x; a <= X; a++) if (!free(a, Q + 1, c)) break high; Q++; }
+                for (let b = y; b <= Q; b++) for (let c = z; c <= Z; c++) for (let a = x; a <= X; a++) used[b << 8 | c << 4 | a] = 1;
+                const m = by[turn]; if (!m.has(v)) m.set(v, []); m.get(v).push(pack(x, y, z, X - x, Q - y, Z - z));
+            }
+            by.forEach((m, t) => { if (m.size) out[t].push([sx >> 4, sy >> 4, sz >> 4, m]); });
+        }
+        return out;
+    }
+    const RUN = `
+var ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", VAL = {};
+for (var i = 0; i < 64; i++) VAL[ABC[i]] = i;
+var busy = false, who = null, size = 256, missed = [], todo = [], strip = 0, level = 0, pos = 0, layer = 0, held = "";
+
+function say(t) { try { who.sendMessage(t); } catch (e) { } }
+// keeps the place loaded while blocks go in
+function hold(x, z) {
+  var cx = Math.floor(x / 16), cz = Math.floor(z / 16), key = cx + "," + cz;
+  if (key === held) return;
+  letGo();
+  try { game.world.forceChunk(cx, cz, true); } catch (e) { }
+  held = key;
+}
+function letGo() {
+  if (!held) return;
+  var c = held.split(",");
+  try { game.world.forceChunk(+c[0], +c[1], false); } catch (e) { }
+  held = "";
+}
+function place(x1, y1, z1, x2, y2, z2, p) {
+  var t = Date.now();
+  if (p[1]) game.world.fill(x1, y1, z1, x2, y2, z2, p[0], p[1]); else game.world.fill(x1, y1, z1, x2, y2, z2, p[0]);
+  size = Date.now() - t > 2 ? Math.max(64, size >> 1) : Math.min(1800, size + 64);
+}
+
+function empty(left) {
+  var c = CLEAR[strip], area = (c[2] - c[0] + 1) * (c[3] - c[1] + 1), rows = Math.max(1, Math.floor(Math.min(size, left) / area)), y = Y + level, top = Math.min(Y + H - 1, y + rows - 1);
+  hold(c[0], c[1]);
+  place(c[0], y, c[1], c[2], top, c[3], ["air"]);
+  level = top - Y + 1;
+  if (level >= H) { level = 0; strip++; }
+  return area * (top - y + 1);
+}
+// a group is [cube x, y, z, block, boxes], a box is 4 letters
+function build(left) {
+  var g = DATA[todo[0]], s = g[4], p = BLOCKS[g[3]], n = VAL[s[pos]] << 18 | VAL[s[pos + 1]] << 12 | VAL[s[pos + 2]] << 6 | VAL[s[pos + 3]];
+  var x = X + g[0] * 16 + (n >> 20 & 15), y = Y + g[1] * 16 + (n >> 16 & 15), z = Z + g[2] * 16 + (n >> 12 & 15), a = n >> 8 & 15, b = n >> 4 & 15, c = n & 15;
+  var area = (a + 1) * (c + 1), rows = Math.max(1, Math.floor(Math.min(size, left) / area)), top = Math.min(b, layer + rows - 1);
+  hold(x, z);
+  place(x, y + layer, z, x + a, y + top, z + c, p);
+  var done = area * (top - layer + 1);
+  layer = top + 1;
+  if (layer > b) { layer = 0; pos += 4; }
+  if (pos >= s.length) {
+    // far away from everybody it may not be loaded, then the blocks didn't arrive
+    if (game.world.getBlock(x, y, z) !== p[0]) missed.push(todo[0]);
+    pos = 0; todo.shift();
+    if (todo.length && todo.length % 250 === 0) say("\\\\gray\\\\" + todo.length + " of " + DATA.length + " left");
+  }
+  return done;
+}
+game.on("tick", function () {
+  if (!busy) return;
+  var start = Date.now(), left = 1800, n = 0;
+  while (left >= 256 && n++ < 40 && Date.now() - start < 2) {
+    if (strip < CLEAR.length) left -= empty(left);
+    else if (todo.length) left -= build(left);
+    else return finish();
+  }
+});
+function finish() {
+  busy = false; letGo();
+  if (missed.length) return say("\\\\yellow\\\\Done, but " + missed.length + " of " + DATA.length + " groups of blocks didn't arrive. Walk over there and type /buildworld yes again, it only does those.");
+  say("\\\\green\\\\Part " + PART + " of " + PARTS + " is done. " + (PART < PARTS ? "Put part " + (PART + 1) + " in the editor instead of this one and do the same again." : "You can delete this script now."));
+}
+game.commands.register("buildworld", { usage: "/buildworld yes", hint: "Build the world from YetiClient", permission: "admin" }, function (p, args) {
+  who = p;
+  if (busy) return p.sendMessage("\\\\yellow\\\\Still building, " + todo.length + " of " + DATA.length + " left.");
+  if (!args || args[0] !== "yes") return p.sendMessage("\\\\yellow\\\\It goes from " + [X, Y, Z].join(" ") + " to " + [X + W - 1, Y + H - 1, Z + L - 1].join(" ") + (CLEAR.length ? " and deletes everything that is there now" : "") + ". Type /buildworld yes to start.");
+  if (missed.length) todo = missed; else { todo = DATA.map(function (_, i) { return i; }); strip = 0; }
+  missed = []; level = pos = layer = 0; busy = true;
+  p.sendMessage("\\\\green\\\\Building part " + PART + " of " + PARTS + ". Stay close to it.");
+});`;
+    function scripts(T, o) {
+        const turns = boxes(T), parts = [], [X0, Y0, Z0] = o.at, limit = o.kb * 1024 - RUN.length - 1500, clear = [];
+        if (o.clear) for (let z = 0; z < T.l; z += 16) for (let x = 0; x < T.w; x += 16) clear.push([X0 + x, Z0 + z, X0 + Math.min(T.w, x + 16) - 1, Z0 + Math.min(T.l, z + 16) - 1]);
+        let list = [], data = [], size = 0, no = new Map(), count = 0;
+        const close = () => { if (data.length) parts.push({ list, data }); list = []; data = []; no = new Map(); size = 0; };
+        for (const turn of turns) for (const [x, y, z, m] of turn) for (const [v, all] of m) for (let i = 0; i < all.length;) {
+            const p = T.list[v], word = no.has(v) ? 0 : p.b.length + p.s.length * 1.3 + 14;
+            const room = Math.floor((limit - size - word - 26) / 4); if (room < 20 && size) { close(); continue; }
+            if (!no.has(v)) { no.set(v, list.length); list.push(p); size += word; }
+            const some = all.slice(i, i + Math.min(room, 3000)); i += some.length; count += some.length; size += some.length * 4 + 22; data.push([x, y, z, no.get(v), some.join('')]);
+        }
+        close();
+        const val = (b, k, v) => { const is = o.type ? o.type(b, k) : /^(layers|delay)$/.test(k) ? 'string' : ''; return is !== 'string' && (v === 'true' || v === 'false' || /^\d+$/.test(v)) ? v : JSON.stringify(v); };
+        const block = p => `["${p.b}"${p.s ? ', { ' + p.s.split(',').map(kv => { const [k, v] = kv.split('='); return k + ': ' + val(p.b, k, v); }).join(', ') + ' }' : ''}]`;
+        return { count, parts: parts.map((p, i) => `// ${o.name.replace(/[^\w .,'()+-]/g, '')}, part ${i + 1} of ${parts.length}. Made with YetiClient.
+// Paste it into your planet's script editor, save, and type /buildworld
+var PART = ${i + 1}, PARTS = ${parts.length}, X = ${X0}, Y = ${Y0}, Z = ${Z0}, W = ${T.w}, H = ${T.h}, L = ${T.l};
+var CLEAR = ${JSON.stringify(i ? [] : clear)};
+var BLOCKS = [${p.list.map(block).join(', ')}];
+var DATA = [
+${p.data.map(d => `[${d.slice(0, 4).join(',')},"${d[4]}"]`).join(',\n')}
+];
+${RUN}
+`) };
+    }
+    const BACK = Object.fromEntries(Object.entries(SAME).filter(([a]) => !/sign|grass_path|daylight/.test(a)).map(([a, b]) => [b, a])), OURS = /^aether|cloud|skystone|sunstone|storm_|lucky|_vault|_altar|backpack|levium|azurite|lumen|skybloom|duskbell|frostrock|slipsand|^iron_ladder$/;
+    const vanilla = s => {
+        const [, n, more] = /^([^[]+)(.*)$/.exec(s); if (OURS.test(n)) return 'miniblox:' + s;
+        return (BACK[n] || n.replace(/hell_brick/g, 'nether_brick').replace(/^hell_/, 'nether_').replace(/marble/g, 'quartz').replace(/aquastone/g, 'prismarine').replace(/infernium/g, 'netherite')) + more;
+    };
+    function fromChunks(list, name) {
+        const xs = list.map(c => c.x), zs = list.map(c => c.z), cells = list.flatMap(c => c.cells); if (!cells.length) throw new Error('There are no blocks here');
+        const x0 = Math.min(...xs), z0 = Math.min(...zs), w = (Math.max(...xs) - x0 + 1) * 16, l = (Math.max(...zs) - z0 + 1) * 16, y0 = Math.min(...cells.map(c => c.y)), V = volume(w, Math.max(...cells.map(c => c.y)) - y0 + 16, l), ids = new Map();
+        const no = id => { let n = ids.get(id); if (n === undefined) ids.set(id, n = V.no(name(id))); return n; };
+        for (const c of list) for (const q of c.cells) {
+            if (!q.bits) { if (q.pal.length && no(q.pal[0])) for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) { const i = ((q.y - y0 + y) * l + (c.z - z0) * 16 + z) * w + (c.x - x0) * 16; V.d.fill(no(q.pal[0]), i, i + 16); } continue; }
+            const a = unpack(q.longs, 4096, q.bits, false);
+            for (let i = 0; i < 4096; i++) { const n = no(q.pal.length ? q.pal[a[i]] || 0 : a[i]); if (n) V.d[((q.y - y0 + (i >> 8)) * l + (c.z - z0) * 16 + (i >> 4 & 15)) * w + (c.x - x0) * 16 + (i & 15)] = n; }
+        }
+        return Object.assign(V, { x: x0 * 16, y: y0, z: z0 * 16 });
+    }
+    function trim(V) {
+        let a = V.w, b = -1, c = V.h, d = -1, e = V.l, f = -1;
+        for (let i = 0, y = 0; y < V.h; y++) for (let z = 0; z < V.l; z++) for (let x = 0; x < V.w; x++, i++) if (V.d[i]) { if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; if (z < e) e = z; if (z > f) f = z; }
+        if (b < 0) throw new Error('There are no blocks here');
+        const w = b - a + 1, hh = d - c + 1, l = f - e + 1, out = new Uint16Array(w * hh * l);
+        for (let y = 0; y < hh; y++) for (let z = 0; z < l; z++) { const i = ((y + c) * V.l + z + e) * V.w + a; out.set(V.d.subarray(i, i + w), (y * l + z) * w); }
+        return { ...V, w, h: hh, l, d: out, x: (V.x || 0) + a, y: (V.y || 0) + c, z: (V.z || 0) + e };
+    }
+    Y.worlds = { vanilla, fromChunks, trim, nbt, unzip, open, schem, litematic, region, around, spawn, toSchem, translate, scripts, near, volume };
+})();
+
+;
+
+// src/mods/worldpage.js
+/*
+ * YetiClient, a client for Miniblox. https://github.com/Veninyt/YetiClient
+ * Copyright (c) 2026 Venin. All rights reserved.
+ *
+ * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
+ * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
+ */
+(function () {
+    'use strict';
+    const Y = window.__YETI__;
+    if (!Y || !Y.worlds || Y.worlds.page || !Y.own) return;
+    const { esc, h } = Y, W = Y.worlds, G = () => Y.game();
+    const S = { copy: null, world: null, V: null, T: null, name: '', busy: '', made: null, x: 0, z: 0, n: 64, deep: 10, at: null, kb: 128, clear: true };
+    const onPage = () => { try { return Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'worlds'; } catch (e) { return false; } };
+    const redo = () => { if (onPage()) { Y.menu._keepScroll = true; Y.menu.refresh(); } };
+    const plus = () => Y.own.P.on;
+
+    let R = null, info = new Map();
+    async function blocks() {
+        if (R) return R;
+        const ns = await Y.importModule(await Y.indexReady()); R = Y.exportsOf(ns).find(v => v && typeof v.fromBlockStateId === 'function'); if (!R) throw new Error('This doesn\'t work with the new Miniblox version yet');
+        for (const s of R.blockStateIterator()) { const n = s.block && s.block.name; if (!n) continue; let i = info.get(n); if (!i) { const d = s.block.defaultState || s; i = { solid: !!(d.blocksMovement && d.blocksMovement()), props: {} }; for (const k in d.properties || {}) { const v = d.properties[k]; i.props[k] = v && typeof v === 'object' ? 'string' : typeof v; } info.set(n, i); } }
+        return R;
+    }
+    const nameOf = id => {
+        const s = R.fromBlockStateId(id), n = s && s.block && s.block.name; if (!n || n === 'air') return 'air';
+        const p = Object.entries(s.properties || {}).map(([k, v]) => k + '=' + (v && typeof v === 'object' ? v.name : v)).sort().join(','); return W.vanilla(n + (p ? '[' + p + ']' : ''));
+    };
+    const ready = V => { S.V = V; S.T = W.translate(V, n => info.has(n), n => Object.keys((info.get(n) || { props: {} }).props), n => (info.get(n) || {}).solid); S.made = null; if (!S.at) { try { const p = G().player.pos; S.at = [Math.floor(p.x) + 2, Math.floor(p.y), Math.floor(p.z) + 2]; } catch (e) { S.at = [0, 64, 0]; } } };
+    async function work(say, f) { if (S.busy) return; S.busy = say; redo(); await new Promise(r => setTimeout(r, 60)); try { await f(); } catch (e) { Y.toast(e && e.message || 'That didn\'t work', 6000); Y.WARN('worlds', e); } S.busy = ''; redo(); }
+
+    function myPlanet() {
+        try {
+            const g = G(), id = g.currentPlanetId; if (id == null || !Y.inWorld()) return { no: 'Join your planet first' };
+            const clean = s => Y.strip(String(s || '')).trim().toLowerCase(), me = clean(g.player.profile.username), all = JSON.parse(localStorage.getItem('recentlyPlayedV2') || '[]').filter(r => r && r.kind === 'planet');
+            const same = all.filter(r => Object.values(r).some(v => String(v) === String(id))), here = same.length ? same : all.filter(r => clean(r.worldName) === clean(g.serverInfo.serverName));
+            if (!here.length) return { no: 'Can\'t see whose planet this is. Leave, and join it again from the main menu' };
+            return here.every(r => clean(r.ownerUsername) === me) ? { name: Y.strip(g.serverInfo.serverName || 'My planet').trim() } : { no: 'This only works on planets that are yours' };
+        } catch (e) { return { no: 'Join your planet first' }; }
+    }
+    function gather() {
+        const C = S.copy; if (!C) return;
+        let here = null; try { here = G().currentPlanetId; } catch (e) {}
+        if (here !== C.id) { C.left = true; redo(); return; }
+        for (const c of G().world.chunkProvider.loadedChunks()) {
+            if (!c || c.isDummyChunk) continue; const k = c.xPosition + ',' + c.zPosition, old = C.map.get(k); if (old && old.mod === c.modCount && old.of === c) continue;
+            if (!old && C.map.size >= 900) { C.full = true; continue; }
+            const cells = []; for (const q of c.cells || []) { const p = q && q.toProto && q.toProto(); if (!p) continue; const b = p.bitArray ? new Uint8Array(p.bitArray) : new Uint8Array(0); cells.push({ y: p.y, bits: p.bitsPerEntry, longs: new Uint32Array(b.buffer, 0, b.length >> 2), pal: p.palette ? Array.from(p.palette) : [] }); }
+            C.map.set(k, { x: c.xPosition, z: c.zPosition, cells, mod: c.modCount, of: c });
+        }
+    }
+    let last = 0;
+    Y.on('tick', () => { if (!S.copy || S.copy.left || Date.now() - last < 1000) return; last = Date.now(); const n = S.copy.map.size; try { gather(); } catch (e) { Y.WARN('worlds', e); } if (S.copy.map.size !== n) redo(); });
+    const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+    const fileName = (n, end) => (n.replace(/[^\w -]/g, '').trim() || 'world') + end;
+
+    const pick = more => new Promise(res => { const i = document.createElement('input'); i.type = 'file'; Object.assign(i, more); i.onchange = () => res([...i.files]); i.click(); });
+    const bytes = async f => new Uint8Array(await f.arrayBuffer());
+    async function openFile() {
+        const [f] = await pick({ accept: '.schem,.litematic,.schematic,.zip' }); if (!f) return;
+        await work('Opening it...', async () => {
+            await blocks(); S.name = f.name.replace(/\.\w+$/, '');
+            if (/\.mcworld$/i.test(f.name)) throw new Error('That one is from Bedrock. Only Java worlds work');
+            if (!/\.zip$/i.test(f.name)) { S.world = null; const u = await bytes(f), V = await W.open(u); if (!plus() && !V.ours) throw new Error('Minecraft files need Yeti+. Worlds from a friend with Yeti+ open for everybody'); ready(V); return; }
+            if (!plus()) throw new Error('Minecraft worlds need Yeti+');
+            if (f.size > 6e8) throw new Error('That .zip is too big. Unpack it and open the folder instead');
+            const all = Y.packs.zip.read(await f.arrayBuffer()); await world(all.map(x => ({ path: x.name, get: () => Y.packs.zip.unpack(x) })));
+        });
+    }
+    async function openFolder() {
+        if (!plus()) { Y.menu.open('plus'); return; }
+        const files = await pick({ webkitdirectory: true }); if (!files.length) return;
+        await work('Looking through it...', async () => { await blocks(); S.name = files[0].webkitRelativePath.split('/')[0]; await world(files.map(f => ({ path: f.webkitRelativePath, get: () => bytes(f) }))); });
+    }
+    async function world(files) {
+        const level = files.filter(f => /(^|\/)level\.dat$/.test(f.path)).sort((a, b) => a.path.length - b.path.length)[0]; if (!level) throw new Error('There is no Minecraft world in there. It\'s the folder with level.dat in it');
+        const root = level.path.replace(/level\.dat$/, ''), at = new Map(); for (const d of ['region/', 'dimensions/minecraft/overworld/region/']) for (const f of files) if (f.path.startsWith(root + d) && /\/r\.-?\d+\.-?\d+\.mca$/.test(f.path)) at.set(f.path.split('/').pop(), f);
+        if (!at.size) throw new Error('That world has no places in it');
+        [S.x, S.z] = W.spawn(W.nbt(await W.unzip(await level.get()))); S.world = { get: async (x, z) => { const f = at.get(`r.${x}.${z}.mca`); return f ? f.get() : null; } }; S.V = S.T = S.made = null;
+    }
+
+    const number = (label, desc, list) => { const r = h(`<div class="yt-row"><div class="yt-l"><b>${esc(label)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div></div>`); for (const [ph, get, set] of list) { const i = h(`<input class="yt-in" type="number" step="1" placeholder="${ph}" title="${ph}" style="width:84px">`); i.value = get(); i.oninput = () => { set(Math.round(+i.value) || 0); S.made = null; }; r.appendChild(i); } return r; };
+    const choice = (label, desc, list, get, set) => { const r = h(`<div class="yt-row"><div class="yt-l"><b>${esc(label)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div><select class="yt-in" style="width:190px">${list.map(([v, l]) => `<option value="${v}"${v === get() ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`); r.querySelector('select').onchange = e => { set(+e.target.value); S.made = null; }; return r; };
+    function render(el, ui) {
+        if (S.busy) { el.appendChild(h(`<div class="yt-empty">${esc(S.busy)}</div>`)); return; }
+        const p = ui.section('Copy your planet', plus() ? 'Saves the blocks. Signs are empty afterwards, and so are chests. Mobs and scripts aren\'t in it.' : 'Needs Yeti+.'), C = S.copy;
+        if (C) {
+            p.rows.appendChild(ui.buttonsRow(C.name, `${C.map.size} chunks so far. ${C.left ? 'You left the planet.' : C.full ? 'That\'s the most that fits.' : 'Walk around to get the rest of it.'}`, [{ label: 'Stop', onClick: () => { S.copy = null; redo(); } }, { label: 'Done', kind: 'go', disabled: !C.map.size, onClick: () => work('Putting it together...', async () => { await blocks(); const V = W.trim(W.fromChunks([...C.map.values()], nameOf)); S.name = C.name; S.world = null; S.copy = null; S.at = [V.x, V.y, V.z]; ready(V); }) }]));
+        } else { const mine = plus() ? myPlanet() : { no: '' }; p.rows.appendChild(ui.buttonsRow(mine.name || 'Nothing to copy right now', mine.no || '', plus() ? [{ label: 'Start', kind: 'go', disabled: !mine.name, onClick: () => { S.copy = { id: G().currentPlanetId, name: mine.name, map: new Map() }; try { gather(); } catch (e) { Y.WARN('worlds', e); } redo(); } }] : [{ label: 'Yeti+', onClick: () => Y.menu.open('plus') }])); }
+        el.appendChild(p);
+        const o = ui.section('Open a world', 'A copy from here or from a friend, or something from Minecraft Java 1.13 and newer.');
+        o.rows.append(ui.buttonsRow('A file', '.schem, .litematic, or a world as a .zip', [{ label: 'Open', kind: 'go', onClick: openFile }]), ui.buttonsRow('A Minecraft world', 'They are in .minecraft, in the saves folder. Your browser asks if it may upload it, but nothing leaves your computer.', [{ label: 'Pick the folder', kind: 'go', onClick: openFolder }]));
+        el.appendChild(o);
+        if (S.world) {
+            const s = ui.section(S.name, 'Only a part fits. It starts out around the spawn.');
+            s.rows.append(number('The middle', 'Press F3 in Minecraft to see where you are.', [['X', () => S.x, v => { S.x = v; }], ['Z', () => S.z, v => { S.z = v; }]]), choice('Size', '', [[48, '48 x 48'], [64, '64 x 64'], [96, '96 x 96'], [128, '128 x 128']], () => S.n, v => { S.n = v; }), choice('Below the ground', '', [[3, '3 blocks'], [10, '10 blocks'], [30, '30 blocks'], [400, 'Everything']], () => S.deep, v => { S.deep = v; }),
+                ui.buttonsRow('', '', [{ label: 'Use this part', kind: 'go', onClick: () => work('Reading it...', async () => ready(W.trim(await W.around(S.world.get, S.x, S.z, S.n, S.deep)))) }]));
+            el.appendChild(s);
+        }
+        if (!S.T) return;
+        const T = S.T, s = ui.section(`${S.name}, ${T.w} x ${T.h} x ${T.l}`);
+        s.rows.appendChild(ui.buttonsRow('Save as a file', 'Keep it, or send it to a friend. They open it on this page, without Yeti+ too. It also opens in Minecraft with WorldEdit.', [{ label: 'Save', kind: 'go', onClick: async () => { save(await W.toSchem(S.V, S.name), fileName(S.name, '.schem')); } }]));
+        if (T.swapped.length) s.rows.appendChild(h(`<details style="margin:6px 2px;font-size:12.4px"><summary style="cursor:pointer">${T.swapped.length} kinds of blocks aren't in Miniblox</summary><div style="margin-top:6px;line-height:1.6;opacity:.8">${T.swapped.slice(0, 60).map(([a, b, n]) => `${esc(a.replace(/_/g, ' '))}: ${b === 'air' ? 'left out' : esc(b.replace(/_/g, ' '))} (${n})`).join('<br>')}</div></details>`));
+        el.appendChild(s);
+        const b = ui.section('Put it in a planet', 'You get a script for your planet that builds it, block by block. It needs a planet where you can edit scripts.');
+        b.rows.append(number('Where', 'The corner with the lowest numbers.', [0, 1, 2].map(i => ['XYZ'[i], () => S.at[i], v => { S.at[i] = v; }])), choice('Your Miniblox rank', 'How long a script can be depends on it.', [[64, 'None'], [128, 'Legend'], [256, 'Immortal'], [512, 'Eternus']], () => S.kb, v => { S.kb = v; Y.data('worldKb', v); }),
+            ui.toggleRow({ label: 'Empty the place first', desc: 'Deletes what is there now. Off builds into it.', get: () => S.clear, set: v => { S.clear = v; S.made = null; } }), ui.buttonsRow('', '', [{ label: 'Make the script', kind: 'go', onClick: () => work('Making it...', async () => { S.made = W.scripts(T, { at: S.at, kb: S.kb, clear: S.clear, name: S.name, type: (n, k) => (info.get(n) || { props: {} }).props[k] }); }) }]));
+        if (S.made) {
+            const many = S.made.parts.length; if (!many) b.rows.appendChild(h('<div class="yt-empty">There are no blocks in it</div>'));
+            S.made.parts.forEach((code, i) => b.rows.appendChild(ui.buttonsRow(many > 1 ? `Part ${i + 1} of ${many}` : 'Your script', `${Math.ceil(code.length / 1024)} KB`, [{ label: 'Save', onClick: () => save(new Blob([code]), fileName(S.name, many > 1 ? ` ${i + 1}.js` : '.js')) }, { label: 'Copy', kind: 'go', onClick: () => navigator.clipboard.writeText(code).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }])));
+            if (many) b.rows.appendChild(h(`<div class="yt-foot">Paste it into your planet's script editor and save. Stand close to the place and type /buildworld${many > 1 ? '. When it says it is done, put the next part in instead' : ''}.</div>`));
+        }
+        el.appendChild(b);
+    }
+    S.kb = Y.data('worldKb') || 128;
+    Y.menu.addPage({ id: 'worlds', label: 'Worlds', icon: 'map', color: '#8fe0a0', group: 'mods', order: 6.5, render });
+    W.page = { S, render, ready, blocks };
 })();
 
 ;
@@ -24790,11 +25821,11 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         if (U.state === 'checking') return;
         U.state = 'checking'; Y.data('looked', Date.now()); paint();
         try {
-            const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { credentials: 'omit', cache: 'no-store' });
+            const early = mod.o.early && Y.own && Y.own.P.on, r = await fetch(`https://api.github.com/repos/${REPO}/releases${early ? '?per_page=5' : '/latest'}`, { credentials: 'omit', cache: 'no-store' });
             if (r.status === 404) U.state = 'none';
             else if (!r.ok) U.state = 'error';
             else {
-                const j = await r.json(), v = (/^v?(\d+(?:\.\d+){1,3})$/.exec(j.tag_name) || [])[1];
+                const all = await r.json(), j = early ? all.filter(x => !x.draft).sort((a, b) => newer(b.tag_name.slice(1), a.tag_name.slice(1)) ? 1 : -1)[0] || {} : all, v = (/^v?(\d+(?:\.\d+){1,3})$/.exec(j.tag_name) || [])[1];
                 if (v) Y.data('newest', { v, tag: j.tag_name, text: String(j.body || '').replace(/\r/g, '').slice(0, 1500) });
                 U.state = v ? 'ok' : 'none';
             }
@@ -24876,6 +25907,7 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
         id: 'updates', name: 'Updates', icon: 'down', cat: 'utility', always: true, hiddenInMenu: true, page: 'github',
         options: [
             { id: 'look', label: 'Look for new versions', type: 'bool', def: true },
+            ...CLIENT && !SCRIPT ? [{ id: 'early', label: 'Early versions', desc: 'For Yeti+. New mods before everybody else has them, but more can break.', type: 'bool', def: false }] : [],
             ...CLIENT && !SCRIPT ? [{ id: 'auto', label: 'Install them without asking', desc: 'Works once your browser may always write to the YetiClient folder.', type: 'bool', def: true }] : []
         ]
     });
@@ -24914,13 +25946,14 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
  * You can read this code and change it for yourself. Without written permission from Venin you may not publish it,
  * sell it or put any part of it in something else. This notice has to stay where it is. The rules are in LICENSE.
  */
+// The Support, Discord, GitHub and Credits pages
 (function () {
     'use strict';
     const Y = window.__YETI__;
     if (!Y || Y.__about || !Y.legal) return;
     Y.__about = true;
     const { esc, h } = Y;
-    const INVITE = 'https://discord.gg/WgjUGPK3Gj';
+    const INVITE = 'https://discord.gg/WgjUGPK3Gj', KOFI = 'https://ko-fi.com/yeticlient';
     const go = url => window.open(url, '_blank', 'noopener');
     const copy = async (text, said) => { try { await navigator.clipboard.writeText(text); Y.toast(said); } catch (e) { Y.toast('Your browser blocked copying'); } };
 
@@ -24932,6 +25965,17 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
                 { label: 'Copy link', onClick: () => copy(INVITE, 'Link copied') }, { label: 'Join', kind: 'go', onClick: () => go(INVITE) }]));
             el.appendChild(s);
             el.appendChild(h('<div class="yt-foot">This is the YetiClient server, not Miniblox\'s. You need to be old enough for a Discord account, 13 in most countries.</div>'));
+        }
+    });
+
+    Y.menu.addPage({
+        id: 'support', label: 'Support', icon: 'star', color: '#ffd24a', group: 'about', order: 95.5,
+        render(el, ui) {
+            const s = ui.section('', 'YetiClient is free. If you like it, you can leave a tip.');
+            s.rows.appendChild(ui.buttonsRow('YetiClient on Ko-fi', KOFI.replace('https://', ''), [
+                { label: 'Copy link', onClick: () => copy(KOFI, 'Link copied') }, { label: 'Tip', kind: 'go', onClick: () => go(KOFI) }]));
+            el.appendChild(s);
+            el.appendChild(h('<div class="yt-foot">Put your Miniblox name in the message and you get a supporter badge. Venin adds it by hand, so it can take a day or two. A tip doesn\'t include Yeti+. Ask a parent first if you\'re under 18.</div>'));
         }
     });
 
@@ -24972,4 +26016,4 @@ html.yt-sm-skins img.yt-sm-head{visibility:hidden!important}
 
 ;
 
-// End of YetiClient 1.20.0. Copyright (c) 2026 Venin. All rights reserved.
+// End of YetiClient 1.21.0. Copyright (c) 2026 Venin. All rights reserved.

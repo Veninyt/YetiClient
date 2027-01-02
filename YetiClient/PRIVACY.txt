@@ -1,4 +1,4 @@
-Last changed on December 25, 2026
+Last changed on January 1, 2027
 
 There are no ads and no tracking in YetiClient, and nothing about you is sold. Most things never leave your computer. This page lists everything that does.
 
@@ -17,7 +17,7 @@ This only runs after you agreed to it. While you are in a world, the client send
 - the id of the world you are in, and which game or planet it belongs to
 - which skin, cape, hat and name style from the Cosmetics page you wear, how big the cape and the hat are, and when you start or stop an emote
 - a random key your browser made up, so nobody else can use your name at the same time
-Other YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is never sent.
+Other YetiClient players in the same world get your name, what you wear and your badge color. Nobody gets the key. A cape made from your own picture or a skin you painted yourself is not sent, unless you upload it with Yeti+.
 Who is online is kept in memory only. It is gone when you leave the world, or 3 minutes after the last sign of you. Venin can see which players are online right now and in which world.
 With Appear Offline on, the server also gets a scrambled form of your Miniblox account id, so friends with YetiClient see you as offline. It forgets that 5 minutes after you stop playing.
 You can turn this off with the Yeti Online mod.
@@ -27,6 +27,22 @@ You can turn this off with the Yeti Online mod.
 - Events: if you are in a world while an event runs, you get its reward, like a cape, a hat, an emote or a badge color. The server saves your player name, what you got and which events you were at, so you still have it next time. Venin sees who was at an event to pick the winners. What you got is also remembered in your browser, so it works with Yeti Online off or during a ban. Then only you see it.
 - Looking for prizes: with Yeti Online off, there is a button that asks the server once what you won. That sends your player name and the key from your browser.
 - Ratings: the server saves your stars, the comments you picked and the day. Your name is saved in a scrambled form, only so everybody has one vote. Other players see the average, never who voted. You can remove your rating at any time.
+
+# Yeti+
+If you pay or tip on Ko-fi, Ko-fi tells the server about it: the name and the message you typed in there, your email, the amount, what you bought and your Discord id if you connected Discord there. The server looks for your code in the message and then forgets the message. It saves the order number, the amount, what it was, the day, the name from Ko-fi, the player it was for and your Discord id. Your email is only saved as a scrambled code, to recognize the payment of the next month. The address itself is not saved on the server, but Ko-fi shows it to Venin.
+When you have Yeti+, the server also saves until when, a scrambled copy of the key from your browser, and which monthly cosmetics you got. Payments are deleted after about 13 months, and Yeti+ a year after it ended.
+- Your code: opening the Yeti+ page sends your player name and the key from your browser, and the server makes a code for them. It is deleted after a year.
+- Finding a payment: if you type in your email or order number there, it is sent to the server once, compared and not saved.
+- Your own skins, capes and emotes: the picture or the movements, the name you gave it and your player name. After Venin approved one, everybody who has its address can load it. It is saved until you delete it.
+- Votes: your player name and what you picked, until the next vote starts.
+- Discord role: if you use /yetiplus on the Discord, or connected Discord on Ko-fi, the server saves your Discord id with your player name and tells Discord to give you the role or take it away.
+Ko-fi (ko-fi.com) and PayPal have their own privacy policies.
+
+# Community Mods
+Opening the page loads the list from the Yeti server. If you send a mod, the server saves its name, text and code, your player name and a scrambled copy of the key from your browser, until you delete it. After Venin approved it everybody can read and use it. Mods you get run on your computer, cut off from the internet and from your account. They only see how you are doing in the game, like your position, health and FPS.
+
+# Worlds
+Copying a planet, opening a Minecraft world and making a script from it happens on your computer. None of it is sent anywhere.
 
 # Reports
 If you report a player, the server saves their name, yours, the reason, what you wrote and where it happened. Only Venin can read reports. The player isn't told who reported them. Reports are deleted after 60 days.
@@ -74,7 +90,7 @@ If you are under 13, a parent or guardian has to agree before you use the online
 
 # Your rights
 The online parts use your data because you agreed. You can take that back at any time on this page or by turning the mods off. Bans and reports are kept because everybody else has a right to play in peace, so taking it back doesn't end a ban.
-You can ask what is stored about you and have it deleted. Rewards, ratings, reports, suggestions, kits and the note that you agreed go right away. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.
+You can ask what is stored about you and have it deleted. Rewards, ratings, reports, suggestions, kits, Yeti+ with everything you uploaded, and the note that you agreed go right away. That there was a payment stays until it is a year old, without your name. A ban stays until it is over, but you can always ask to have it looked at again. If you live in the EU or the UK you can also complain to your data protection office.
 
 # Who is responsible
 Venin. The way to reach them is the Discord: https://discord.gg/WgjUGPK3Gj

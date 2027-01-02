@@ -100,5 +100,5 @@
         return new File(write(made), file.name, { type: 'application/zip' });
     }
     async function sortZip(file) { const { made } = await sorted(file); return new Map(await Promise.all(made.map(async f => [f.name.slice(TEX.length, -4), await unpack(f)]))); }
-    Object.assign(Y.packs, { fixZip, sortZip, matchZip: match });
+    Object.assign(Y.packs, { fixZip, sortZip, matchZip: match, zip: { read, unpack } });
 })();

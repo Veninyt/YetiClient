@@ -10,7 +10,7 @@
     const Y = window.__YETI__;
     if (!Y || Y.legal || !Y.texts) return;
     const { esc, h } = Y;
-    const VERSION = 4;
+    const VERSION = 5;
     const ONLINE = ['online', 'voice'];
 
     const ok = () => (Y.data('terms') || {}).v === VERSION;
@@ -23,7 +23,7 @@
         const voice = !Y.mods.get('online');
         const again = (Y.data('terms') || {}).v;
         const o = Y.offer({ id: 'terms', title: again ? 'The terms and the privacy policy changed' : voice ? 'Voice chat needs your OK' : 'Play together with other YetiClient players?',
-            text: again ? (again < 2 ? 'New are events, ratings, reports and bans, and Spotify and YouTube in the music player. ' : again < 3 && !voice ? 'New: the Yeti server saves your player name and when you agreed or took it back, and only Venin sees that list. ' : '') + 'Voice chat has an auto mod now. While you talk it listens for slurs, on your own computer, and nothing you say is saved or sent for it. The online parts wait until you agree.' : (voice ? 'It sends your voice, your name and where you are to the voice chat relay. You have to be 13 or older.' : 'They see your Yeti skin, cape, hat and emotes, and you see theirs. For that, and for events, ratings and reports, the client sends your name and your world to the Yeti server. It also saves when you agreed.') + ' If you are fine with that, agree to the Terms and the Privacy Policy.',
+            text: again ? (again < 2 ? 'New are events, ratings, reports and bans, and Spotify and YouTube in the music player. ' : again < 3 && !voice ? 'New: the Yeti server saves your player name and when you agreed or took it back, and only Venin sees that list. ' : '') + (again < 4 ? 'Voice chat has an auto mod now. While you talk it listens for slurs, on your own computer, and nothing you say is saved or sent for it. ' : '') + (voice ? '' : 'New is Yeti+, with what gets saved when you pay for it or upload something. ') + 'The online parts wait until you agree.' : (voice ? 'It sends your voice, your name and where you are to the voice chat relay. You have to be 13 or older.' : 'They see your Yeti skin, cape, hat and emotes, and you see theirs. For that, and for events, ratings and reports, the client sends your name and your world to the Yeti server. It also saves when you agreed.') + ' If you are fine with that, agree to the Terms and the Privacy Policy.',
             actions: [{ label: 'Agree', kind: 'go', onClick: agree }, { label: 'No thanks', onClick: refuse }, { label: 'Read them', onClick: () => { tab = 'PRIVACY'; asked = false; Y.menu.open('legal'); } }] });
         card = o && o.el;
     }

@@ -16,7 +16,8 @@
 
     const equip = () => Object.assign({ skin: '', cape: '', hat: '', nameFx: '', bg: '' }, Y.data('equip'));
     function setEquip(k, v) { const e = equip(); e[k] = v; Y.data('equip', e); Y.emit('equip', k); }
-    const isEvent = id => String(id || '').startsWith('ev-'), owned = id => !isEvent(id) || !!(Y.hub && Y.hub.has(id));
+    const isEvent = id => String(id || '').startsWith('ev-'), owned = id => String(id || '').startsWith('own-') ? !!(Y.own && Y.own.owns(id)) : !isEvent(id) || !!(Y.hub && Y.hub.has(id));
+    const isMonthly = id => String(id).startsWith('ev-c-m-'), notYours = id => isMonthly(id) ? 'That one was for Yeti+ players that month' : NOT_YOURS;
     const worn = k => { const id = equip()[k]; return owned(id) ? id : ''; };
     const NOT_YOURS = 'You get this one from an event, see Yeti News';
     const these = s => new Set(s.split(' ')), PRE = { cape: 'ev-c-', hat: 'ev-h-', nameFx: 'ev-n-' };
@@ -86,10 +87,10 @@
     ];
     OWN.forEach(c => { c.group = 'Yeti'; });
     const CAPES = [...(Y.capeData || []), ...OWN, ...(Y.eventCapes || [])];
-    for (const c of CAPES) { if (MOVED.cape.has(c.id)) c.id = PRE.cape + c.id; if (isEvent(c.id)) c.group = 'Events'; }
+    for (const c of CAPES) { if (MOVED.cape.has(c.id)) c.id = PRE.cape + c.id; if (isEvent(c.id)) c.group = isMonthly(c.id) ? 'Yeti+' : 'Events'; }
     const mine = () => { const d = Y.data('ownCape'); return d ? { id: 'own', name: 'Your picture', url: d.url, base: d.base, dark: d.dark, w: d.w } : null; };
     let ownCape = mine();
-    const capeById = id => id === 'own' ? ownCape : CAPES.find(c => c.id === id);
+    const capeById = id => id === 'own' ? ownCape : CAPES.find(c => c.id === id) || (Y.own ? Y.own.cape(id) : undefined);
     const capeUrl = c => c.url || 'data:image/' + (c.img.startsWith('UklG') ? 'webp' : 'png') + ';base64,' + c.img;
     function capeCanvas(c, done) {
         if (c._cv) { if (done && c._ok) done(); else if (done) c._wait.push(done); return c._cv; }
@@ -106,11 +107,22 @@
         if (c.paint) { const k = c.px || 1; fill(k, () => c.paint((px, py, col) => { if (px >= 0 && px < 10 * k && py >= 0 && py < 16 * k) { x.fillStyle = col; x.fillRect(k + px, k + py, 1, 1); } })); }
         else {
             const im = new Image();
-            im.onload = () => { const k = Math.max(1, Math.round(im.width / 10)); c.px = k; fill(k, () => { x.imageSmoothingEnabled = false; x.drawImage(im, k, k, 10 * k, 16 * k); }); };
+            im.onload = () => { const k = Math.max(1, Math.round(im.width / 10)); c.px = k; if (c.frames > 1) c._strip = im; fill(k, () => { x.imageSmoothingEnabled = false; if (c.frames > 1) x.drawImage(im, 0, 0, 10 * k, 16 * k, k, k, 10 * k, 16 * k); else x.drawImage(im, k, k, 10 * k, 16 * k); }); };
             im.src = capeUrl(c);
         }
         return cv;
     }
+    const frameOf = c => Math.floor(Date.now() / c.ms) % c.frames;
+    function turnPages() {
+        const now = new Set();
+        for (const [, on] of CAPES_ON) {
+            const c = String(on.id).startsWith('own-') && capeById(on.id); if (!c || !c._strip) continue;
+            const i = frameOf(c), k = c.px;
+            if (c._at !== i) { c._at = i; now.add(c); const x = c._cv.getContext('2d'); x.clearRect(k, k, 10 * k, 16 * k); x.fillStyle = c.base; x.fillRect(k, k, 10 * k, 16 * k); x.drawImage(c._strip, 0, 16 * k * i, 10 * k, 16 * k, k, k, 10 * k, 16 * k); }
+            if (now.has(c)) on.group.cape.material.map.needsUpdate = true;
+        }
+    }
+    Y.on('frame', turnPages);
     function pickCape() {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
         inp.onchange = () => {
@@ -137,6 +149,11 @@
     function capeLook(c, done) {
         if (!c._im) { if (c.paint) { const k = c.px || 1, w = 10 * k, hh = 16 * k; c._im = document.createElement('canvas'); c._im.width = w; c._im.height = hh; c._im.getContext('2d').drawImage(capeCanvas(c), k, k, w, hh, 0, 0, w, hh); } else { c._im = new Image(); c._im.onload = () => { c._im.ok = true; for (const f of c._need.splice(0)) f(); }; c._need = []; c._im.src = capeUrl(c); } }
         if (!c.paint && !c._im.ok) { if (done) c._need.push(done); return null; }
+        if (c.frames > 1) {
+            const w = c._im.width, hh = c._im.height / c.frames, i = frameOf(c), p = c._page = c._page || document.createElement('canvas');
+            if (c._shown !== i) { p.width = w; p.height = hh; p.getContext('2d').drawImage(c._im, 0, hh * i, w, hh, 0, 0, w, hh); c._shown = i; }
+            return { img: p, base: c.base };
+        }
         return { img: c._im, base: c.base };
     }
 
@@ -608,7 +625,7 @@
 .yt-capebtn .yt-rarity{margin-top:-2px}
 .yt-dye{width:34px;height:20px;flex:none}`;
     const V = { tab: 'skin', group: '', find: '', hats: '', rare: '' };
-    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Combat', 'Events'];
+    const GROUPS = ['Paintings', 'Japanese prints', 'Space', 'Scenes', 'Fabrics', 'Patterns', 'Emblems', 'Flags', 'Yeti', 'Combat', 'Yeti+', 'Events'];
     function shown() {
         const c = worn('cape'), d = worn('hat');
         return { skin: Y.skin.mod._on ? worn('skin') : '', cape: capeMod._on && c !== 'own' && capeById(c) ? c : '', hat: hatMod._on && hatById(d) ? d : '', nameFx: Y.mods.isOn('namecolor') ? worn('nameFx') : '', size: size.cape === 100 && size.hat === 100 ? '' : size.cape + ',' + size.hat };
@@ -669,6 +686,14 @@
     const rare = (kind, x) => Y.rarity.of(kind, x.id, x.group), tag = (kind, x) => Y.rarity.tag(rare(kind, x));
     const fits = (kind, x) => !V.rare || rare(kind, x).id === V.rare;
     const claim = () => { const d = h('<div></div>'), r = Y.hub && Y.hub.claimRow(Y.ui); if (r) { d.appendChild(r); d.style.marginBottom = '10px'; } return d; };
+    function shared(kind, grid, put, use) {
+        if (!Y.own || !Y.own.P.on) return;
+        for (const p of Y.own.P.pics) { const x = p.kind === kind && p.st !== 'no' && (kind === 'cape' ? capeById : Y.skin.find)('own-' + p.id); if (x) put({ ...x, name: p.st ? x.name : x.name + ' (waiting)' }); }
+        const t = h(`<button type="button" class="yt-capebtn"><div style="width:92px;height:118px;display:flex;align-items:center;justify-content:center">${Y.icon('plus', '#ffd24a', 26)}</div><span>For everybody to see</span></button>`);
+        t.onclick = async () => { const id = await Y.own.add(kind); if (id) use(id); }; grid.appendChild(t);
+    }
+    Y.on('own-art', x => { if (x.kind === 'cape') for (const [m, c] of [...CAPES_ON]) if (c.id === x.id) dropCape(m); if (x.mine) redraw(); });
+    Y.on('plus', () => { syncCape(); redraw(); if (Y.online && /^own-/.test(equip().cape || equip().skin || '')) Y.emit('equip', 'share'); });
     function capesTab(el) {
         const bar = h('<div class="yt-bar wrap"></div>'), inp = h('<input class="yt-in" type="text" placeholder="Search">'), grid = h('<div class="yt-wear"></div>'), won = claim();
         const fill = () => {
@@ -681,11 +706,12 @@
                 b.onclick = pick(c.id); b.onmouseenter = () => { TRY.cape = c.id; }; b.onmouseleave = () => { TRY.cape = null; };
                 grid.appendChild(b);
             };
-            const pick = id => () => { if (!owned(id)) Y.toast(NOT_YOURS); else wear(worn('cape') === id ? '' : id); };
+            const pick = id => () => { if (!owned(id)) Y.toast(notYours(id)); else wear(worn('cape') === id ? '' : id); };
             if (!q && !V.group && !V.rare) {
                 const up = h(`<button type="button" class="yt-capebtn"><div style="width:92px;height:118px;display:flex;align-items:center;justify-content:center">${Y.icon('img', '#fff', 26)}</div><span>${ownCape ? 'Change picture' : 'Use a picture'}</span></button>`);
                 up.onclick = pickCape; grid.appendChild(up);
                 if (ownCape) put(ownCape, ownCape.name);
+                shared('cape', grid, c => put(c, c.name), wear);
             }
             won.style.display = V.group === 'Events' ? '' : 'none';
             for (const c of V.group || V.rare ? CAPES : yoursFirst(CAPES)) if (fits('cape', c) && (!V.group || c.group === V.group) && (!q || (c.name + ' ' + c.group).toLowerCase().includes(q))) put(c, c.name);
@@ -696,17 +722,19 @@
         const both = h('<div class="yt-try"></div>'); both.append(grid, mirror(true)); pageBox = both;
         el.append(bar, won, both);
         fill();
-        el.appendChild(h('<div class="yt-foot">Pictures from the Art Institute of Chicago, NASA, Wikimedia Commons, OpenGameArt, Kenney and Flagpedia, all free to use.' + seenBy(' Your own picture is only shown to you.') + '</div>'));
+        el.appendChild(h('<div class="yt-foot">Pictures from the Art Institute of Chicago, NASA, Wikimedia Commons, OpenGameArt, Kenney and Flagpedia, all free to use.' + seenBy(Y.own && Y.own.P.on ? '' : ' Your own picture is only shown to you.') + '</div>'));
     }
     function skinsTab(el) {
         const grid = h('<div class="yt-wear"></div>'), now = worn('skin'), both = h('<div class="yt-try"></div>');
-        for (const s of Y.skin.list) {
+        const put = s => {
             const b = h(`<button type="button" class="yt-capebtn${now === s.id ? ' on' : ''}" data-skin="${s.id}"><span>${esc(s.name)}</span>${tag('skin', s)}</button>`);
             const cv = Y.figure.picture(b, { w: 92, h: 126, yaw: 0.42, spin: 0.9, shadow: false, box: [-0.66, 0.66, -0.93, 1.33], look: () => { const l = Y.skin.look(s, () => cv.redraw()); return l && { skin: l }; } });
             b.insertBefore(cv, b.firstChild);
             b.onclick = () => wearSkin(worn('skin') === s.id ? '' : s.id); b.onmouseenter = () => { TRY.skin = s.id; }; b.onmouseleave = () => { TRY.skin = null; };
             grid.appendChild(b);
-        }
+        };
+        shared('skin', grid, put, wearSkin);
+        for (const s of Y.skin.list) put(s);
         both.append(grid, mirror(false)); pageBox = both;
         el.append(both, h('<div class="yt-foot">Crimson is by discra, all the others are by kokumei.' + (Y.online && Y.online.shows('share') ? ' Other YetiClient players see the skin you pick. Everybody else sees the one you have in Miniblox. A skin you painted yourself is only shown to you.' : ' Only you see the skin, Yeti Online is off.') + '</div>'));
     }

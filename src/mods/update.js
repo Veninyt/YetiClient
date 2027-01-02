@@ -24,11 +24,11 @@
         if (U.state === 'checking') return;
         U.state = 'checking'; Y.data('looked', Date.now()); paint();
         try {
-            const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { credentials: 'omit', cache: 'no-store' });
+            const early = mod.o.early && Y.own && Y.own.P.on, r = await fetch(`https://api.github.com/repos/${REPO}/releases${early ? '?per_page=5' : '/latest'}`, { credentials: 'omit', cache: 'no-store' });
             if (r.status === 404) U.state = 'none';
             else if (!r.ok) U.state = 'error';
             else {
-                const j = await r.json(), v = (/^v?(\d+(?:\.\d+){1,3})$/.exec(j.tag_name) || [])[1];
+                const all = await r.json(), j = early ? all.filter(x => !x.draft).sort((a, b) => newer(b.tag_name.slice(1), a.tag_name.slice(1)) ? 1 : -1)[0] || {} : all, v = (/^v?(\d+(?:\.\d+){1,3})$/.exec(j.tag_name) || [])[1];
                 if (v) Y.data('newest', { v, tag: j.tag_name, text: String(j.body || '').replace(/\r/g, '').slice(0, 1500) });
                 U.state = v ? 'ok' : 'none';
             }
@@ -110,6 +110,7 @@
         id: 'updates', name: 'Updates', icon: 'down', cat: 'utility', always: true, hiddenInMenu: true, page: 'github',
         options: [
             { id: 'look', label: 'Look for new versions', type: 'bool', def: true },
+            ...CLIENT && !SCRIPT ? [{ id: 'early', label: 'Early versions', desc: 'For Yeti+. New mods before everybody else has them, but more can break.', type: 'bool', def: false }] : [],
             ...CLIENT && !SCRIPT ? [{ id: 'auto', label: 'Install them without asking', desc: 'Works once your browser may always write to the YetiClient folder.', type: 'bool', def: true }] : []
         ]
     });

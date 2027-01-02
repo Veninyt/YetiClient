@@ -77,12 +77,12 @@
     Y.on('me', j => {
         if (!('items' in j)) return;
         const had = Y.data('earned'), now = j.items || [], won = j.won || [];
-        Y.data('myBadge', j.b || ''); Y.data('earned', now);
+        Y.data('myBadge', j.b || ''); Y.data('myPlus', !!j.y); Y.data('earned', now);
         for (const w of won) Y.toast(`${w.title}: you got ${[w.item && nameOf(w.item), w.b && 'a new badge color'].filter(Boolean).join(' and ')}`, 9000);
         const more = had ? now.filter(id => !had.includes(id) && !won.some(w => w.item === id)) : [];
         if (more.length) Y.toast(`You got ${more.map(nameOf).join(', ').replace(/, ([^,]*)$/, ' and $1')}! Look on the ${/emote$/.test(nameOf(more[0])) ? 'Emotes' : 'Cosmetics'} page`, 9000);
         if (!had || had.length !== now.length || more.length) Y.emit('earned');
-        if (j.won && Y.badges) Y.badges.refresh();
+        if (Y.badges) Y.badges.refresh();
     });
     Y.on('banned', b => {
         const until = b.until ? 'until ' + new Date(b.until).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'for good';

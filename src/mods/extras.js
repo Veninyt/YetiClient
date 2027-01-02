@@ -97,7 +97,7 @@
             { id: 'action', label: 'How', type: 'select', def: 'both', choices: [['both', 'Steps and jumps'], ['step', 'Only steps']] },
             { id: 'show', label: 'Show a label', type: 'bool', def: true }
         ],
-        enable() { if (!['both', 'step'].includes(afk.o.action)) Y.mods.setOpt(afk, 'action', 'both'); find(); lastInput = Date.now(); start(); },
+        enable() { find(); lastInput = Date.now(); start(); },
         disable: stop
     });
     Y.hud.add({ id: 'antiafk', mod: 'antiafk', anchor: 'tc', order: 5, label: 'Anti AFK', render: () => acting && afk.o.show ? `<span style="display:flex;align-items:center;gap:6px">${Y.icon('zz', '#9fd3f5', 11)}Anti AFK</span>` : null });

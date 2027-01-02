@@ -16,8 +16,8 @@
     const OWNERS = new Set(['shinyyeti', 'shinyyetiv2']), TESTERS = new Set(['violation']);
     const COLOR = { owner: '#4aa8ff', tester: '#f0453f', user: '#ffffff' };
     const TITLE = { owner: 'Founder of YetiClient', tester: 'YetiClient beta tester', user: 'Uses YetiClient' };
-    const special = kind => !!kind && kind !== 'user';
-    const colorOf = kind => COLOR[kind] || (/^#[0-9a-f]{6}$/.test(kind) ? kind : COLOR.user);
+    const base = kind => kind.replace('+', ''), special = kind => !!kind && kind !== 'user';
+    const colorOf = kind => COLOR[base(kind)] || (/^#[0-9a-f]{6}$/.test(base(kind)) ? base(kind) : COLOR.user);
 
     const low = s => String(s || '').trim().toLowerCase();
     const plain = raw => strip(raw).replace(/\s+/g, ' ').trim();
@@ -26,10 +26,11 @@
 
     function kindOf(name) {
         const n = low(name); if (!n) return null;
-        if (OWNERS.has(n)) return 'owner';
-        if (TESTERS.has(n)) return 'tester';
-        const p = Y.online.look(n), given = p ? p.b : n === low(myName()) ? Y.data('myBadge') : '';
-        if (given && /^[0-9a-f]{6}$/.test(given)) return '#' + given;
+        const p = Y.online.look(n), me = n === low(myName()), given = p ? p.b : me ? Y.data('myBadge') : '', plus = (p ? p.plus : me && Y.data('myPlus')) ? '+' : '';
+        if (OWNERS.has(n)) return 'owner' + plus;
+        if (TESTERS.has(n)) return 'tester' + plus;
+        if (given && /^[0-9a-f]{6}$/.test(given)) return '#' + given + plus;
+        if (plus) return 'user+';
         if (mod.o.users && (Y.online.has(n) || n === low(myName()))) return 'user';
         return null;
     }
@@ -38,20 +39,25 @@
         try { const m = G().playerList.playerDataMap; const w = G().world; if (m) for (const [id, d] of m) { const n = d && Y.online.nameOf(d, w.entities.get(+id)); if (n) out.set(+id, n); } } catch (e) {}
         return out;
     }
+    const PLUS = '<svg class="yt-bp" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#1b1a22" d="M2 0h3v2h2v3h-2v2h-3v-2h-2v-3h2z"/><path fill="#ffd21f" d="M3 1h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/></svg>';
     function badge(kind, cls) {
         const s = document.createElement('span');
         s.className = 'yt-badge ' + cls;
         s.dataset.kind = kind;
-        s.title = TITLE[kind] || 'Uses YetiClient';
-        s.innerHTML = Y.icon('yeti', colorOf(kind), 12);
+        const plus = kind.endsWith('+');
+        s.title = (TITLE[base(kind)] || 'Uses YetiClient') + (plus ? ', has Yeti+' : '');
+        s.innerHTML = Y.icon('yeti', colorOf(kind), 12) + (plus ? PLUS : ''); if (plus) s.classList.add('plus');
         return s;
     }
     const CSS = `
 /* YetiClient, (c) 2026 Venin. All rights reserved. */
 .yt-badge{display:inline-flex;align-items:center;flex:none;pointer-events:none;line-height:0}
 .yt-badge svg{width:100%!important;height:auto!important;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6))}
-.yt-badge.tab{width:13px;margin-right:5px;align-self:center}
+.yt-badge svg.yt-bp{position:absolute;right:-32%;bottom:-28%;width:64%!important;filter:none}
+.yt-badge.tab{position:relative;width:13px;margin-right:5px;align-self:center}
 .yt-badge.tag{position:absolute;right:100%;top:50%;transform:translateY(-55%);width:.95em;margin-right:.25em}
+.yt-badge.tab.plus{margin-right:8px}
+.yt-badge.tag.plus{margin-right:.45em}
 `;
     function addCss() { if (document.getElementById('yt-badge-css')) return; const st = document.createElement('style'); st.id = 'yt-badge-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); }
 
@@ -115,7 +121,7 @@
 
     const mod = Y.define({
         id: 'badges', name: 'Yeti Badges', icon: 'yeti', cat: 'visual', defaultOn: true,
-        desc: 'Blue is the founder, red a beta tester, white everybody else on YetiClient.',
+        desc: 'Blue is the founder, red a beta tester, white everybody else on YetiClient. A yellow plus is Yeti+.',
         options: [
             { id: 'users', label: 'White badges in the tab list', type: 'bool', def: true },
             { id: 'tagUsers', label: 'White badges on name tags', type: 'bool', def: false }

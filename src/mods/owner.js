@@ -14,6 +14,7 @@
     const SAVED = 'yeti.owner', KEY = { v: (() => { try { return localStorage.getItem(SAVED) || ''; } catch (e) { return ''; } })() };
     const mine = () => !!KEY.v || Y.badges && Y.badges.owners.has(Y.online.myName().toLowerCase());
     let D = null, busy = false, slow = false, err = '', tab = 'reports';
+    const claimMe = () => { const n = Y.online.name(); if (D && D.plus && Y.own && !Y.own.P.me && Y.badges.owners.has(n.toLowerCase())) run('plus-me', { n, k: Y.online.myKey() }).then(() => Y.own.refresh()); };
     const paint = () => { if (Y.menu.isOpen() && Y.menu.page && Y.menu.page.id === 'owner') { Y.menu._keepScroll = true; Y.menu.refresh(); } };
     async function run(what, body, said) {
         const door = !D; busy = true; slow = false; if (door) paint();
@@ -88,9 +89,9 @@
         bugs(el, ui) {
             if (!D.bugs) { el.appendChild(ui.section('Bugs', 'The Yeti server doesn\'t have these yet.')); return; }
             const s = ui.section('Bugs', 'Deleted by themselves after 90 days.');
-            const list = D.bugs.slice().sort((a, b) => !!a.done - !!b.done);
+            const list = D.bugs.slice().sort((a, b) => !!a.done - !!b.done || !!b.plus - !!a.plus);
             for (const b of list.slice(0, 100)) {
-                const p = h(`<div class="yt-post"><b>${esc(b.mod || 'Not sure where')}</b><small>From ${esc(b.by)}, ${when(b.at)}</small><p>${esc(b.text)}</p>${b.info ? `<details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;opacity:.75">Details</summary><pre style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace;letter-spacing:0;user-select:text">${esc(b.info)}</pre></details>` : ''}</div>`);
+                const p = h(`<div class="yt-post"><b>${esc(b.mod || 'Not sure where')}</b><small>From ${esc(b.by)}${b.plus ? ' (Yeti+)' : ''}, ${when(b.at)}</small><p>${esc(b.text)}</p>${b.info ? `<details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;opacity:.75">Details</summary><pre style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace;letter-spacing:0;user-select:text">${esc(b.info)}</pre></details>` : ''}</div>`);
                 p.append(ui.buttonsRow('', '', [{ label: 'Copy', onClick: () => navigator.clipboard.writeText(`${b.mod ? b.mod + ': ' : ''}${b.text}\n\n${b.info || ''}`.trim()).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }, { label: 'Delete', onClick: () => run('bug-del', { id: b.id }) }, { label: b.done ? 'Open again' : 'Done', kind: b.done ? '' : 'go', onClick: () => run('bug', { id: b.id, done: !b.done }) }]));
                 if (b.done) p.style.opacity = '.55'; s.rows.appendChild(p);
             }
@@ -101,9 +102,9 @@
             if (!D.ideas) { el.appendChild(ui.section('Suggestions', 'The Yeti server doesn\'t have these yet.')); return; }
             const s = ui.section('Suggestions', 'The player sees your answer on their Suggestions page.'), kinds = [['', 'New'], ...Object.entries(Y.feedback.STATE).map(([id, x]) => [id, x[0]])];
             s.rows.append(select('ideaShow', 'Show', '', [['', 'New ones'], ...kinds.slice(1), ['all', 'Everything']])); s.rows.lastChild.querySelector('select').addEventListener('change', paint);
-            const list = D.ideas.filter(i => F.ideaShow === 'all' || (i.st || '') === (F.ideaShow || ''));
+            const list = D.ideas.filter(i => F.ideaShow === 'all' || (i.st || '') === (F.ideaShow || '')).sort((a, b) => !!b.plus - !!a.plus);
             for (const i of list.slice(0, 100)) {
-                const p = h(`<div class="yt-post"><b>${esc(i.title)}</b><small>From ${esc(i.by)}, ${when(i.at)}</small>${i.text ? `<p>${esc(i.text)}</p>` : ''}</div>`), id = 'idea' + i.id;
+                const p = h(`<div class="yt-post"><b>${esc(i.title)}</b><small>From ${esc(i.by)}${i.plus ? ' (Yeti+)' : ''}, ${when(i.at)}</small>${i.text ? `<p>${esc(i.text)}</p>` : ''}</div>`), id = 'idea' + i.id;
                 const r = h(`<div class="yt-row"><input class="yt-in" type="text" maxlength="200" placeholder="Answer, if you want" style="flex:1"><select class="yt-in" style="width:150px">${kinds.map(([v, l]) => `<option value="${v}"${v === (F[id + 's'] === undefined ? i.st || '' : F[id + 's']) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="yt-btn go" type="button">Save</button><button class="yt-btn" type="button">Delete</button></div>`), a = r.querySelector('input'), c = r.querySelector('select'), [ok, del] = r.querySelectorAll('button');
                 a.value = F[id] === undefined ? i.re || '' : F[id]; a.oninput = () => { F[id] = a.value; }; c.onchange = () => { F[id + 's'] = c.value; };
                 ok.onclick = async () => { if (await run('idea', { id: i.id, st: c.value || (a.value.trim() ? 'read' : ''), re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
@@ -115,11 +116,12 @@
         },
         mods(el, ui) {
             if (!D.mods) { el.appendChild(ui.section('Community mods', 'The Yeti server doesn\'t have these yet.')); return; }
-            const s = ui.section('Community mods', D.modsOpen ? 'Nobody can use a mod before you approved it. A new version has to be approved again.' : 'Players can\'t send any yet. Once they can, every mod waits here until you approved it.');
+            const s = ui.section('Community mods', 'Nobody can use a mod before you approved it. A new version has to be approved again.');
+            s.rows.appendChild(ui.toggleRow({ label: 'Players can send mods', get: () => D.modsOpen, set: on => run('mods-open', { on }, on ? 'Open' : 'Closed') }));
             s.rows.append(select('modShow', 'Show', '', [['', 'New ones'], ...MODS.slice(1), ['all', 'Everything']])); s.rows.lastChild.querySelector('select').addEventListener('change', paint);
-            const list = D.mods.filter(m => F.modShow === 'all' || (m.st || '') === (F.modShow || ''));
+            const list = D.mods.filter(m => F.modShow === 'all' || (m.st || '') === (F.modShow || '')).sort((a, b) => !!b.plus - !!a.plus);
             for (const m of list.slice(0, 100)) {
-                const p = h(`<div class="yt-post"><b>${esc(m.name)}</b><small>From ${esc(m.by)}, ${when(m.at)}, ${(m.size / 1000).toFixed(1)} KB</small>${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`), id = 'mod' + m.id, code = D.code && D.code.id === m.id ? D.code.t : '';
+                const p = h(`<div class="yt-post"><b>${esc(m.name)}</b><small>From ${esc(m.by)}${m.plus ? ' (Yeti+)' : ''}, ${when(m.at)}, ${(m.size / 1000).toFixed(1)} KB</small>${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`), id = 'mod' + m.id, code = D.code && D.code.id === m.id ? D.code.t : '';
                 if (code) {
                     const odd = lookAt(code);
                     p.append(h(`<small style="display:block;margin-top:7px${odd.length ? ';color:#ffd9a0' : ''}">${odd.length ? 'Look at these first: ' + esc(odd.join(', ')) : 'Nothing in it stands out, but read it anyway.'}</small>`),
@@ -127,13 +129,58 @@
                 }
                 const r = h(`<div class="yt-row"><input class="yt-in" type="text" maxlength="200" placeholder="Why, if you want" style="flex:1"><select class="yt-in" style="width:150px">${MODS.map(([v, l]) => `<option value="${v}"${v === (F[id + 's'] === undefined ? m.st || '' : F[id + 's']) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="yt-btn go" type="button">Save</button></div>`), [a, c, ok] = r.children;
                 a.value = F[id] === undefined ? m.re || '' : F[id]; a.oninput = () => { F[id] = a.value; }; c.onchange = () => { F[id + 's'] = c.value; };
-                ok.onclick = async () => { if (await run('mod', { id: m.id, st: c.value, re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
+                ok.onclick = async () => { if (await run('mod', { id: m.id, at: m.at, st: c.value, re: a.value }, 'Saved')) { delete F[id]; delete F[id + 's']; } };
                 p.append(ui.buttonsRow('', '', [{ label: code ? 'Hide the code' : 'Read the code', onClick: () => { if (code) { D.code = null; paint(); } else run('mod-code', { id: m.id }); } }, ...(code ? [{ label: 'Copy', onClick: () => navigator.clipboard.writeText(code).then(() => Y.toast('Copied'), () => Y.toast('Your browser blocked that')) }] : []),
                     { label: 'Ban the player', kind: 'bad', onClick: () => { F.banName = m.by; F.banReport = ''; F.banWhy = 'The mod ' + m.name; tab = 'bans'; paint(); } }, { label: 'Delete', kind: 'bad', onClick: () => { if (confirm(`Delete ${m.name}? This can't be undone.`)) run('mod-del', { id: m.id }, 'Deleted'); } }]), r);
                 s.rows.appendChild(p);
             }
             if (!list.length) none(s, F.modShow ? 'None' : 'No new ones');
             el.appendChild(s);
+        },
+        plus(el, ui) {
+            const X = D.plus; if (!X) { el.appendChild(ui.section('Yeti+', 'The Yeti server doesn\'t have this yet.')); return; }
+            const WHAT = { month: 'Monthly', one: '1 month', life: 'Lifetime', tip: 'Tip', shop: 'Something from the shop' }, art = X.pics.filter(p => !p.st);
+            const s = ui.section('Skins, capes and emotes to look at', 'Nobody else sees them before you approved them.');
+            for (const p of art) {
+                const post = h(`<div class="yt-post"><b>${esc(p.name)}</b><small>${esc(p.kind)} from ${esc(p.n)}, ${when(p.at)}</small></div>`);
+                if (p.kind === 'emote') { const e = Y.emoteMaker.make(p.art, '', ''), v = new Float32Array(43); post.appendChild(Y.figure.stage({ w: 150, h: 170, yaw: 0.5, box: [-1.1, 1.1, -1.1, 1.9], look: t => { const i = Math.floor(t * 20) % e.n; v.set(e.v.subarray(i * 43, i * 43 + 43)); return { v }; } }).cv); }
+                else if (p.art.frames > 1) {
+                    const n = p.art.frames, all = h('<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:7px"></div>');
+                    for (let i = 0; i < n; i++) { const f = h('<div style="width:60px;height:96px;image-rendering:pixelated"></div>'); f.style.background = `rgba(196,212,240,.13) url("${p.art.u}") 0 ${-96 * i}px / 60px ${96 * n}px`; all.appendChild(f); }
+                    post.appendChild(all);
+                }
+                else { const im = new Image(); im.src = p.art.u; im.style.cssText = `display:block;margin-top:7px;image-rendering:pixelated;max-height:320px;${p.kind === 'skin' ? 'width:256px' : 'height:256px'};background:rgba(196,212,240,.13)`; post.appendChild(im); }
+                const r = h('<div class="yt-row"><input class="yt-in" type="text" maxlength="120" placeholder="Why not, if you say no" style="flex:1"><button type="button" class="yt-btn bad">No</button><button type="button" class="yt-btn go">Approve</button></div>'), [i, no, yes] = r.children;
+                no.onclick = () => run('pic', { id: p.id, st: 'no', re: i.value }, 'Not approved'); yes.onclick = () => run('pic', { id: p.id, st: 'ok' }, 'Approved'); post.appendChild(r); s.rows.appendChild(post);
+            }
+            if (!art.length) none(s, 'Nothing new');
+            el.appendChild(s);
+            const m = ui.section('Payments', 'The ones with a name are done. The others wait until somebody claims them, or you say who it was.'), open = X.pays.filter(p => !p.done);
+            for (const p of [...open, ...X.pays.filter(p => p.done).slice(0, 30)]) {
+                const row = ui.buttonsRow(`${WHAT[p.what === 'month' && p.type === 'Shop Order' ? 'one' : p.what]}, ${p.amount} ${p.cur}`, `${p.done ? 'For ' + p.done : 'Nobody yet'}${p.from ? ', from ' + p.from : ''}, ${when(p.at)}${!p.done && p.mail === false ? '. Ko-fi sent no email with it, so only you can give it out' : ''}`, p.done ? [] : p.what === 'shop' ? [{ label: 'This is 1 month', onClick: () => { if (confirm('Everybody who buys this item gets Yeti+ for a month. Is this the Yeti+ 1 Month item?')) run('pay-one', { id: p.id }, 'Saved'); } }, { label: 'This is Lifetime', kind: 'go', onClick: () => { if (confirm('Everybody who buys this item gets Yeti+ for good. Is this the Yeti+ Lifetime item?')) run('pay-life', { id: p.id }, 'Saved'); } }]
+                    : [{ label: 'Give it to...', onClick: () => { const n = prompt('Miniblox name'); if (n) run('pay-for', { id: p.id, n }, n + ' got it'); } }]);
+                if (p.done) row.style.opacity = '.6'; m.rows.appendChild(row);
+            }
+            if (!X.pays.length) none(m, 'No payments yet');
+            el.appendChild(m);
+            const g = ui.section('Give Yeti+');
+            g.rows.append(input('plusName', 'Player'), select('plusDays', 'How long', '', [[31, '1 month'], [93, '3 months'], [365, '1 year'], [0, 'For good']]), ui.buttonsRow('', '', [{ label: 'Give', kind: 'go', onClick: () => run('plus-give', { n: F.plusName || '', days: +F.plusDays, life: !+F.plusDays }, 'Done') }]));
+            el.appendChild(g);
+            const l = ui.section(`Who has it (${X.list.filter(r => r.on).length})`, 'After a refund, take it back here. Ko-fi doesn\'t tell the server about those.');
+            for (const r of X.list) { const row = ui.buttonsRow(r.n, `${r.life ? 'For good, since ' + when(r.life) : (r.on ? 'Until ' : 'Ran out ') + when(r.until)}${r.role ? '. Has the Discord role' : ''}`, [{ label: 'New browser', onClick: () => { if (confirm(`The next browser that says it is ${r.n} can change their things. Only do this if they asked you.`)) run('plus-free', { n: r.n }, 'Done'); } }, ...(r.on ? [{ label: 'Take back', kind: 'bad', onClick: () => { if (confirm(`Take Yeti+ from ${r.n}?`)) run('plus-take', { n: r.n }, 'Done'); } }] : [])]); if (!r.on) row.style.opacity = '.55'; l.rows.appendChild(row); }
+            if (!X.list.length) none(l, 'Nobody yet');
+            el.appendChild(l);
+            const v = ui.section('Vote', X.poll ? X.poll.q : 'Only players with Yeti+ see it.');
+            if (X.poll) { X.poll.o.forEach((o, i) => v.rows.appendChild(ui.buttonsRow(o, X.poll.votes[i] + (X.poll.votes[i] === 1 ? ' vote' : ' votes'), []))); v.rows.appendChild(ui.buttonsRow('', X.poll.to > Date.now() ? 'Until ' + when(X.poll.to) : 'Over', X.poll.to > Date.now() ? [{ label: 'End it', onClick: () => run('poll-end', {}, 'Over') }] : [])); }
+            v.rows.append(input('pollQ', 'New question', '', 'maxlength="120"'), area('pollO', 'Answers', 'One per line, 2 to 6.'), select('pollDays', 'How long', '', [[3, '3 days'], [7, '1 week'], [14, '2 weeks']]), ui.buttonsRow('', X.poll ? 'The old one and its votes get deleted.' : '', [{ label: 'Start', kind: 'go', onClick: async () => { if (await run('poll', { q: F.pollQ || '', o: (F.pollO || '').split('\n'), days: +F.pollDays }, 'Started')) { F.pollQ = F.pollO = ''; paint(); } } }]));
+            el.appendChild(v);
+            const c = ui.section('This month\'s cosmetic', X.drop ? 'Right now it\'s ' + Y.hub.nameOf(X.drop) + '.' : 'Nothing picked, so Yeti+ players get nothing new this month.');
+            c.rows.append(gift('dropItem', 'Another one'), ui.buttonsRow('', '', [{ label: 'Give it to everybody with Yeti+', kind: 'go', onClick: () => run('drop', { item: F.dropItem || '' }, 'Done') }]));
+            el.appendChild(c);
+            const o = ui.section('Selling it'), one = X.one || [];
+            o.rows.append(input('oneLink', '1 month item', one.length ? 'Right now it\'s ko-fi.com/s/' + one[one.length - 1] + '.' : 'Paste the link of the shop item here, so the server knows what it is.', 'placeholder="ko-fi.com/s/..."'), ui.buttonsRow('', '', [{ label: 'Save', kind: 'go', onClick: async () => { if (await run('plus-item', { link: F.oneLink || '' }, 'Saved')) { F.oneLink = ''; paint(); } } }]),
+                ui.toggleRow({ label: 'Show how to buy it', desc: 'Off says "Coming soon" on the Yeti+ page. Turn it on once the shop items are public on Ko-fi.', get: () => X.open, set: on => run('plus-open', { on }, on ? 'Everybody can see it now' : 'Hidden') }), ui.buttonsRow('Discord role', X.discord ? 'The bot is set up.' : 'Not set up yet. Run node set-bot.js in the yeti-store folder.', []));
+            el.appendChild(o);
         },
         bans(el, ui) {
             const s = ui.section('Ban somebody', 'Keeps them out of the online parts and voice chat. The rest of YetiClient, and Miniblox itself, still work for them.');
@@ -199,7 +246,7 @@
             for (const w of D.online) o.rows.appendChild(h(`<div class="yt-post"><small>World ${esc(w.s)}</small><p>${esc(w.names.join(', '))}</p></div>`));
             if (!D.online.length) none(o, 'Nobody');
             el.appendChild(o);
-            const d = ui.section('Delete what is stored', 'When a player or a parent asks for it. Deletes rewards, ratings, reports, suggestions, kits and what they agreed to. A ban stays.');
+            const d = ui.section('Delete what is stored', 'When a player or a parent asks for it. Deletes rewards, ratings, reports, suggestions, kits, Yeti+ with everything they made, and what they agreed to. A ban stays.');
             d.rows.append(input('forget', 'Player'), ui.buttonsRow('', '', [{ label: 'Delete', kind: 'bad', onClick: () => { if (F.forget && confirm(`Delete everything the server stores about ${F.forget}? This can't be undone.`)) run('forget', { n: F.forget }, 'Deleted'); } }]));
             el.appendChild(d);
         },
@@ -243,17 +290,17 @@
             if (!D) {
                 const s = ui.section('', 'Paste the owner key, the same one you set as OWNER_KEY on the server. It stays in this browser. Never show it to anybody.');
                 const r = h('<div style="display:flex;gap:6.8px"><input class="yt-in" type="password" autocomplete="off" placeholder="Owner key" style="flex:1"><button type="button" class="yt-btn go">Open</button></div>'), i = r.querySelector('input');
-                const go = async () => { const v = i.value.trim(); if (busy) return; if (!v) { err = 'Paste the key first'; paint(); return; } err = ''; KEY.v = v; if (await run('all')) { try { localStorage.setItem(SAVED, KEY.v); } catch (e) {} } };
+                const go = async () => { const v = i.value.trim(); if (busy) return; if (!v) { err = 'Paste the key first'; paint(); return; } err = ''; KEY.v = v; if (await run('all')) { try { localStorage.setItem(SAVED, KEY.v); } catch (e) {} claimMe(); } };
                 const b = r.querySelector('button'), say = busy ? slow ? 'The Yeti server was asleep and is starting, that takes about a minute...' : 'Opening...' : err;
                 i.value = KEY.v; b.onclick = go; i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
                 i.disabled = b.disabled = busy;
                 s.rows.appendChild(r); if (say) s.rows.appendChild(h(`<div class="yt-empty" style="opacity:.85;font-size:13px${busy ? '' : ';color:#ffb09f'}">${esc(say)}</div>`));
                 el.appendChild(s);
-                if (KEY.v && !busy && !err) queueMicrotask(() => { if (!busy && !D) run('all'); });
+                if (KEY.v && !busy && !err) queueMicrotask(() => { if (!busy && !D) run('all').then(claimMe); });
                 return;
             }
             const open = D.reports.filter(r => !r.done).length, bugs = (D.bugs || []).filter(b => !b.done).length, ideas = (D.ideas || []).filter(i => !i.st).length, mods = (D.mods || []).filter(m => !m.st).length, bar = h('<div class="yt-bar" style="align-items:flex-start"><div class="yt-tabs" style="flex:1"></div><button type="button" class="yt-btn">Reload</button></div>');
-            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['mods', mods ? `Community mods (${mods})` : 'Community mods'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
+            for (const [id, l] of [['reports', open ? `Reports (${open})` : 'Reports'], ['bugs', bugs ? `Bugs (${bugs})` : 'Bugs'], ['ideas', ideas ? `Suggestions (${ideas})` : 'Suggestions'], ['mods', mods ? `Community mods (${mods})` : 'Community mods'], ['plus', D.plus && D.plus.pics.some(p => !p.st) ? `Yeti+ (${D.plus.pics.filter(p => !p.st).length})` : 'Yeti+'], ['bans', 'Bans'], ['news', 'News'], ['events', 'Events'], ['players', 'Players'], ['terms', 'Terms'], ['client', 'Client']]) { const b = h(`<button type="button" class="${tab === id ? 'on' : ''}">${l}</button>`); b.onclick = () => { tab = id; Y.menu.refresh(); }; bar.firstChild.appendChild(b); }
             bar.lastChild.onclick = () => run('all'); el.appendChild(bar);
             if (!D.saved) { const w = ui.section(''); w.rows.appendChild(ui.buttonsRow('Nothing is being saved right now', D.error || 'The storage is not connected.', [])); el.appendChild(w); }
             TABS[tab](el, ui);

@@ -10,7 +10,7 @@
     const Y = window.__YETI__;
     if (!Y || Y.skin || !Y.figure) return;
     const F = Y.figure, G = () => Y.game(), LIST = Y.skinList;
-    const byId = id => LIST.find(s => s.id === id);
+    const byId = id => LIST.find(s => s.id === id) || (Y.own ? Y.own.skin(id) : undefined);
 
     function look(s, then) {
         if (s.look) return s.look;
@@ -92,7 +92,7 @@
     }
 
     let painted = null;
-    const picked = () => mod._on ? byId((Y.data('equip') || {}).skin) : null;
+    const picked = () => { const id = mod._on ? (Y.data('equip') || {}).skin : ''; return !id || String(id).startsWith('own-') && !(Y.own && Y.own.owns(id)) ? null : byId(id); };
     function sync() {
         const g = G(); if (!g || !g.world || !g.player || !Y.skins() || !Y.inWorld()) { ON.clear(); told.clear(); return; }
         const want = new Map(), say = new Map(), real = g.player.profile.cosmetics, here = m => m.entity && (m === g.player.mesh || (g.world.entities.get(m.entity.id) || {}).mesh === m);
@@ -133,6 +133,7 @@
     Y.on('tick', sync);
     Y.on('others', sync);
     Y.on('equip', k => { if (k === 'skin') all(); });
+    Y.on('own-art', x => { if (x.kind === 'skin') all(); }); Y.on('plus', all);
     draw(); hook().catch(e => Y.WARN('skins', e));
     Y.skin = { list: LIST, find: byId, look, paint, on: ON, mod };
 })();

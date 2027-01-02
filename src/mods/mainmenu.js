@@ -170,7 +170,7 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
 
     const ICONS = { Settings: 'gear', Social: 'users', Messages: 'chat', Planets: 'planet', Achievements: 'cup', Shop: 'cart', Rankings: 'medal', Unblocked: 'globe', Discord: 'headset', News: 'news' };
     const ORDER = ['Planets', 'Social', 'Messages', 'Achievements', 'Rankings', 'Shop'];
-    let root = null, data = null, sig = '', tab = 'home', find = '', shownAt = 0, bad = false;
+    let root = null, data = null, sig = '', tab = 'home', find = '', shownAt = 0, bad = false, late = false;
     const RATED = 'Rated', hasRated = () => !!(Y.hub && Y.hub.ratings());
     const press = el => { if (el && el.isConnected) el.click(); };
     function open(t) {
@@ -306,13 +306,15 @@ html.ytm.ytm-dlg .yt-back .yt-dlg{backdrop-filter:none!important;-webkit-backdro
     function hide() { html.classList.remove('ytm', 'ytm-pic', 'ytm-dlg'); if (root) root.remove(); givePictures(); }
     function sync() {
         const d = mod._on && !bad && fits() && !Y.inWorld() ? dash() : null;
-        if (!d) { hide(); shownAt = 0; return; }
+        if (!d) { hide(); shownAt = 0; late = false; return; }
+        const next = read(), ready = !!next && next.nav.length > 0 && next.secs.length > 0;
+        if (late && !ready) return;
+        late = false;
         if (!root) build();
         html.classList.add('ytm'); html.classList.toggle('ytm-pic', !!mod.o.pic); html.classList.toggle('ytm-dlg', !!mod.o.windows);
-        const next = read();
         if (!shownAt) shownAt = Date.now();
-        if (!next || !next.nav.length || !next.secs.length) {
-            if (Date.now() - shownAt > 9000) { bad = true; hide(); Y.WARN('main menu: could not read the page'); }
+        if (!ready) {
+            if (Date.now() - shownAt > 9000) { late = true; hide(); Y.WARN('main menu: nothing to show yet, using Miniblox\'s own'); }
             return;
         }
         if (root.parentElement !== d.parentElement) { d.after(root); sig = ''; }

@@ -151,11 +151,12 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
 
     let weatherOf = null;
     const worldSnow = () => !!(mod && mod._on && mod.o.world);
+    const WET = /^(flowing_)?(water|lava)$/;
     function topOf(chunk, x, z, pos) {
         const cells = chunk.cells;
         for (let i = cells.length - 1; i >= 0; i--) {
             const c = cells[i]; if (!c || c.isEmpty()) continue;
-            for (let y = (i << 4) + 15; y >= i << 4; y--) { pos.setInt(x, y, z); if (chunk.getBlockState(pos).block.getLightOpacity() !== 0) return y + 1; }
+            for (let y = (i << 4) + 15; y >= i << 4; y--) { pos.setInt(x, y, z); const b = chunk.getBlockState(pos).block; if (b.getLightOpacity() !== 0 || WET.test(b.name)) return y + 1; }
         }
         return 0;
     }
@@ -236,6 +237,10 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
         if (want && now !== want) { want.visible = now.visible; l.mesh.material = want; }
     }
 
+    function under(world, p, pos) {
+        pos.setInt(Math.floor(p.pos.x), Math.floor(p.pos.y + (typeof p.getEyeHeight === 'function' ? p.getEyeHeight() : 1.62)), Math.floor(p.pos.z));
+        return WET.test(world.getBlockState(pos).getBlock().name);
+    }
     function patchWeather() {
         const g = Y.game(), w = g && g.gameScene && g.gameScene.weather;
         if (!w || w === weatherOf) return;
@@ -270,6 +275,7 @@ html.yt-xmas .yt-in:focus{border-color:rgba(214,59,53,.9)}
                     this.snow.uniforms.uTint.value.setScalar(0.55 + 0.45 * day);
                 }
                 this.snow.uniforms.uOpacity.value = Math.min(0.9, 0.45 * mod.o.amount / 100);
+                if (under(world, p, this.scratch)) this.snow.mesh.visible = false;
             } catch (e) {}
         };
         w.__ytSnow = true;

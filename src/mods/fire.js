@@ -843,10 +843,11 @@
         const out = {}; for (const k of Object.keys(v).slice(0, 100)) if (!/^(__proto__|constructor|prototype)$/.test(k)) out[k] = tidyData(v[k], deep + 1);
         return out;
     }
+    const tidyFx = l => (Array.isArray(l) ? l : []).slice(0, 30).filter(e => e && Number.isInteger(e.i) && e.i > 0 && e.i < 100 && e.s > 0).map(e => ({ i: e.i, a: clamp(Math.round(+e.a) || 0, 0, 255), s: clamp(Math.round(+e.s), 1, 1e6) }));
     function tidyKit(k) {
         const whole = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v) || a));
         const list = (l, max) => (Array.isArray(l) ? l : []).slice(0, max).map(s => s && typeof s === 'object' && /^[a-z0-9_:.-]{1,64}$/i.test(s.n) ? { n: s.n, c: whole(s.c, 1, 64), d: whole(s.d, 0, 100000), data: s.data && typeof s.data === 'object' && !Array.isArray(s.data) ? tidyData(s.data, 0) : null } : null);
-        const out = k && typeof k === 'object' ? { main: list(k.main, 36), armor: list(k.armor, 4), off: list(k.off, 2), t: +k.t || Date.now() } : null;
+        const out = k && typeof k === 'object' ? { main: list(k.main, 36), armor: list(k.armor, 4), off: list(k.off, 2), fx: tidyFx(k.fx), t: +k.t || Date.now() } : null;
         return out && kitCount(out) ? out : null;
     }
     const saveKits = k => Y.data('kits', k);
@@ -859,7 +860,36 @@
     function snapInv() {
         const p = P(); if (!p || !p.inventory) return null;
         const inv = p.inventory;
-        return { main: (inv.main || []).map(snapStack), armor: (inv.armor || []).map(snapStack), off: (inv.offHand || []).map(snapStack), t: Date.now() };
+        return { main: (inv.main || []).map(snapStack), armor: (inv.armor || []).map(snapStack), off: (inv.offHand || []).map(snapStack), fx: snapFx(p), t: Date.now() };
+    }
+    function snapFx(p) {
+        const out = [];
+        try { for (const e of p.activePotionsMap.values()) out.push({ i: e.getPotionID(), a: e.getAmplifier(), s: Math.ceil(e.getDuration() / 20) }); } catch (e) { Y.WARN('kit effects', e); }
+        return tidyFx(out);
+    }
+    let fxNames = null, fxForm = 0;
+    const FX = [(who, n, e) => `/effect ${who} ${n} ${e.s} ${e.a}`, (who, n, e) => `/effect give ${who} ${n} ${e.s} ${e.a}`];
+    const hasFx = e => { try { const x = [...P().activePotionsMap.values()].find(v => v.getPotionID() === e.i); return !!x && x.getAmplifier() >= e.a && x.getDuration() / 20 > e.s - 5; } catch (er) { return false; } };
+    async function sendFx(e, n) {
+        const cmd = FX[fxForm](P().profile.username, n, e);
+        Y.chat.send(cmd);
+        try { const l = G().chat.inputHistory; if (l[l.length - 1] === cmd) l.pop(); } catch (er) {}
+        for (let i = 0; i < 10 && !hasFx(e); i++) await new Promise(r => setTimeout(r, 120));
+        return hasFx(e);
+    }
+    async function giveFx(list) {
+        if (!list || !list.length) return;
+        if (!await Y.cheatsOn()) { Y.toast('The items are in, but effects need cheats to be on here', 4000); return; }
+        if (!fxNames) { const T = Y.exportsOf(await Y.importModule(await Y.indexReady())).find(v => typeof v === 'function' && v.moveSpeed && v.moveSpeed.location); fxNames = new Map(Object.values(T || {}).filter(x => x && x.id && x.location).map(x => [x.id, x.location])); }
+        let missed = 0;
+        for (const e of list) {
+            const n = fxNames.get(e.i); if (!Y.inWorld()) return;
+            if (!n) { missed++; continue; }
+            if (hasFx(e) || await sendFx(e, n)) continue;
+            if (missed === 0) { fxForm = 1 - fxForm; if (await sendFx(e, n)) continue; fxForm = 1 - fxForm; }
+            missed++;
+        }
+        if (missed) Y.toast(missed === list.length ? 'The items are in, but the server didn\'t give you the effects' : `The server didn't give you ${missed} of the effects`, 4000);
     }
     async function applyKit(k) {
         if (!creative()) throw new Error('kits only load in creative mode');
@@ -886,18 +916,20 @@
         try { ctrl.giveHotbarItem(W.getItemByName('stone') || W.getItemByName((k.main.find(Boolean) || {}).n)); }
         finally { if (inv.sendInventoryToServer !== orig) inv.sendInventoryToServer = orig; }
         inv.currentItem = slot; try { G().info.selectedSlot = slot; } catch (e) {}
+        await giveFx(k.fx);
     }
     const kitCount = k => [...(k.main || []), ...(k.armor || []), ...(k.off || [])].filter(Boolean).length;
+    const fxCount = k => { const n = (k.fx || []).length; return n ? ` and ${n} effect${n > 1 ? 's' : ''}` : ''; };
     const Kits = {
         save(name) { const s = snapInv(); if (!s) throw new Error('join a world first'); const all = kits(); all[name] = s; saveKits(all); return s; },
         async load(name) { const k = kits()[name]; if (!k) throw new Error('no kit called "' + name + '"'); await applyKit(k); },
         del(name) { const all = kits(); if (!all[name]) return false; delete all[name]; saveKits(all); return true; },
         async undo() { if (!undoInv) throw new Error('nothing to undo'); const u = undoInv; await applyKit(u); undoInv = null; },
-        list: () => Object.keys(kits()).sort(), get: name => kits()[name], use: applyKit, tidy: tidyKit, count: k => kitCount(k),
+        list: () => Object.keys(kits()).sort(), get: name => kits()[name], use: applyKit, tidy: tidyKit, count: k => kitCount(k), fxCount,
         put(name, k) { const all = kits(), base = String(name || 'kit').trim().replace(/\s+/g, '_').slice(0, 40) || 'kit'; let n = base; for (let i = 2; Object.hasOwn(all, n); i++) n = base + '_' + i; all[n] = k; saveKits(all); return n; }
     };
     Y.kits = Kits;
-    Y.define({ id: 'kits', name: 'Kits', item: 'chest', cat: 'utility', always: true, page: 'kits', desc: 'Saves creative inventories.' });
+    Y.define({ id: 'kits', name: 'Kits', item: 'chest', cat: 'utility', always: true, page: 'kits', desc: 'Saves creative inventories, with the effects you have.' });
     Y.menu.addPage({
         id: 'kits', label: 'Kits', icon: 'chest', color: '#e0a85a', group: 'mods', order: 30,
         render(el, ui) {
@@ -911,7 +943,7 @@
             if (!names.length) s.rows.appendChild(h('<div class="yt-empty">No kits yet. They work in creative, and /fkit load &lt;name&gt; loads one from chat.</div>'));
             for (const n of names) {
                 const k = all[n];
-                s.rows.appendChild(ui.buttonsRow(n, kitCount(k) + ' items, saved ' + new Date(k.t || Date.now()).toLocaleDateString(), [
+                s.rows.appendChild(ui.buttonsRow(n, kitCount(k) + ' items' + fxCount(k) + ', saved ' + new Date(k.t || Date.now()).toLocaleDateString(), [
                     { label: 'Load', kind: 'go', onClick: async () => { try { await Kits.load(n); Y.toast('Loaded ' + n); } catch (e) { Y.toast('Could not load: ' + e.message); } } },
                     { label: 'Share', onClick: () => { sharing = sharing === n ? '' : n; Y.menu._keepScroll = true; Y.menu.refresh(); } },
                     { label: 'Delete', kind: 'bad', onClick: () => { if (confirm('Delete kit ' + n + '?')) { Kits.del(n); Y.menu.refresh(); } } }

@@ -16,13 +16,15 @@
     const D = Y.emoteData, LIST = D.list, FPS = D.fps, W = 43;
     const G = () => Y.game();
     const P = () => { const g = G(); return g && g.player; };
-    const byId = id => LIST.find(e => e.id === id);
-    const GROUPS = [['dance', 'Dances'], ['chat', 'Talking'], ['rest', 'Resting'], ['move', 'Moves'], ['walk', 'Walks'], ['event', 'Events']];
+    const own = id => { const x = Y.own && Y.emoteMaker && Y.own.kind(id, 'emote'); return x ? x.emote = x.emote || Y.emoteMaker.make(x.art, id, x.name) : undefined; };
+    const ownList = () => Y.own && Y.own.P.on ? Y.own.P.pics.filter(p => p.kind === 'emote' && p.st !== 'no').map(p => own('own-' + p.id)).filter(Boolean) : [];
+    const byId = id => LIST.find(e => e.id === id) || (String(id).startsWith('own-') ? own(id) : undefined);
+    const GROUPS = [['dance', 'Dances'], ['chat', 'Talking'], ['rest', 'Resting'], ['move', 'Moves'], ['walk', 'Walks'], ['own', 'Yours'], ['event', 'Events']];
     const MOVED = new Set(('breakdance power-moves helicopter handstand-kicks cossack hippo-ballet party-animal whirl conductor hero-pose teapot levitate-idle violin piano tai-chi power-burst ' +
         'flying-forward-super land-three-point two-hand-blast kata dual-wield-combo backflip-high rug-pull t-rex dragon ghost gorilla roadrunner flamingo').split(' '));
     for (const e of LIST) if (MOVED.has(e.id)) { e.id = 'ev-' + e.id; e.group = 'event'; }
     const oldFavs = Y.data('emoteFavs'); if (oldFavs && oldFavs.some(id => MOVED.has(id))) Y.data('emoteFavs', oldFavs.map(id => MOVED.has(id) ? 'ev-' + id : id));
-    const mine = e => e.group !== 'event' || !!(Y.hub && Y.hub.has(e.id));
+    const mine = e => e.group === 'own' ? Y.own.owns(e.id) : e.group !== 'event' || !!(Y.hub && Y.hub.has(e.id));
     const DEFAULTS = ['greeting', 'dance-simple', 'dab', 'clapping', 'backflip', 'sit-ground-idle', 'moonwalk', 'salute'];
 
     let ready = null;
@@ -160,6 +162,7 @@
         }
     }
     Y.on('others-emote', others); Y.on('others', others); Y.on('tick', others);
+    Y.on('own-art', x => { if (x.kind === 'emote') others(); });
     Y.on('leave', () => OTHERS.clear());
     async function play(id) {
         const e = byId(id), p = P(), m = myModel();
@@ -261,7 +264,7 @@
         if (!Y.inWorld()) return;
         css();
         const pages = [{ name: 'Favorites', list: favs().map(byId) }];
-        for (const [g, name] of GROUPS) { const all = LIST.filter(e => e.group === g && mine(e)), n = Math.ceil(all.length / 8); for (let i = 0; i < n; i++) pages.push({ name, part: n > 1 ? `${i + 1} of ${n}` : '', list: all.slice(i * 8, i * 8 + 8) }); }
+        for (const [g, name] of GROUPS) { const all = [...LIST, ...ownList()].filter(e => e.group === g && mine(e)), n = Math.ceil(all.length / 8); for (let i = 0; i < n; i++) pages.push({ name, part: n > 1 ? `${i + 1} of ${n}` : '', list: all.slice(i * 8, i * 8 + 8) }); }
         if (!pages[0].list.length) pages.shift();
         relock = document.pointerLockElement;
         if (relock) { try { document.exitPointerLock(); } catch (e) {} }
@@ -306,7 +309,7 @@
             box.innerHTML = '';
             won.style.display = tab === 'event' ? '' : 'none';
             const fav = favs(), q = find.trim().toLowerCase();
-            const list = LIST.filter(e => (tab === 'all' ? rare || mine(e) : (tab === 'fav' ? fav.includes(e.id) : e.group === tab)) && (!rare || level(e).id === rare) && (!q || e.name.toLowerCase().includes(q)));
+            const list = [...ownList(), ...LIST].filter(e => (tab === 'all' ? rare || mine(e) : (tab === 'fav' ? fav.includes(e.id) : e.group === tab)) && (!rare || level(e).id === rare) && (!q || e.name.toLowerCase().includes(q)));
             for (const e of list) {
                 const c = h(`<div class="yt-emote"><span>${esc(e.name)}</span>${Y.rarity.tag(level(e))}<button type="button" class="${fav.includes(e.id) ? 'on' : ''}" title="Put on the wheel">${Y.icon('star', '#ffd24a', 13)}</button></div>`);
                 c.insertBefore(picture(e, 100, 104, c), c.firstChild);
@@ -329,7 +332,8 @@
                 };
                 box.appendChild(c);
             }
-            if (!list.length) box.appendChild(h('<div class="yt-empty">Nothing here</div>'));
+            if (tab === 'own') box.appendChild(ui.buttonsRow('', '', [{ label: 'Make one', kind: 'go', onClick: () => Y.menu.open('emotemaker') }]));
+            else if (!list.length) box.appendChild(h('<div class="yt-empty">Nothing here</div>'));
         };
         for (const [k, l] of [['all', 'All'], ['fav', 'Wheel'], ...GROUPS]) {
             const b = h(`<button type="button" class="${tab === k ? 'on' : ''}">${l}</button>`);

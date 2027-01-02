@@ -146,7 +146,17 @@
             out.putImageData(im, to.x * k, to.y * k);
         }
         for (const [f, p] of mine) { out.clearRect(f.x * k, f.y * k, f.w * k, f.h * k); out.drawImage(p, f.x * k, f.y * k, f.w * k, f.h * k); }
+        fillHoles(out, all, k, def, base);
         return out;
+    }
+    function fillHoles(out, all, k, def, base) {
+        out.save(); out.globalCompositeOperation = 'destination-over';
+        for (const f of all) {
+            let whole = true;
+            for (let y = 0; y < f.h && whole; y++) for (let x = 0; x < f.w; x++) if (base[((f.y + y) * BASE + f.x + x) * 4 + 3] < 250) { whole = false; break; }
+            if (whole) out.drawImage(def, f.x * def.width / BASE, f.y * def.height / BASE, f.w * def.width / BASE, f.h * def.height / BASE, f.x * k, f.y * k, f.w * k, f.h * k);
+        }
+        out.restore();
     }
     function png(out) {
         const s = atob(out.canvas.toDataURL('image/png').split(',')[1] || ''), b = new Uint8Array(s.length); if (!s) throw new Error('could not save the picture');
@@ -204,7 +214,7 @@
 
     const fixes = () => fixer._on ? fixer.o : {};
     const painted = () => Y.itemArt ? Y.itemArt.now() : null;
-    const wants = list => !!painted() || list.length > 1 || list.some(p => p.ytMobs) || (list.length === 1 && !!(fixes().names || fixes().grass || fixes().smooth));
+    const wants = list => !!painted() || list.length > 1 || list.some(p => p.ytMobs || p.source !== 'builtin') || (list.length === 1 && !!(fixes().names || fixes().grass || fixes().smooth));
     const sign = list => { const f = fixes(); return list.map(p => p.id + ':' + (p.version || '')).join() + (wants(list) ? '|' + [f.names, f.grass, f.smooth].map(Number) : '') + (painted() ? '|' + painted().key : ''); };
     let done = null, busy = false, inside = 0, again = false, run = null;
     function apply() {

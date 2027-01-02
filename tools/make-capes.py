@@ -213,6 +213,7 @@ for cid, name, col, row, dark, midc, light in [
             im.putpixel((x, y), hexrgb(dark if v < 60 else light if v > 200 else midc))
     add(cid, name, 'Patterns', im, 8)
 
+ROUND = 'jp kr ch il bd la'.split()
 FLAGS = 'us:United States gb:United Kingdom ca:Canada mx:Mexico br:Brazil ar:Argentina cl:Chile co:Colombia pe:Peru fr:France de:Germany it:Italy es:Spain pt:Portugal nl:Netherlands be:Belgium ch:Switzerland at:Austria se:Sweden no:Norway fi:Finland dk:Denmark is:Iceland ie:Ireland pl:Poland ua:Ukraine cz:Czechia ro:Romania hu:Hungary gr:Greece tr:Turkey jp:Japan kr:South_Korea in:India id:Indonesia ph:Philippines vn:Vietnam au:Australia nz:New_Zealand za:South_Africa eg:Egypt ng:Nigeria ma:Morocco jm:Jamaica il:Israel pk:Pakistan gb-eng:England gb-sct:Scotland gb-wls:Wales'
 FLAGS += (' cu:Cuba do:Dominican Republic pr:Puerto Rico cr:Costa Rica pa:Panama gt:Guatemala hn:Honduras sv:El Salvador ec:Ecuador bo:Bolivia py:Paraguay'
           ' uy:Uruguay ve:Venezuela ht:Haiti tt:Trinidad and Tobago bs:Bahamas bb:Barbados ru:Russia by:Belarus kz:Kazakhstan uz:Uzbekistan ge:Georgia am:Armenia'
@@ -238,7 +239,9 @@ for code, name in names:
         cut = im.width - want
         left = 0 if code in 'us cl au nz gr cz ph za pk by my uy tw cn sg ws to fj mt pa cu pr jo ps bs mz zw kw ae qa bh om'.split() else cut / 2
         im = im.crop((int(left), 0, int(left + want), im.height))
-    im = im.resize((64, 40), Image.LANCZOS).transpose(Image.Transpose.TRANSPOSE)
+    if code in ROUND:
+        im = im.crop((int(im.width * 0.28), 0, int(im.width * 0.72), im.height))
+    im = im.resize((40, 64), Image.LANCZOS)
     add('flag-' + code, name, 'Flags', im, 24)
 
 body = ',\n'.join('    ' + json.dumps({k: v for k, v in c.items() if k[0] != '_'}, separators=(',', ':')) for c in capes)

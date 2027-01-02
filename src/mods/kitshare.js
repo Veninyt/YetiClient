@@ -51,7 +51,7 @@
         const to = S.to.trim();
         if (!/^[A-Za-z0-9_.]{1,32}$/.test(to)) { Y.toast('Pick a player or type their name'); return; }
         if (low(to) === low(Y.online.myName())) { Y.toast('That\'s you'); return; }
-        const body = { main: kit.main, armor: kit.armor, off: kit.off || [] };
+        const body = { main: kit.main, armor: kit.armor, off: kit.off || [], fx: kit.fx || [] };
         if (JSON.stringify(body).length > 7900) { Y.toast('This kit is too big to send. Written books are the usual reason', 5000); return; }
         try {
             const r = await post('/kit', Object.assign(me(), { to, name: name.replace(/_/g, ' ').slice(0, 32), kit: body }));
@@ -83,7 +83,7 @@
         if (!allowed()) return;
         const s = ui.section('Shared kits', 'Kits other YetiClient players sent you. They stay here for two weeks.');
         for (const k of S.list) {
-            s.rows.append(ui.buttonsRow(k.name, `From ${Y.mask(k.by)}, ${Y.kits.count(k.kit)} items, ${new Date(k.at).toLocaleDateString()}`, [
+            s.rows.append(ui.buttonsRow(k.name, `From ${Y.mask(k.by)}, ${Y.kits.count(k.kit)} items${Y.kits.fxCount(k.kit)}, ${new Date(k.at).toLocaleDateString()}`, [
                 { label: 'Load', kind: 'go', onClick: async () => { try { await Y.kits.use(k.kit); Y.toast('Loaded ' + k.name); } catch (e) { Y.toast('Could not load: ' + e.message); } } },
                 { label: 'Keep', onClick: () => { Y.toast('Saved as ' + Y.kits.put(k.name, k.kit)); drop(k.id); } },
                 { label: 'Delete', onClick: () => drop(k.id) },

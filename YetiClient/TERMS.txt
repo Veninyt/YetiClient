@@ -1,9 +1,9 @@
-Last changed on December 25, 2026
+Last changed on January 1, 2027
 
 YetiClient is a free browser extension for Miniblox, made by Venin. Everything here also counts for the smaller Yeti extensions, like Yeti Replay and Yeti Voice Chat. By using them you agree to these terms. If you don't agree, turn them off or remove them.
 
 # Not an official Miniblox thing
-YetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub or Google. Their names belong to them.
+YetiClient is not made by, approved by or connected to Miniblox Inc., Mojang, Microsoft, Spotify, YouTube, Modrinth, Discord, GitHub, Google, Ko-fi or PayPal. Their names belong to them.
 Miniblox has its own terms and they still count while you use YetiClient: https://miniblox.io/?path=/eula
 
 # Your age
@@ -28,6 +28,8 @@ So there are no surprises, this is all of it:
 - post news and send a short message to everybody in a world
 - run events, and give or take back what you get from them
 - read reports, bug reports and suggestions, and answer suggestions
+- look at skins, capes and emotes players upload, and approve or delete them
+- see which payments came in and for which player, and give or take back Yeti+
 - ban players from the online parts and see who is online
 - see who agreed to these terms, and when somebody took it back
 - delete ratings that aren't real
@@ -37,6 +39,26 @@ What the server can't do: run code on your computer, see your screen, your chat,
 # Events and badges
 The capes, hats, name styles, emotes and badge colors from events are a thank you for being there, or a prize for winning. They are free, they aren't worth money and you can't sell or trade them. They can be taken back if somebody cheated to get them.
 If you have Yeti Online off or you are banned from it, you can still use what you won, but only you see it.
+
+# Yeti+
+Yeti+ is extra and you never need it. It has cosmetics and tools in it, and nothing that helps you win a fight. If you are under 18, ask a parent or guardian before you pay for anything.
+- You pay on Ko-fi, and Ko-fi and the payment company behind it handle the money. Venin never sees your card.
+- 1 month from the shop is one payment and doesn't renew. Yeti+ turns off when the month is over. If you buy another one before that, the time gets added.
+- Lifetime is one payment. You get what Yeti+ has on the day you buy it, for as long as YetiClient exists and it works on Miniblox. Things added later may not be part of it.
+- The cosmetics you got in a month stay yours when Yeti+ ends. Your own skins, capes and emotes stop showing until you have it again.
+- The server finds your payment by the email Ko-fi has for it. Type it in under "Paid already?" on the Yeti+ page, or ask on the Discord if that doesn't work.
+- If something went wrong with a payment, ask on the Discord first. When a payment is given back, Yeti+ for it ends. Rights the law gives you as a buyer stay as they are.
+- Tips are a thank you. They come with a badge color and nothing else.
+Yeti+ is for one player, you can't sell it or pass it on.
+
+# Skins, capes and emotes you upload
+Only upload things you made or are allowed to use. Nothing rude, sexual, hateful or scary, no photos of people and nothing that shows where somebody lives or who they are. Venin looks at every one before others see it and can say no or delete it later. By uploading it you allow YetiClient to show it to other players, until you delete it. Somebody who keeps uploading bad things can be banned from the online parts.
+
+# Community Mods
+Mods from other players are made by them and not by Venin. Venin reads them before they get in, but can't promise that they work or have no mistakes. If you send one, it has to be your own code or code you are allowed to share, and it can't be a cheat or try to get around the limits mods have. By sending it you allow YetiClient to give it to other players, until you delete it. Venin can say no or take it down.
+
+# Copying worlds
+Only copy planets and worlds that are yours, or that you have permission for. A map somebody else built belongs to them, also if you have the file.
 
 # Your own things
 Songs, pictures, resource packs and replays stay yours and stay on your computer. Only add things you are allowed to use. If you put a video online, the music and packs in it still belong to whoever made them.

@@ -24,7 +24,7 @@
     const SKEY = 'bloxmap.settings.v1';
     const DEFAULTS = {
         mapKey: 'KeyJ', waypointKey: 'KeyK',
-        showBeacons: true, beaconMaxDist: 0, showPlayers: true, deathpoints: true, throughWalls: true,
+        showBeacons: true, beaconMaxDist: 0, deathpoints: true, throughWalls: true,
         chunkGrid: false, beaconScale: 1
     };
     const S = Object.assign({}, DEFAULTS, (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } })());
@@ -93,20 +93,6 @@
             if (m) { const fx = -m[8], fz = -m[10]; if (fx || fz) return Math.atan2(fz, fx); }
             const p = this.player;
             return p && typeof p.yaw === 'number' ? Math.atan2(-Math.cos(p.yaw), -Math.sin(p.yaw)) : 0;
-        },
-        otherPlayers() {
-            const out = [], w = this.world, me = this.player;
-            try {
-                const it = w.players && typeof w.players.values === 'function' ? w.players.values() : [];
-                for (const e of it) {
-                    if (!e || e === me || (me && e.id === me.id) || !e.pos) continue;
-                    let name = '';
-                    try { name = (typeof e.getDisplayName === 'function' && e.getDisplayName()) || ''; } catch (er) {}
-                    if (!name) { try { name = (e.profile && (e.profile.username || e.profile.name)) || e.actualName || e.name || ''; } catch (er) {} }
-                    out.push({ x: e.pos.x, y: e.pos.y, z: e.pos.z, name: window.__YETI__.mask(stripCodes(typeof name === 'string' ? name : '')) });
-                }
-            } catch (e) {}
-            return out;
         }
     };
 
@@ -895,7 +881,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
   <label><span>See beacons through blocks</span><input type="checkbox" data-s="throughWalls"><i class="bm-tg"></i></label>
   <label><span>Beacon range (0 = any)</span><input type="number" min="0" step="50" data-s="beaconMaxDist"></label>
   <label><span>Beacon size</span><input type="number" min="0.5" max="3" step="0.1" data-s="beaconScale"></label>
-  <label><span>Other players on the map</span><input type="checkbox" data-s="showPlayers"><i class="bm-tg"></i></label>
   <label><span>Waypoint where you die</span><input type="checkbox" data-s="deathpoints"><i class="bm-tg"></i></label>
   <label><span>Chunk grid</span><input type="checkbox" data-s="chunkGrid"><i class="bm-tg"></i></label>
   <h3 style="margin-top:12px">Keys</h3>
@@ -1117,13 +1102,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             }
             const ff = this.font || (this.font = getComputedStyle(this.el).fontFamily || 'sans-serif');
             c.font = `12px ${ff}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-            if (S.showPlayers) for (const o of Bridge.otherPlayers()) {
-                const s = this.toScreen(o.x, o.z);
-                if (s.x < -20 || s.y < -20 || s.x > W + 20 || s.y > H + 20) continue;
-                c.fillStyle = '#ffffff'; c.strokeStyle = '#000'; c.lineWidth = 2;
-                c.beginPath(); c.arc(s.x, s.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
-                if (o.name) { c.lineWidth = 3; c.strokeText(o.name, s.x, s.y - 12); c.fillText(o.name, s.x, s.y - 12); }
-            }
             for (const w of Waypoints.list) {
                 const s = this.toScreen(w.x + .5, w.z + .5);
                 if (s.x < -30 || s.y < -30 || s.x > W + 30 || s.y > H + 30) continue;
@@ -1267,7 +1245,6 @@ input:checked+.bm-tg::before{left:auto;right:3px}
             into.appendChild(ui.toggleRow({ label: 'Show beacons through blocks', get: () => S.throughWalls, set: v => set('throughWalls', v) }));
             into.appendChild(ui.rangeRow({ label: 'Beacon size', min: 0.5, max: 3, step: 0.1, get: () => S.beaconScale, set: v => set('beaconScale', v), fmt: v => v.toFixed(1) + 'x' }));
             into.appendChild(ui.rangeRow({ label: 'Beacon range', min: 0, max: 2000, step: 50, get: () => S.beaconMaxDist, set: v => set('beaconMaxDist', v), fmt: v => v ? v + ' m' : 'Any' }));
-            into.appendChild(ui.toggleRow({ label: 'Show other players', get: () => S.showPlayers, set: v => set('showPlayers', v) }));
             into.appendChild(ui.toggleRow({ label: 'Mark where you die', get: () => S.deathpoints, set: v => set('deathpoints', v) }));
             into.appendChild(ui.toggleRow({ label: 'Chunk grid', get: () => S.chunkGrid, set: v => set('chunkGrid', v) }));
         };

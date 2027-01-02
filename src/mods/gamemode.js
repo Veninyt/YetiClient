@@ -37,6 +37,7 @@
         setTimeout(() => { if (waiting.asked) { waiting.asked = false; answer(false); } }, 1526);
     }
     const known = f => { if (may === null) waiting.push(f); else f(); };
+    Y.cheatsOn = () => new Promise(done => { try { ask(); } catch (e) { answer(admin()); } known(() => done(!!may)); });
 
     let held = false, used = false, passing = false, box = null, pick = 0, before = '', seen = '';
     Y.on('tick', () => { const m = Y.inWorld() ? current() : ''; if (m !== seen) { before = m && seen ? seen : ''; seen = m; } });

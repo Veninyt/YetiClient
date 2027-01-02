@@ -39,7 +39,7 @@
     const put = p => {
         if (!p || typeof p.n !== 'string') return;
         const text = v => typeof v === 'string' ? v : '', o = list.get(low(p.n)) || { e: '', at: 0 };
-        list.set(low(p.n), Object.assign(o, { n: p.n, skin: text(p.skin), c: text(p.c), h: text(p.h), f: text(p.f), z: sizes(p.z), b: /^[0-9a-f]{6}$/.test(p.b || '') ? p.b : '' }));
+        list.set(low(p.n), Object.assign(o, { n: p.n, skin: text(p.skin), c: text(p.c), h: text(p.h), f: text(p.f), z: sizes(p.z), b: /^[0-9a-f]{6}$/.test(p.b || '') ? p.b : '', plus: !!p.y }));
         return o;
     };
     const send = (path, body) => fetch(address() + path, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ n: myName(), s: S.sid, k: myKey(), ...body }), credentials: 'omit', cache: 'no-store' });

@@ -18,7 +18,7 @@
         return;
     }
 
-    const VERSION = '1.20.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
+    const VERSION = '1.21.0', COPYRIGHT = 'Copyright (c) 2026 Venin. All rights reserved.', LICENCE = 'https://github.com/Veninyt/YetiClient/blob/main/LICENSE';
     const LOG = (...a) => console.log('%c[Yeti]', 'color:#7fd8d0;font-weight:bold', ...a);
     const WARN = (...a) => { trouble(a.map(x => x && x.message || String(x)).join(' ')); console.warn('[Yeti]', ...a); };
     const troubles = [];
@@ -501,13 +501,22 @@
         },
         _enable(m) { m._on = true; try { m.enable && m.enable(); } catch (e) { WARN(m.id + ' enable', e); } HUD.sync(); },
         _disable(m) { m._on = false; try { m.disable && m.disable(); } catch (e) { WARN(m.id + ' disable', e); } HUD.sync(); },
+        allowed(o, v) {
+            if (v === undefined || !o) return v;
+            if (o.type === 'range') return typeof v === 'number' && Number.isFinite(v) ? clamp(v, o.min, o.max) : undefined;
+            if (o.type === 'select') return o.choices.some(c => String(c[0]) === String(v)) ? v : undefined;
+            if (o.type === 'bool') return typeof v === 'boolean' ? v : undefined;
+            return v;
+        },
         opt(m, id) {
             const o = (m.options || []).find(x => x.id === id);
-            const st = Store.d.opt[m.id];
-            if (st && st[id] !== undefined) return st[id];
+            const st = Store.d.opt[m.id], v = this.allowed(o, st ? st[id] : undefined);
+            if (v !== undefined) return v;
             return o ? (typeof o.def === 'object' && o.def !== null ? JSON.parse(JSON.stringify(o.def)) : o.def) : undefined;
         },
         setOpt(m, id, v) {
+            const o = (m.options || []).find(x => x.id === id);
+            if (v !== undefined && o && (v = this.allowed(o, v)) === undefined) return;
             (Store.d.opt[m.id] || (Store.d.opt[m.id] = {}))[id] = v; Store.save();
             m.o[id] = v;
             try { m.onOption && m.onOption(id, v); } catch (e) { WARN(m.id + ' option', e); }
